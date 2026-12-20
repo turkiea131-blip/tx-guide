@@ -115,3 +115,4 @@ ol.gs label{display:block;font-weight:500;margin-bottom:6px}
 .gr{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
 #ginfo b{display:block}
 .hint.err{color:var(--co);white-space:pre-wrap}
+details.f summary{cursor:pointer;color:var(--mu);font-size:14px;min-height:44px;display:flex;align-items:center}

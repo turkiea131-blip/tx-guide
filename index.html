@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self'; font-src 'self'; img-src 'self' data: blob:; worker-src 'self'; connect-src 'self' https://script.google.com https://script.googleusercontent.com; manifest-src 'self'; base-uri 'self'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://apis.google.com; style-src 'self' 'unsafe-inline' https://apis.google.com; font-src 'self'; img-src 'self' data: blob: https://*.gstatic.com https://*.googleusercontent.com https://*.google.com; worker-src 'self'; connect-src 'self' https://www.googleapis.com https://oauth2.googleapis.com https://apis.google.com https://*.googleusercontent.com; frame-src https://docs.google.com https://drive.google.com https://content.googleapis.com; manifest-src 'self'; base-uri 'self'; form-action 'none'">
 <title>دليل المعاملات</title>
 <meta name="description" content="بحث في سجل المعاملات من ملف إكسل، يعمل على الجهاز وبدون إنترنت.">
 <meta name="theme-color" content="#00463c">
@@ -70,25 +70,36 @@
  </div>
  <div class="f" id="undoBox" hidden><button type="button" class="sm" id="undo">استرجاع النسخة السابقة</button><small id="undoi"></small></div>
  <div class="f" id="gd">
-  <p>Google Drive<small>اربط ملفك على Google Drive، ويتحدّث التطبيق تلقائيًا كل ما فتحته وفيه إنترنت. الملف يوصل من حسابك لجوالك مباشرة.</small></p>
-  <div id="gdOff">
+  <p>Google Drive<small>سجّل الدخول بحساب Google واختر ملفك مرة واحدة، ويتحدّث التطبيق تلقائيًا. صلاحية التطبيق مقصورة على الملف اللي تختاره فقط، ويقرأه بدون ما يعدّل عليه.</small></p>
+  <div id="gdSetup">
    <ol class="gs">
-    <li><label for="gname">اسم الملف في Google Drive كما هو</label><input class="tx" id="gname" type="text" dir="auto" placeholder="مثال: سجل المعاملات.xlsm" autocomplete="off"></li>
-    <li>اضغط <button type="button" class="sm" id="gcopy">نسخ كود الربط</button> ثم افتح script.google.com بنفس حساب Google، وأنشئ مشروعًا جديدًا، والصق الكود بدل الموجود واحفظ.</li>
-    <li>من «نشر» اختر «نشر جديد» ← النوع «تطبيق ويب»: التنفيذ باسم «أنا»، ومن يمكنه الوصول «أي شخص». وافق على الصلاحيات.</li>
-    <li><label for="gurl">الصق رابط تطبيق الويب</label><input class="tx" id="gurl" type="url" dir="ltr" placeholder="https://script.google.com/macros/s/…/exec" autocomplete="off"><div class="gr"><button type="button" class="btn" id="glink">ربط واختبار</button></div></li>
+    <li><label for="gcid">معرّف العميل (Client ID)</label><input class="tx" id="gcid" type="text" dir="ltr" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="….apps.googleusercontent.com"></li>
+    <li><label for="gkey">مفتاح المنتقي (API key)</label><input class="tx" id="gkey" type="text" dir="ltr" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="AIza…"></li>
+    <li><label for="gapp">رقم المشروع (Project number)</label><input class="tx" id="gapp" type="text" dir="ltr" inputmode="numeric" autocomplete="off" placeholder="123456789012"></li>
    </ol>
+   <small>معرّفات عامة من مشروعك في Google Cloud، تنحفظ على هذا الجهاز فقط. خطوات الحصول عليها في دليل التفعيل.</small>
+   <div class="gr"><button type="button" class="btn" id="gsave">حفظ</button></div>
+  </div>
+  <div id="gdOff" hidden>
+   <div class="gr"><button type="button" class="btn" id="gpick">تسجيل الدخول واختيار الملف</button></div>
+   <details class="f"><summary>أو الصق رابط ملف اخترته سابقًا</summary>
+    <input class="tx" id="glinkurl" type="url" dir="ltr" autocomplete="off" placeholder="https://drive.google.com/file/d/…">
+    <div class="gr"><button type="button" class="sm" id="glinkbtn">ربط الملف</button></div>
+    <small>يشتغل بس مع ملف سبق اخترته من منتقي Google بنفس الحساب.</small>
+   </details>
+   <div class="gr"><button type="button" class="sm" id="gedit">تعديل إعدادات Google</button></div>
   </div>
   <div id="gdOn" hidden>
    <p id="ginfo"></p>
    <label class="sw"><input type="checkbox" id="gauto"><span>تحقق تلقائيًا كل ما فتحت التطبيق</span></label>
-   <div class="gr"><button type="button" class="sm" id="gnow">تحديث الآن</button><button type="button" class="sm" id="gfull">نسخ رابط الربط لجهاز ثاني</button><button type="button" class="sm red" id="goff">إلغاء الربط</button></div>
+   <div class="gr"><button type="button" class="sm" id="gnow">تحديث الآن</button><button type="button" class="sm" id="gchange">تغيير الملف</button><button type="button" class="sm red" id="goff">تسجيل الخروج وإلغاء الربط</button></div>
   </div>
   <p id="gmsg" class="hint" role="status"></p>
  </div>
  <div class="foot" id="ft1"><button type="button" class="danger" id="clr">حذف البيانات</button><button class="btn" value="ok">تم</button></div>
  <div class="foot" id="ft2" hidden><button type="button" class="btn alt" id="cancel">إلغاء</button><button type="button" class="btn" id="apply">اعتماد الاستيراد</button></div>
 </form></dialog>
+<script src="config.js"></script>
 <script src="reader.js"></script>
 <script src="app.js"></script>
 </body>

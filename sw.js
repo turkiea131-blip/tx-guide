@@ -1,6 +1,6 @@
 /* يحفظ ملفات التطبيق فقط (وليس بياناتك) ليعمل بدون إنترنت */
-const CACHE='tx-pwa-v3';
-const FILES=['./','index.html','app.css','app.js','reader.js','xlsx.full.min.js','manifest.webmanifest',
+const CACHE='tx-pwa-v4';
+const FILES=['./','index.html','app.css','app.js','reader.js','config.js','xlsx.full.min.js','manifest.webmanifest',
  'icons/apple-touch-icon.png','icons/icon-192.png','icons/icon-512.png','icons/maskable-512.png',
  'fonts/arabic-400.woff2','fonts/arabic-500.woff2','fonts/arabic-700.woff2','fonts/latin-400.woff2','fonts/latin-500.woff2','fonts/latin-700.woff2'];
 self.addEventListener('install',e=>{e.waitUntil(caches.open(CACHE).then(c=>c.addAll(FILES)).then(()=>self.skipWaiting()))});

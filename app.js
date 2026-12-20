@@ -8,7 +8,7 @@ const when=t=>new Date(t).toLocaleString('ar',{day:'numeric',month:'long',year:'
 const wide=matchMedia('(min-width:900px)');
 const standalone=()=>navigator.standalone===true||matchMedia('(display-mode: standalone)').matches;
 const blank=()=>({cols:[],rows:[],t:0,p:[],file:'',sheet:'',at:0,v:''});
-let G=null,gBusy=false,S=blank(),D=null,prevInfo=null,sample=false,sel=-1,shown=40,res=[],hay=[],ht=[],tq=0,busy=false,storeOK=true,persisted=null,offlineReady=false;
+let GL=null,GC=null,gBusy=false,S=blank(),D=null,prevInfo=null,sample=false,sel=-1,shown=40,res=[],hay=[],ht=[],tq=0,busy=false,storeOK=true,persisted=null,offlineReady=false;
 
 /* ---------- IndexedDB: cur = النسخة الحالية، prev = النسخة السابقة ---------- */
 const store=(()=>{
@@ -36,8 +36,8 @@ const store=(()=>{
   settings:(t,p,v)=>T('readwrite',(s,o,G)=>{const g=s.get('cur');g.onsuccess=G(()=>{const c=g.result;if(c&&c.v===v){c.t=t;c.p=p;s.put(c,'cur')}})}),
   undo:()=>T('readwrite',(s,o,G)=>{const a=s.get('cur');a.onsuccess=G(()=>{const b=s.get('prev');b.onsuccess=G(()=>{const cur=a.result,prev=b.result;if(!prev)return;s.put(prev,'cur');if(cur&&cur.rows){s.put(cur,'prev');s.put(info(cur),'prevInfo');o.prev=info(cur)}else{s.delete('prev');s.delete('prevInfo')}o.cur=prev})})}),
   clear:()=>T('readwrite',s=>s.clear()),
-  getCfg:()=>T('readonly',(s,o)=>{s.get('gdrive').onsuccess=e=>o.v=e.target.result}).then(o=>o.v||null),
-  setCfg:v=>T('readwrite',s=>{v?s.put(v,'gdrive'):s.delete('gdrive')})
+  get:k=>T('readonly',(s,o)=>{s.get(k).onsuccess=e=>o.v=e.target.result}).then(o=>o.v??null),
+  put:(k,v)=>T('readwrite',s=>{v==null?s.delete(k):s.put(v,k)})
  };
 })();
 async function persist(){
@@ -57,8 +57,8 @@ function status(){
  if(!has)$('st').textContent=storeOK?'لا يوجد ملف بعد':'التخزين المحلي غير متاح في هذا المتصفح، البيانات لن تبقى بعد الإغلاق';
  else $('st').textContent=ar(S.rows.length)+' معاملة'+(sample?' · بيانات مثال':' · محفوظة على هذا الجهاز')+(navigator.onLine?'':' · تعمل بدون إنترنت');
  $('fbar').hidden=!has||sample;
- if(has&&!sample){$('fbn').textContent=S.file;$('fbd').textContent=`${S.sheet?'ورقة «'+S.sheet+'» · ':''}${ar(S.rows.length)} معاملة · آخر تحديث ${when(S.at)}${S.mod>946684800000?' · تعديل الملف '+when(S.mod):''}${G&&G.url?' · Google Drive: آخر تحقق '+(G.checked?when(G.checked):'—'):''}`}
- const lk=!!(G&&G.url);$('gsb').hidden=!lk;$('fl2').hidden=lk;
+ if(has&&!sample){$('fbn').textContent=S.file;$('fbd').textContent=`${S.sheet?'ورقة «'+S.sheet+'» · ':''}${ar(S.rows.length)} معاملة · آخر تحديث ${when(S.at)}${S.mod>946684800000?' · تعديل الملف '+when(S.mod):''}${GL?' · Google Drive: آخر تحقق '+(GL.checked?when(GL.checked):'—'):''}`}
+ const lk=!!GL;$('gsb').hidden=!lk;$('fl2').hidden=lk;
 }
 function index(){hay=S.rows.map(r=>norm(r.join(' ')));ht=S.rows.map(r=>norm(r[S.t]))}
 function title(r){return String(r[S.t]||'').trim()||'(بدون عنوان)'}
@@ -219,14 +219,14 @@ async function apply(){
  const rec={v:Date.now().toString(36),file:D.file,mod:D.mod||0,sheet:s.name,cols:[...s.cols],rows:group({cols:s.cols,rows:s.rows,t:D.t,p:D.p}),t:D.t,p:[...D.p],at:Date.now()};
  const had=S.rows.length>0&&!sample,src=D.src;let add=0,rem=0;
  if(had){const K=r=>r.join('\u0001'),o=new Set(S.rows.map(K)),n=new Set(rec.rows.map(K));for(const k of n)if(!o.has(k))add++;for(const k of o)if(!n.has(k))rem++;
-  if(!add&&!rem&&rec.cols.join('\u0001')===S.cols.join('\u0001')){D=null;busy=false;$('pv').hidden=true;$('ft2').hidden=true;$('ft1').hidden=false;if(src&&G){G.last=src;saveG()}settings();setProg(100,`الملف ما تغيّر منذ آخر تحديث (${when(S.at)}). البيانات الموجودة هي الأحدث.`);return{same:true}}}
+  if(!add&&!rem&&rec.cols.join('\u0001')===S.cols.join('\u0001')){D=null;busy=false;$('pv').hidden=true;$('ft2').hidden=true;$('ft1').hidden=false;if(src&&GL){GL.last=src;saveGL()}settings();setProg(100,`الملف ما تغيّر منذ آخر تحديث (${when(S.at)}). البيانات الموجودة هي الأحدث.`);return{same:true}}}
  setProg(100,'جاري الحفظ على الجهاز…');
  try{
   const r=await store.commit(rec);
   const c=await store.check();
   if(c.v!==rec.v||c.n!==rec.rows.length)throw new Error('تمت الكتابة لكن التحقق من البيانات المحفوظة فشل.');
   if(r.prev)prevInfo=r.prev;
-  if(src&&G){G.last=src;saveG()}
+  if(src&&GL){GL.last=src;saveGL()}
   S=rec;D=null;sample=false;sel=-1;$('q').value='';index();search();detail(-1);status();
   $('pv').hidden=true;$('ft2').hidden=true;$('ft1').hidden=false;
   await persist();settings();
@@ -239,91 +239,166 @@ async function apply(){
 }
 function cancel(){D=null;$('pv').hidden=true;$('ft2').hidden=true;$('ft1').hidden=false;$('pg').hidden=true;settings()}
 
-/* ---------- Google Drive (عبر Apps Script في حسابك) ---------- */
-const saveG=()=>store.setCfg(G&&{...G}).catch(()=>{});
+/* ---------- Google Drive: تسجيل دخول Google + منتقي الملفات (Picker) + صلاحية drive.file ----------
+   - الصلاحية الوحيدة المطلوبة: drive.file، يعني التطبيق يوصل بس للملف اللي تختاره بنفسك من المنتقي.
+   - التطبيق يقرأ الملف فقط (طلبات GET)، وما يرسل أي تعديل أو رفع لـ Google Drive.
+   - رمز الدخول مؤقت (ساعة)، يُحفظ في ذاكرة الجلسة فقط، وينمسح لما يتقفل التطبيق. ما فيه أي مفتاح سري.
+   - معرّف العميل ومفتاح المنتقي ورقم المشروع معرّفات عامة تُدخلها على جهازك، وما تُحفظ في GitHub. */
+const SCOPE='https://www.googleapis.com/auth/drive.file';
+const DRIVE='https://www.googleapis.com/drive/v3/';
+const GSHEET='application/vnd.google-apps.spreadsheet',XLSX_MIME='application/vnd.openxmlformats-officedocument.spreadsheetml.sheet';
+const XL_MIMES=[XLSX_MIME,'application/vnd.ms-excel.sheet.macroEnabled.12','application/vnd.ms-excel','text/csv',GSHEET];
+const FIELDS='id,name,mimeType,modifiedTime,size,md5Checksum,version,trashed';
+let gEdit=false,gOld=false,pickerP=null;
+const saveGL=()=>store.put('glink',GL&&{...GL}).catch(()=>{});
 const kb=n=>n<1e6?ar(Math.round(n/1024))+' كيلوبايت':ar((n/1048576).toFixed(1))+' ميجابايت';
 let gnT=0;
 function note(m,kind){clearTimeout(gnT);const n=$('gn');n.hidden=!m;n.textContent=m||'';n.className='note'+(kind?' '+kind:'');if(kind==='good')gnT=setTimeout(()=>{n.hidden=true},12000)}
-function newKey(){const a=crypto.getRandomValues(new Uint8Array(18));return btoa(String.fromCharCode(...a)).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'')}
-function b64(t){const s=atob(t),u=new Uint8Array(s.length);for(let i=0;i<s.length;i++)u[i]=s.charCodeAt(i);return u.buffer}
-function gcode(name,key){return `// دليل المعاملات: يرسل ملف الإكسل من Google Drive إلى تطبيقك فقط
-const FILE_NAME = ${JSON.stringify(name)}; // اسم الملف كما هو في Google Drive
-const KEY = ${JSON.stringify(key)}; // مفتاح الربط: لا تشاركه مع أحد
+function gmsg(m,bad){$('gmsg').textContent=m||'';$('gmsg').className='hint'+(bad?' err':'')}
+const appUrl=()=>location.origin+location.pathname.replace(/index\.html$/,'');
+const rnd=()=>Array.from(crypto.getRandomValues(new Uint8Array(16)),b=>b.toString(16).padStart(2,'0')).join('');
+const ls={get:k=>{try{return localStorage.getItem(k)}catch(e){return null}},set:(k,v)=>{try{localStorage.setItem(k,v)}catch(e){}}};
+const ss={get:k=>{try{return JSON.parse(sessionStorage.getItem(k)||'null')}catch(e){return null}},set:(k,v)=>{try{sessionStorage.setItem(k,JSON.stringify(v))}catch(e){}},del:k=>{try{sessionStorage.removeItem(k)}catch(e){}}};
+const cfgOK=()=>!!(GC&&GC.clientId&&GC.apiKey&&GC.appId);
+function tok(){const t=ss.get('tx-gtok');return t&&GC&&t.aud===GC.clientId&&t.exp>Date.now()+60000?t.t:null}
+function tokClear(){ss.del('tx-gtok')}
 
-function doGet(e) {
-  const p = (e && e.parameter) || {};
-  if (p.key !== KEY) return out_({ ok: false, error: 'مفتاح الربط غير صحيح.' });
-  let f = null;
-  const it = DriveApp.getFilesByName(FILE_NAME);
-  while (it.hasNext()) {
-    const x = it.next();
-    if (x.isTrashed()) continue;
-    if (!f || x.getLastUpdated() > f.getLastUpdated()) f = x;
-  }
-  if (!f) return out_({ ok: false, error: 'ما لقيت ملفًا في Google Drive بالاسم: ' + FILE_NAME });
-  if (f.getMimeType() === MimeType.GOOGLE_SHEETS) return out_({ ok: false, error: 'الملف محوّل إلى Google Sheets. ارفعه كملف Excel (xlsx أو xlsm).' });
-  const r = { ok: true, id: f.getId(), name: f.getName(), modified: f.getLastUpdated().getTime(), size: f.getSize() };
-  if (!p.meta) r.data = Utilities.base64Encode(f.getBlob().getBytes());
-  return out_(r);
+// تسجيل الدخول: تنتقل الصفحة لصفحة Google الرسمية وترجع للتطبيق (يناسب تطبيق الشاشة الرئيسية على الآيفون)
+function signIn(next,silent){
+ if(!cfgOK()){openDlg();gEdit=true;gview();return gmsg('أدخل إعدادات Google أولًا.',true)}
+ const st=rnd();ss.set('tx-gauth',{st,next,silent:!!silent});
+ if(silent)ls.set('tx-gsilent',String(Date.now()));
+ const q=new URLSearchParams({client_id:GC.clientId,redirect_uri:appUrl(),response_type:'token',scope:SCOPE,state:st,include_granted_scopes:'false'});
+ if(silent)q.set('prompt','none');
+ if(GL&&GL.email)q.set('login_hint',GL.email);
+ location.assign('https://accounts.google.com/o/oauth2/v2/auth?'+q);
+}
+async function authReturn(){
+ const h=location.hash.slice(1);
+ if(!/(^|&)(access_token|error)=/.test(h))return null;
+ const q=new URLSearchParams(h);history.replaceState(null,'',appUrl());
+ const pend=ss.get('tx-gauth');ss.del('tx-gauth');
+ if(!pend||q.get('state')!==pend.st){note('تم تجاهل رد تسجيل دخول غير متوقع.','bad');return{failed:true}}
+ const err=q.get('error');
+ if(err){if(pend.silent){ls.set('tx-gsilent-fail',String(Date.now()));return{silentFail:err}}note(err==='access_denied'?'تم إلغاء تسجيل الدخول.':'تعذّر تسجيل الدخول بحساب Google: '+err,'bad');return{failed:true}}
+ const t=q.get('access_token');
+ try{
+  // نتحقق إن الرمز صادر لهذا التطبيق نفسه وفيه صلاحية drive.file
+  const r=await fetch('https://oauth2.googleapis.com/tokeninfo?access_token='+encodeURIComponent(t),{credentials:'omit',cache:'no-store'});
+  const j=await r.json().catch(()=>({}));
+  if(!r.ok||j.aud!==GC.clientId)throw new Error('رمز الدخول ما صدر لهذا التطبيق.');
+  if(!String(j.scope||'').split(' ').includes(SCOPE))throw new Error('ما تمت الموافقة على صلاحية الوصول للملف المختار.');
+  ss.set('tx-gtok',{t,aud:j.aud,exp:Date.now()+Math.min(+j.expires_in||3600,3600)*1000});
+ }catch(e){tokClear();note('تعذّر التحقق من تسجيل الدخول.\n'+(e&&e.message||e),'bad');return{failed:true}}
+ ls.set('tx-gsilent-fail','0');
+ return{next:pend.next,silent:pend.silent};
 }
 
-function out_(o) {
-  return ContentService.createTextOutput(JSON.stringify(o)).setMimeType(ContentService.MimeType.JSON);
+async function dget(path,t,onp,raw){
+ let r;
+ try{r=await fetch(DRIVE+path,{headers:{Authorization:'Bearer '+t},cache:'no-store',credentials:'omit'})}
+ catch(e){throw new Error('تعذّر الاتصال بـ Google Drive. تأكد من الإنترنت.')}
+ if(r.status===401){tokClear();const e=new Error('انتهت جلسة تسجيل الدخول بحساب Google.');e.auth=true;throw e}
+ if(r.status===404)throw new Error('التطبيق ما يقدر يوصل للملف: يمكن انحذف، أو انسحبت صلاحية التطبيق عليه. اختر الملف من جديد.');
+ if(!r.ok){let m='';try{m=(await r.json()).error.message}catch(x){}throw new Error(`رد Google Drive برمز ${r.status}${m?': '+m:''}`)}
+ if(!raw)return r.json();
+ if(onp&&r.body&&r.body.getReader){const rd=r.body.getReader(),parts=[];let n=0;for(;;){const {done,value}=await rd.read();if(done)break;parts.push(value);n+=value.length;onp(n)}return new Blob(parts).arrayBuffer()}
+ return r.arrayBuffer();
 }
-`}
-async function gget(meta,onp){
- const u=new URL(G.url);u.searchParams.set('key',G.key);if(meta)u.searchParams.set('meta','1');u.searchParams.set('t',Date.now());
- let res;
- try{res=await fetch(u,{cache:'no-store',redirect:'follow',credentials:'omit'})}
- catch(e){throw new Error('تعذّر الاتصال بـ Google Drive. تأكد من الإنترنت.\nالخطأ: '+(e&&e.message||e))}
- if(!res.ok)throw new Error(`رد Google برمز ${res.status}. تأكد من رابط تطبيق الويب.`);
- let txt;
- if(onp&&res.body&&res.body.getReader){const rd=res.body.getReader(),parts=[];let n=0;for(;;){const {done,value}=await rd.read();if(done)break;parts.push(value);n+=value.length;onp(n)}txt=await new Blob(parts).text()}
- else txt=await res.text();
- let j;
- try{j=JSON.parse(txt)}catch(e){throw new Error('الرابط رجّع صفحة بدل بيانات. غالبًا إعداد النشر غير صحيح: لازم «التنفيذ باسم: أنا» و«من يمكنه الوصول: أي شخص».')}
- if(!j||!j.ok)throw new Error((j&&j.error)||'خطأ غير معروف من سكربت Google.');
- return j;
+const fmeta=(id,t)=>dget(`files/${encodeURIComponent(id)}?fields=${FIELDS}&supportsAllDrives=true`,t);
+
+function loadPicker(){
+ return pickerP||(pickerP=new Promise((ok,no)=>{
+  const s=document.createElement('script');s.src='https://apis.google.com/js/api.js';
+  s.onload=()=>{try{gapi.load('picker',{callback:ok,onerror:()=>no(new Error('تعذّر تحميل منتقي الملفات من Google.'))})}catch(e){no(e)}};
+  s.onerror=()=>no(new Error('تعذّر تحميل منتقي الملفات من Google. تأكد من الإنترنت.'));
+  document.head.append(s);
+ }).catch(e=>{pickerP=null;throw e}));
+}
+async function gpick(){
+ const t=tok();if(!t)return signIn('pick');
+ try{await loadPicker()}catch(e){return note(e.message,'bad')}
+ if($('dlg').open)$('dlg').close();
+ const P=google.picker;
+ const view=new P.DocsView(P.ViewId.DOCS).setMimeTypes(XL_MIMES.join(',')).setIncludeFolders(true).setSelectFolderEnabled(false).setMode(P.DocsViewMode.LIST);
+ new P.PickerBuilder().setAppId(GC.appId).setOAuthToken(t).setDeveloperKey(GC.apiKey).setLocale('ar').setTitle('اختر ملف سجل المعاملات').addView(view)
+  .setCallback(d=>{if(d[P.Response.ACTION]===P.Action.PICKED)glinkFile(d[P.Response.DOCUMENTS][0][P.Document.ID])})
+  .build().setVisible(true);
+}
+async function glinkFile(id){
+ const t=tok();if(!t){ss.set('tx-gpend',id);return signIn('link')}
+ try{
+  note('جاري ربط الملف…');
+  const m=await fmeta(id,t);
+  if(!XL_MIMES.includes(m.mimeType))throw new Error('الملف المختار مو ملف Excel.');
+  let email='';try{const a=await dget('about?fields=user(emailAddress)',t);email=(a.user&&a.user.emailAddress)||''}catch(e){}
+  GL={fileId:m.id,name:m.name,mimeType:m.mimeType,email,auto:GL?GL.auto!==false:true,last:null,checked:0};
+  await saveGL();note('');gview();status();
+  await gsync(true);
+ }catch(e){gerr(e)}
+}
+function gerr(e){
+ if(e&&e.auth)return note('انتهت جلسة Google. اضغط «تحديث من Google Drive» وسجّل الدخول، وبياناتك المحفوظة باقية.','bad');
+ note('تعذّر التحديث من Google Drive، وبياناتك المحفوظة باقية.\n'+(e&&e.message||e),'bad');
+}
+// بدون رمز صالح: يروح لصفحة Google ويرجع بصمت (بدون أي سؤال إذا كانت الموافقة موجودة).
+// إذا فشل الدخول الصامت ما يعيد المحاولة تلقائيًا ٣٠ دقيقة، وما يعيدها أبدًا خلال ٢٠ ثانية (منع التكرار)
+function gsilent(){
+ if(!GL||GL.auto===false||!navigator.onLine||!cfgOK())return;
+ const now=Date.now();
+ if(now-(+(ls.get('tx-gsilent-fail')||0))<1800000||now-(+(ls.get('tx-gsilent')||0))<20000)return note('سجّل الدخول بحساب Google عشان يتحدّث الملف: اضغط «تحديث من Google Drive».');
+ note('جاري التحقق من Google Drive…');
+ setTimeout(()=>signIn('sync',true),400);
 }
 async function gsync(manual){
- if(!G||!G.url||gBusy||busy||D)return;
+ if(!GL||gBusy||busy||D)return;
  if(!navigator.onLine){if(manual)note('ما فيه إنترنت الآن. بياناتك المحفوظة متاحة، والتحديث يصير لما يرجع الاتصال.','bad');return}
+ const t=tok();
+ if(!t)return manual?signIn('sync'):gsilent();
  gBusy=true;
  try{
   note('جاري التحقق من Google Drive…');
-  const m=await gget(true);G.checked=Date.now();
-  const same=G.last&&m.id===G.last.id&&m.modified===G.last.modified&&m.size===G.last.size;
-  if(same&&S.rows.length&&!sample){saveG();note(manual?'لا يوجد تحديث جديد. بياناتك مطابقة لآخر نسخة في Google Drive.':'',manual?'good':'');return}
+  const m=await fmeta(GL.fileId,t);
+  GL.checked=Date.now();GL.name=m.name;
+  if(m.trashed)throw new Error('الملف في سلة المحذوفات في Google Drive. رجّعه، أو اختر ملفًا آخر.');
+  const ver={version:String(m.version||''),modified:Date.parse(m.modifiedTime)||0,md5:m.md5Checksum||'',size:+m.size||0};
+  const L=GL.last;
+  if(L&&L.version===ver.version&&L.modified===ver.modified&&L.md5===ver.md5&&S.rows.length&&!sample){saveGL();note(manual?'لا يوجد تحديث جديد. بياناتك مطابقة لآخر نسخة في Google Drive.':'',manual?'good':'');return}
   note('جاري تنزيل آخر نسخة من Google Drive…');
-  const d=await gget(false,n=>note('جاري التنزيل من Google Drive… '+kb(n)));
-  if(!d.data)throw new Error('السكربت ما رجّع محتوى الملف.');
-  const buf=b64(d.data);
-  const r=await importBuf(async()=>buf,{file:d.name,mod:d.modified,src:{id:d.id,modified:d.modified,size:d.size}},true);
-  G.checked=Date.now();saveG();
+  const id=encodeURIComponent(GL.fileId);
+  const path=m.mimeType===GSHEET?`files/${id}/export?mimeType=${encodeURIComponent(XLSX_MIME)}`:`files/${id}?alt=media&supportsAllDrives=true`;
+  const buf=await dget(path,t,n=>note('جاري التنزيل من Google Drive… '+kb(n)),true);
+  const r=await importBuf(async()=>buf,{file:m.name,mod:ver.modified,src:ver},true);
+  GL.checked=Date.now();saveGL();
   if(!r)note('');
   else if(r.review)note('وصل ملف من Google Drive بورقة أو أعمدة مختلفة. راجع المعاينة واعتمدها.');
   else if(r.same)note(manual?'لا يوجد تغيير في المعاملات.':'',manual?'good':'');
   else if(r.applied)note(r.had?`تم التحديث من Google Drive: ${ar(r.n)} معاملة · جديدة أو معدّلة ${ar(r.add)}${r.rem?` · محذوفة أو قبل التعديل ${ar(r.rem)}`:''}`:`تم تنزيل ${ar(r.n)} معاملة من Google Drive.`,'good');
   else if(r.error)note('وصل الملف لكن ما انحفظ، وبقيت النسخة السابقة.\nالخطأ: '+errText(r.error),'bad');
- }catch(e){note('تعذّر التحديث من Google Drive، وبياناتك المحفوظة باقية.\n'+(e&&e.message||e),'bad')}
+ }catch(e){gerr(e)}
  finally{gBusy=false;status();if($('dlg').open&&!D)gview()}
 }
 function gview(){
- const lk=!!(G&&G.url);$('gdOff').hidden=lk;$('gdOn').hidden=!lk;
- if(lk){$('ginfo').innerHTML=`<b>مربوط${G.name?' بالملف: '+esc(G.name):''}</b><span class="hint">آخر تحقق: ${G.checked?esc(when(G.checked)):'—'}</span>`;$('gauto').checked=G.auto!==false}
- else if(!$('gname').value&&S.file&&!sample)$('gname').value=S.file;
+ const ok=cfgOK()&&!gEdit,lk=!!GL;
+ $('gdSetup').hidden=ok;$('gdOff').hidden=!ok||lk;$('gdOn').hidden=!ok||!lk;
+ if(!ok){$('gcid').value=GC?GC.clientId:'';$('gkey').value=GC?GC.apiKey:'';$('gapp').value=GC?GC.appId:''}
+ if(ok&&lk){$('ginfo').innerHTML=`<b>الملف: ${esc(GL.name)}</b><span class="hint">${GL.email?'حساب Google: '+esc(GL.email)+' · ':''}آخر تحقق: ${GL.checked?esc(when(GL.checked)):'—'}</span>`;$('gauto').checked=GL.auto!==false}
 }
-async function glink(){
- let v=$('gurl').value.trim(),key=G&&G.key;
- const msg=(m,bad)=>{$('gmsg').textContent=m;$('gmsg').className='hint'+(bad?' err':'')};
- let u;try{u=new URL(v)}catch(e){return msg('الرابط غير صحيح. انسخه كامل من «نشر» في Apps Script.',true)}
- if(u.searchParams.get('key')){key=u.searchParams.get('key');u.searchParams.delete('key')}
- if(!(u.hostname==='script.google.com'||u.hostname==='localhost'))return msg('الرابط لازم يكون من script.google.com.',true);
- if(!key)return msg('انسخ كود الربط أولًا من الخطوة ٢، أو الصق رابط الربط الكامل من جهازك الثاني.',true);
- const old=G;G={...(G||{}),url:u.href,key,auto:G&&G.auto===false?false:true};
- msg('جاري الاختبار…');
- try{const m=await gget(true);G.name=m.name;G.last=null;G.checked=0;await saveG();msg('');gview();status();gsync(true)}
- catch(e){G=old;msg('ما نجح الربط.\n'+(e&&e.message||e),true)}
+async function gboot(){
+ if(await store.get('gdrive')){await store.put('gdrive',null);gOld=true} // الربط القديم (Apps Script): نحذف رابطه ومفتاحه من الجهاز
+ GC=await store.get('gconf');
+ const c=window.TX_CONFIG||{};
+ if(!GC&&c.clientId&&c.apiKey&&c.appId)GC={clientId:String(c.clientId),apiKey:String(c.apiKey),appId:String(c.appId)};
+ GL=await store.get('glink');
+}
+async function gafter(){
+ if(gOld)note('تم إلغاء الربط القديم (Apps Script) وحذف رابطه ومفتاحه من هذا الجهاز. احذف مشروع Apps Script من حسابك، واربط Google Drive بالطريقة الجديدة من زر الرفع.','bad');
+ const r=cfgOK()?await authReturn():null;
+ if(r&&r.failed)return;
+ if(r&&r.silentFail)return note('تحتاج تسجيل الدخول بحساب Google من جديد: اضغط «تحديث من Google Drive».','bad');
+ if(r&&r.next==='pick'){openDlg();return gpick()}
+ if(r&&r.next==='link'){const id=ss.get('tx-gpend');ss.del('tx-gpend');if(id)return glinkFile(id)}
+ if(GL&&(r||GL.auto!==false))gsync(!!(r&&!r.silent));
 }
 
 /* ---------- الإعدادات ---------- */
@@ -353,8 +428,8 @@ function confirm2(b,label,fn){
  b.dataset.sure='';b.textContent=label;fn();
 }
 async function wipe(){
- try{await store.clear()}catch(e){setProg(100,'تعذّر حذف البيانات.\nالخطأ: '+errText(e),true);return}
- S=blank();G=null;prevInfo=null;sample=false;$('q').value='';note('');
+ try{await store.clear();if(GC)await store.put('gconf',GC)}catch(e){setProg(100,'تعذّر حذف البيانات.\nالخطأ: '+errText(e),true);return}
+ S=blank();GL=null;tokClear();prevInfo=null;sample=false;$('q').value='';note('');
  if($('dlg').open)$('dlg').close();index();search();detail(-1);status();
 }
 
@@ -381,31 +456,42 @@ $('undo').addEventListener('click',async()=>{
  try{const r=await store.undo();if(!r.cur)return;S=r.cur;prevInfo=r.prev||null;sel=-1;index();search();detail(-1);status();settings();setProg(100,'تم استرجاع النسخة السابقة.')}
  catch(e){setProg(100,'تعذّر الاسترجاع.\nالخطأ: '+errText(e),true)}
 });
-addEventListener('online',()=>{status();if(G&&G.url&&G.auto!==false)gsync(false)});addEventListener('offline',status);
-document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&G&&G.url&&G.auto!==false&&Date.now()-(G.checked||0)>120000)gsync(false)});
+addEventListener('online',()=>{status();if(GL&&GL.auto!==false&&tok())gsync(false)});addEventListener('offline',status);
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&GL&&GL.auto!==false&&tok()&&Date.now()-(GL.checked||0)>120000)gsync(false)});
 $('gsb').addEventListener('click',()=>gsync(true));
 $('gnow').addEventListener('click',()=>gsync(true));
 $('gopen').addEventListener('click',()=>{openDlg();$('gd').scrollIntoView({block:'start'})});
-$('gcopy').addEventListener('click',async e=>{
- const name=$('gname').value.trim();
- if(!name){$('gmsg').textContent='اكتب اسم الملف أولًا.';$('gmsg').className='hint err';$('gname').focus();return}
- if(!G)G={key:newKey(),auto:true};else if(!G.key)G.key=newKey();
- G.fname=name;await saveG();
- try{await navigator.clipboard.writeText(gcode(name,G.key));e.target.textContent='تم النسخ';$('gmsg').textContent='الكود في الحافظة. الصقه في Apps Script.';$('gmsg').className='hint'}
- catch(x){$('gmsg').textContent='تعذّر النسخ التلقائي.';$('gmsg').className='hint err'}
+$('gsave').addEventListener('click',async()=>{
+ const c={clientId:$('gcid').value.trim(),apiKey:$('gkey').value.trim(),appId:$('gapp').value.trim()};
+ if(!/^\d+-[a-z0-9]+\.apps\.googleusercontent\.com$/.test(c.clientId))return gmsg('معرّف العميل غير صحيح. ينتهي بـ .apps.googleusercontent.com',true);
+ if(!/^AIza[\w-]{35}$/.test(c.apiKey))return gmsg('مفتاح API غير صحيح. يبدأ بـ AIza وطوله ٣٩ حرفًا.',true);
+ if(!/^\d{6,}$/.test(c.appId))return gmsg('رقم المشروع أرقام فقط.',true);
+ if(GC&&GC.clientId!==c.clientId){tokClear();GL=null;await store.put('glink',null).catch(()=>{})}
+ GC=c;try{await store.put('gconf',GC)}catch(e){return gmsg('تعذّر الحفظ على الجهاز.',true)}
+ gEdit=false;gmsg('تم حفظ إعدادات Google على هذا الجهاز.');gview();status();
 });
-$('glink').addEventListener('click',glink);
-$('gauto').addEventListener('change',e=>{if(G){G.auto=e.target.checked;saveG()}});
-$('gfull').addEventListener('click',async e=>{const u=new URL(G.url);u.searchParams.set('key',G.key);try{await navigator.clipboard.writeText(u.href);e.target.textContent='تم النسخ'}catch(x){e.target.textContent='تعذّر النسخ'}});
-$('goff').addEventListener('click',e=>confirm2(e.target,'إلغاء الربط',async()=>{G=null;await store.setCfg(null).catch(()=>{});note('');gview();status()}));
+$('gpick').addEventListener('click',gpick);
+$('gchange').addEventListener('click',gpick);
+$('gedit').addEventListener('click',()=>{gEdit=true;gmsg('');gview()});
+$('glinkbtn').addEventListener('click',()=>{
+ const v=$('glinkurl').value.trim(),m=v.match(/\/d\/([\w-]{20,})/)||v.match(/[?&]id=([\w-]{20,})/)||v.match(/^([\w-]{20,})$/);
+ if(!m)return gmsg('الرابط غير صحيح. انسخ رابط الملف من Google Drive.',true);
+ gmsg('');glinkFile(m[1]);
+});
+$('gauto').addEventListener('change',e=>{if(GL){GL.auto=e.target.checked;saveGL()}});
+$('goff').addEventListener('click',e=>confirm2(e.target,'تسجيل الخروج وإلغاء الربط',async()=>{
+ const t=ss.get('tx-gtok');tokClear();
+ if(t&&navigator.onLine)fetch('https://oauth2.googleapis.com/revoke?token='+encodeURIComponent(t.t),{method:'POST',credentials:'omit'}).catch(()=>{});
+ GL=null;await store.put('glink',null).catch(()=>{});note('');gview();status();
+}));
 
 /* ---------- التشغيل ---------- */
 (async()=>{
- try{const r=await store.load();if(r.cur&&Array.isArray(r.cur.rows))S={...blank(),...r.cur};prevInfo=r.prev||null;G=await store.getCfg()}
+ try{const r=await store.load();if(r.cur&&Array.isArray(r.cur.rows))S={...blank(),...r.cur};prevInfo=r.prev||null;await gboot()}
  catch(e){storeOK=false}
  index();search();status();
  if(S.rows.length)persist();
- if(G&&G.url&&G.auto!==false)gsync(false);
+ gafter();
  if('serviceWorker' in navigator&&location.protocol!=='file:'){
   navigator.serviceWorker.register('sw.js').then(()=>navigator.serviceWorker.ready).then(()=>{offlineReady=true}).catch(()=>{});
  }
