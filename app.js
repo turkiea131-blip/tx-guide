@@ -5,6 +5,7 @@ const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&
 const AD='٠١٢٣٤٥٦٧٨٩',ar=n=>Number(n).toLocaleString('ar');
 const norm=s=>String(s??'').toLowerCase().replace(/[\u064B-\u0652\u0670\u0640]/g,'').replace(/[أإآٱ]/g,'ا').replace(/ة/g,'ه').replace(/ى/g,'ي').replace(/ؤ/g,'و').replace(/ئ/g,'ي').replace(/[٠-٩]/g,d=>AD.indexOf(d)).replace(/\s+/g,' ').trim();
 const when=t=>new Date(t).toLocaleString('ar',{day:'numeric',month:'long',year:'numeric',hour:'numeric',minute:'2-digit'});
+const APP_VER='5';
 const wide=matchMedia('(min-width:900px)');
 const standalone=()=>navigator.standalone===true||matchMedia('(display-mode: standalone)').matches;
 const blank=()=>({cols:[],rows:[],t:0,p:[],file:'',sheet:'',at:0,v:''});
@@ -247,7 +248,31 @@ function cancel(){D=null;$('pv').hidden=true;$('ft2').hidden=true;$('ft1').hidde
 const SCOPE='https://www.googleapis.com/auth/drive.file';
 const DRIVE='https://www.googleapis.com/drive/v3/';
 const GSHEET='application/vnd.google-apps.spreadsheet',XLSX_MIME='application/vnd.openxmlformats-officedocument.spreadsheetml.sheet';
-const XL_MIMES=[XLSX_MIME,'application/vnd.ms-excel.sheet.macroEnabled.12','application/vnd.ms-excel','text/csv',GSHEET];
+// أنواع Excel كما يسجّلها Google Drive (بأي حالة أحرف). ملف xlsm يوصل غالبًا كـ macroenabled بأحرف صغيرة أو octet-stream
+const XL_MIMES=[XLSX_MIME,'application/vnd.ms-excel.sheet.macroenabled.12','application/vnd.ms-excel','text/csv','application/csv','text/comma-separated-values',GSHEET];
+const GENERIC_MIMES=['','application/octet-stream','application/zip','application/x-zip-compressed','application/x-zip','binary/octet-stream','text/plain','application/vnd.ms-office'];
+const XL_EXT=/\.(xlsx|xlsm|xls|csv)$/i;
+const mimeOf=m=>String(m||'').split(';')[0].trim().toLowerCase();
+// يقبل الملف إذا نوعه Excel (بدون حساسية للأحرف) أو امتداده xlsx/xlsm/xls/csv، والمحتوى يتأكد منه sniff
+function xlKind(m){
+ const t=mimeOf(m.mimeType),ext=(String(m.name||'').match(XL_EXT)||[])[1];
+ if(t===GSHEET)return'gsheet';
+ if(XL_MIMES.includes(t))return t.includes('csv')?'csv':'excel';
+ if(ext&&(GENERIC_MIMES.includes(t)||/excel|spreadsheet|officedocument|csv/.test(t)))return ext.toLowerCase()==='csv'?'csv':'excel';
+ return null;
+}
+// يفحص أول بايتات الملف: xlsx/xlsm = ملف ZIP، و xls = حاوية OLE، و csv = نص بدون بايتات صفرية
+function sniff(buf,kind){
+ const u=new Uint8Array(buf,0,Math.min(buf.byteLength,4096)),h=String.fromCharCode(...u.subarray(0,8));
+ if(u.length<4)throw new Error('الملف فاضي أو ناقص.');
+ if(h.startsWith('%PDF'))throw new Error('محتوى الملف PDF وليس Excel، حتى لو كان امتداده Excel.');
+ if(/^\s*<(!doctype|html|\?xml)/i.test(new TextDecoder().decode(u.subarray(0,64))))throw new Error('محتوى الملف صفحة HTML أو XML وليس ملف Excel.');
+ if(u[0]===0x50&&u[1]===0x4B&&u[2]===3&&u[3]===4)return'zip';
+ if(u[0]===0xD0&&u[1]===0xCF&&u[2]===0x11&&u[3]===0xE0)return'ole';
+ if(kind==='csv'&&!u.includes(0))return'text';
+ throw new Error('محتوى الملف ما يطابق ملف Excel (xlsx أو xlsm أو xls) ولا CSV.');
+}
+const PICK_MIMES=[...new Set([...XL_MIMES,'application/vnd.ms-excel.sheet.macroEnabled.12','application/octet-stream'])];
 const FIELDS='id,name,mimeType,modifiedTime,size,md5Checksum,version,trashed';
 let gEdit=false,gOld=false,pickerP=null;
 const saveGL=()=>store.put('glink',GL&&{...GL}).catch(()=>{});
@@ -294,9 +319,10 @@ async function authReturn(){
  return{next:pend.next,silent:pend.silent};
 }
 
-async function dget(path,t,onp,raw){
+async function dget(path,t,onp,raw,range){
  let r;
- try{r=await fetch(DRIVE+path,{headers:{Authorization:'Bearer '+t},cache:'no-store',credentials:'omit'})}
+ const hd={Authorization:'Bearer '+t};if(range)hd.Range=range;
+ try{r=await fetch(DRIVE+path,{headers:hd,cache:'no-store',credentials:'omit'})}
  catch(e){throw new Error('تعذّر الاتصال بـ Google Drive. تأكد من الإنترنت.')}
  if(r.status===401){tokClear();const e=new Error('انتهت جلسة تسجيل الدخول بحساب Google.');e.auth=true;throw e}
  if(r.status===404)throw new Error('التطبيق ما يقدر يوصل للملف: يمكن انحذف، أو انسحبت صلاحية التطبيق عليه. اختر الملف من جديد.');
@@ -320,7 +346,7 @@ async function gpick(){
  try{await loadPicker()}catch(e){return note(e.message,'bad')}
  if($('dlg').open)$('dlg').close();
  const P=google.picker;
- const view=new P.DocsView(P.ViewId.DOCS).setMimeTypes(XL_MIMES.join(',')).setIncludeFolders(true).setSelectFolderEnabled(false).setMode(P.DocsViewMode.LIST);
+ const view=new P.DocsView(P.ViewId.DOCS).setMimeTypes(PICK_MIMES.join(',')).setIncludeFolders(true).setSelectFolderEnabled(false).setMode(P.DocsViewMode.LIST);
  new P.PickerBuilder().setAppId(GC.appId).setOAuthToken(t).setDeveloperKey(GC.apiKey).setLocale('ar').setTitle('اختر ملف سجل المعاملات').addView(view)
   .setCallback(d=>{if(d[P.Response.ACTION]===P.Action.PICKED)glinkFile(d[P.Response.DOCUMENTS][0][P.Document.ID])})
   .build().setVisible(true);
@@ -330,7 +356,10 @@ async function glinkFile(id){
  try{
   note('جاري ربط الملف…');
   const m=await fmeta(id,t);
-  if(!XL_MIMES.includes(m.mimeType))throw new Error('الملف المختار مو ملف Excel.');
+  const kind=xlKind(m);
+  if(!kind)throw new Error(`الملف المختار «${m.name}» مو ملف Excel. المدعوم: xlsx و xlsm و xls و csv (نوعه في Drive: ${m.mimeType||'غير معروف'}).`);
+  // نقرأ أول ٤ كيلوبايت فقط للتأكد من المحتوى قبل الربط (ملفات Google Sheets تُصدَّر xlsx فما تحتاج)
+  if(kind!=='gsheet')sniff(await dget(`files/${encodeURIComponent(id)}?alt=media&supportsAllDrives=true`,t,null,true,'bytes=0-4095'),kind);
   let email='';try{const a=await dget('about?fields=user(emailAddress)',t);email=(a.user&&a.user.emailAddress)||''}catch(e){}
   GL={fileId:m.id,name:m.name,mimeType:m.mimeType,email,auto:GL?GL.auto!==false:true,last:null,checked:0};
   await saveGL();note('');gview();status();
@@ -366,8 +395,11 @@ async function gsync(manual){
   if(L&&L.version===ver.version&&L.modified===ver.modified&&L.md5===ver.md5&&S.rows.length&&!sample){saveGL();note(manual?'لا يوجد تحديث جديد. بياناتك مطابقة لآخر نسخة في Google Drive.':'',manual?'good':'');return}
   note('جاري تنزيل آخر نسخة من Google Drive…');
   const id=encodeURIComponent(GL.fileId);
-  const path=m.mimeType===GSHEET?`files/${id}/export?mimeType=${encodeURIComponent(XLSX_MIME)}`:`files/${id}?alt=media&supportsAllDrives=true`;
+  const kind=xlKind(m);
+  if(!kind)throw new Error(`الملف «${m.name}» ما عاد ملف Excel (نوعه في Drive: ${m.mimeType||'غير معروف'}). اختر الملف من جديد.`);
+  const path=kind==='gsheet'?`files/${id}/export?mimeType=${encodeURIComponent(XLSX_MIME)}`:`files/${id}?alt=media&supportsAllDrives=true`;
   const buf=await dget(path,t,n=>note('جاري التنزيل من Google Drive… '+kb(n)),true);
+  sniff(buf,kind==='gsheet'?'excel':kind);
   const r=await importBuf(async()=>buf,{file:m.name,mod:ver.modified,src:ver},true);
   GL.checked=Date.now();saveGL();
   if(!r)note('');
@@ -409,7 +441,7 @@ function fillCols(cols,t,p){
 function settings(){
  const has=S.rows.length&&!sample;
  let st=storeOK?(persisted?'<span class="ok">التخزين الدائم مفعّل على هذا الجهاز.</span>':standalone()?'محفوظ داخل التطبيق المثبّت على الشاشة الرئيسية.':'للحفظ الدائم على الآيفون: من Safari اختر مشاركة ثم «إضافة إلى الشاشة الرئيسية»، وافتحه من الأيقونة.'):'<span class="err">التخزين المحلي غير متاح هنا (مثل وضع التصفح الخاص)، فالبيانات لن تبقى بعد الإغلاق.</span>';
- $('finfo').innerHTML=(has?`<p><b>${esc(S.file)}</b></p><p class="none">${S.sheet?'ورقة «'+esc(S.sheet)+'» · ':''}${ar(S.rows.length)} معاملة · آخر تحديث ${esc(when(S.at))}</p>`:'<p>لا يوجد ملف محفوظ بعد.</p>')+`<p class="none">${st}${offlineReady?' يعمل بدون إنترنت.':''}</p>`;
+ $('finfo').innerHTML=(has?`<p><b>${esc(S.file)}</b></p><p class="none">${S.sheet?'ورقة «'+esc(S.sheet)+'» · ':''}${ar(S.rows.length)} معاملة · آخر تحديث ${esc(when(S.at))}</p>`:'<p>لا يوجد ملف محفوظ بعد.</p>')+`<p class="none">${st}${offlineReady?' يعمل بدون إنترنت.':''} · الإصدار ${APP_VER}</p>`;
  if(!D){fillCols(S.cols,S.t,S.p);$('cfg').hidden=!S.rows.length}
  $('undoBox').hidden=!prevInfo||!!D;
  if(prevInfo)$('undoi').textContent=`${prevInfo.file} · ${ar(prevInfo.n)} معاملة · ${when(prevInfo.at)}`;
@@ -493,7 +525,16 @@ $('goff').addEventListener('click',e=>confirm2(e.target,'تسجيل الخروج
  if(S.rows.length)persist();
  gafter();
  if('serviceWorker' in navigator&&location.protocol!=='file:'){
-  navigator.serviceWorker.register('sw.js').then(()=>navigator.serviceWorker.ready).then(()=>{offlineReady=true}).catch(()=>{});
+  // updateViaCache:none: المتصفح يتحقق من sw.js من الشبكة كل مرة، فما يعلق على نسخة قديمة
+  // إذا تولّى عامل خدمة جديد والكود الشغّال إصداره مختلف: إعادة تحميل وحدة (مو أثناء استيراد أو ربط)
+  const hadCtl=!!navigator.serviceWorker.controller;let reloaded=false;
+  navigator.serviceWorker.addEventListener('message',e=>{
+   if(!e.data||!e.data.ver||reloaded||e.data.ver==='tx-pwa-v'+APP_VER)return;
+   if(busy||D||gBusy)return;
+   reloaded=true;location.reload();
+  });
+  navigator.serviceWorker.addEventListener('controllerchange',()=>{if(hadCtl&&navigator.serviceWorker.controller)navigator.serviceWorker.controller.postMessage('ver')});
+  navigator.serviceWorker.register('sw.js',{updateViaCache:'none'}).then(r=>{r.update().catch(()=>{});return navigator.serviceWorker.ready}).then(()=>{offlineReady=true}).catch(()=>{});
  }
 })();
 }

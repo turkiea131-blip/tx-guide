@@ -50,8 +50,14 @@ function readBook(X,buf,post){
   if(/xl\/embeddings\//.test(tail))ignored.push('المرفقات (PDF وغيرها)');
  }
  post({p:40,m:'فك ضغط الملف وقراءة أوراق العمل…'});
- var wb;
- try{wb=X.read(u,{type:'array',bookVBA:false,cellFormula:false,cellHTML:false,cellStyles:false,cellDates:false,sheetStubs:false,bookDeps:false,bookFiles:false})}
+ var wb,src=u,typ='array';
+ // CSV (نص بدون بايتات صفرية): نفك ترميزه بأنفسنا: UTF-8، وإذا ما كان صالح نستخدم ترميز Windows العربي
+ var zipOrOle=(u[0]===0x50&&u[1]===0x4B)||(u[0]===0xD0&&u[1]===0xCF);
+ if(!zipOrOle&&u.subarray(0,4096).indexOf(0)<0){
+  try{src=new TextDecoder('utf-8',{fatal:true}).decode(u)}catch(x){try{src=new TextDecoder('windows-1256').decode(u)}catch(y){src=new TextDecoder('utf-8').decode(u)}}
+  src=src.replace(/^\uFEFF/,'');typ='string';
+ }
+ try{wb=X.read(src,{type:typ,bookVBA:false,cellFormula:false,cellHTML:false,cellStyles:false,cellDates:false,sheetStubs:false,bookDeps:false,bookFiles:false})}
  catch(e){
   var m=String(e&&e.message||e);
   if(/password|encrypt|ecma-376/i.test(m))throw new Error('الملف محمي بكلمة مرور للفتح (مشفّر) والتطبيق ما يقدر يقرأه. احفظ نسخة منه بدون كلمة مرور فتح.\nالخطأ: '+m);
