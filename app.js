@@ -5,11 +5,11 @@ const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&
 const AD='٠١٢٣٤٥٦٧٨٩',ar=n=>Number(n).toLocaleString('ar');
 const norm=s=>String(s??'').toLowerCase().replace(/[\u064B-\u0652\u0670\u0640]/g,'').replace(/[أإآٱ]/g,'ا').replace(/ة/g,'ه').replace(/ى/g,'ي').replace(/ؤ/g,'و').replace(/ئ/g,'ي').replace(/[٠-٩]/g,d=>AD.indexOf(d)).replace(/\s+/g,' ').trim();
 const when=t=>new Date(t).toLocaleString('ar',{day:'numeric',month:'long',year:'numeric',hour:'numeric',minute:'2-digit'});
-const APP_VER='5';
+const APP_VER='6';
 const wide=matchMedia('(min-width:900px)');
 const standalone=()=>navigator.standalone===true||matchMedia('(display-mode: standalone)').matches;
 const blank=()=>({cols:[],rows:[],t:0,p:[],file:'',sheet:'',at:0,v:''});
-let GL=null,GC=null,gBusy=false,S=blank(),D=null,prevInfo=null,sample=false,sel=-1,shown=40,res=[],hay=[],ht=[],tq=0,busy=false,storeOK=true,persisted=null,offlineReady=false;
+let GL=null,GC=null,GPRE=false,gBusy=false,S=blank(),D=null,prevInfo=null,sample=false,sel=-1,shown=40,res=[],hay=[],ht=[],tq=0,busy=false,storeOK=true,persisted=null,offlineReady=false;
 
 /* ---------- IndexedDB: cur = النسخة الحالية، prev = النسخة السابقة ---------- */
 const store=(()=>{
@@ -290,7 +290,7 @@ function tokClear(){ss.del('tx-gtok')}
 
 // تسجيل الدخول: تنتقل الصفحة لصفحة Google الرسمية وترجع للتطبيق (يناسب تطبيق الشاشة الرئيسية على الآيفون)
 function signIn(next,silent){
- if(!cfgOK()){openDlg();gEdit=true;gview();return gmsg('أدخل إعدادات Google أولًا.',true)}
+ if(!cfgOK()){openDlg();gEdit=true;gview();return gmsg(GPRE?'إعدادات Google غير مكتملة في config.js.':'أدخل إعدادات Google أولًا.',true)}
  const st=rnd();ss.set('tx-gauth',{st,next,silent:!!silent});
  if(silent)ls.set('tx-gsilent',String(Date.now()));
  const q=new URLSearchParams({client_id:GC.clientId,redirect_uri:appUrl(),response_type:'token',scope:SCOPE,state:st,include_granted_scopes:'false'});
@@ -411,17 +411,25 @@ async function gsync(manual){
  finally{gBusy=false;status();if($('dlg').open&&!D)gview()}
 }
 function gview(){
- const ok=cfgOK()&&!gEdit,lk=!!GL;
- $('gdSetup').hidden=ok;$('gdOff').hidden=!ok||lk;$('gdOn').hidden=!ok||!lk;
+ const ok=cfgOK()&&(GPRE||!gEdit),lk=!!GL;
+ $('gdSetup').hidden=ok;$('gdOff').hidden=!ok||lk;$('gdOn').hidden=!ok||!lk;$('gedit').hidden=GPRE;
  if(!ok){$('gcid').value=GC?GC.clientId:'';$('gkey').value=GC?GC.apiKey:'';$('gapp').value=GC?GC.appId:''}
  if(ok&&lk){$('ginfo').innerHTML=`<b>الملف: ${esc(GL.name)}</b><span class="hint">${GL.email?'حساب Google: '+esc(GL.email)+' · ':''}آخر تحقق: ${GL.checked?esc(when(GL.checked)):'—'}</span>`;$('gauto').checked=GL.auto!==false}
 }
 async function gboot(){
  if(await store.get('gdrive')){await store.put('gdrive',null);gOld=true} // الربط القديم (Apps Script): نحذف رابطه ومفتاحه من الجهاز
- GC=await store.get('gconf');
- const c=window.TX_CONFIG||{};
- if(!GC&&c.clientId&&c.apiKey&&c.appId)GC={clientId:String(c.clientId),apiKey:String(c.apiKey),appId:String(c.appId)};
+ const c=window.TX_CONFIG||{},saved=await store.get('gconf');
  GL=await store.get('glink');
+ if(c.clientId&&c.apiKey&&c.appId){
+  // إعدادات مجهزة مسبقًا في config.js: هي المعتمدة، وما يحتاج أي جهاز يدخلها
+  GC={clientId:String(c.clientId),apiKey:String(c.apiKey),appId:String(c.appId)};GPRE=true;
+  if(saved){
+   // إعدادات قديمة مدخلة يدويًا: نحذفها، وإذا كانت لمشروع ثاني نلغي ربط الملف لأن صلاحيته كانت لذاك المشروع
+   if(saved.clientId!==GC.clientId){tokClear();GL=null;await store.put('glink',null)}
+   await store.put('gconf',null);
+  }
+ }else GC=saved||null;
+ if(GPRE)$('gopen').textContent='تسجيل الدخول بحساب Google واختيار الملف';
 }
 async function gafter(){
  if(gOld)note('تم إلغاء الربط القديم (Apps Script) وحذف رابطه ومفتاحه من هذا الجهاز. احذف مشروع Apps Script من حسابك، واربط Google Drive بالطريقة الجديدة من زر الرفع.','bad');
@@ -460,7 +468,7 @@ function confirm2(b,label,fn){
  b.dataset.sure='';b.textContent=label;fn();
 }
 async function wipe(){
- try{await store.clear();if(GC)await store.put('gconf',GC)}catch(e){setProg(100,'تعذّر حذف البيانات.\nالخطأ: '+errText(e),true);return}
+ try{await store.clear();if(GC&&!GPRE)await store.put('gconf',GC)}catch(e){setProg(100,'تعذّر حذف البيانات.\nالخطأ: '+errText(e),true);return}
  S=blank();GL=null;tokClear();prevInfo=null;sample=false;$('q').value='';note('');
  if($('dlg').open)$('dlg').close();index();search();detail(-1);status();
 }
@@ -492,7 +500,7 @@ addEventListener('online',()=>{status();if(GL&&GL.auto!==false&&tok())gsync(fals
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&GL&&GL.auto!==false&&tok()&&Date.now()-(GL.checked||0)>120000)gsync(false)});
 $('gsb').addEventListener('click',()=>gsync(true));
 $('gnow').addEventListener('click',()=>gsync(true));
-$('gopen').addEventListener('click',()=>{openDlg();$('gd').scrollIntoView({block:'start'})});
+$('gopen').addEventListener('click',()=>{if(cfgOK()&&!GL)return gpick();openDlg();$('gd').scrollIntoView({block:'start'})});
 $('gsave').addEventListener('click',async()=>{
  const c={clientId:$('gcid').value.trim(),apiKey:$('gkey').value.trim(),appId:$('gapp').value.trim()};
  if(!/^\d+-[a-z0-9]+\.apps\.googleusercontent\.com$/.test(c.clientId))return gmsg('معرّف العميل غير صحيح. ينتهي بـ .apps.googleusercontent.com',true);
