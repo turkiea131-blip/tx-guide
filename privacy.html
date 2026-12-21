@@ -1,0 +1,129 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'self'; font-src 'self'; img-src 'self'; script-src 'none'; base-uri 'self'; form-action 'none'">
+<title>سياسة الخصوصية · TX Guide (دليل المعاملات)</title>
+<meta name="description" content="سياسة الخصوصية لتطبيق TX Guide (دليل المعاملات): ما البيانات التي يصل إليها من Google وكيف يستخدمها ويحفظها ويحذفها.">
+<meta name="theme-color" content="#00463c">
+<link rel="icon" type="image/png" href="icons/icon-192.png">
+<link rel="stylesheet" href="legal.css">
+</head>
+<body>
+<header><div class="w">
+ <div><h1>سياسة الخصوصية</h1><p>TX Guide (دليل المعاملات) · آخر تحديث: ٢١ ديسمبر ٢٠٢٦</p></div>
+ <nav><a href="./">التطبيق</a><a href="privacy.html" aria-current="page">الخصوصية</a><a href="terms.html">شروط الاستخدام</a></nav>
+</div></header>
+<main><div class="w">
+
+<p class="lang"><a href="#en">English version below</a></p>
+
+<div class="sum"><b>الخلاصة</b>
+<ul>
+ <li>التطبيق يعمل بالكامل داخل متصفحك. ما عنده خادم، وما يرسل بياناتك لأي جهة.</li>
+ <li>من Google Drive يصل فقط إلى ملف Excel الذي تختاره بنفسك، ويقرؤه بدون أي تعديل.</li>
+ <li>البيانات تُحفظ على جهازك فقط، وتقدر تحذفها وتسحب صلاحية التطبيق في أي وقت.</li>
+</ul></div>
+
+<h2>١. عن التطبيق</h2>
+<p>TX Guide (دليل المعاملات) تطبيق ويب مجاني على العنوان <code>https://turkiea131-blip.github.io/tx-guide/</code>. يقرأ ملف Excel يحتوي سجل المعاملات وإجراءاتها، ويتيح البحث فيه وعرض خطوات كل معاملة على الجوال أو الكمبيوتر، حتى بدون إنترنت. الربط مع Google Drive اختياري، وفائدته تحديث البيانات تلقائيًا من ملفك.</p>
+
+<h2>٢. البيانات التي يصل إليها التطبيق من Google</h2>
+<p>عند ربط Google Drive يطلب التطبيق صلاحية واحدة فقط: <code>https://www.googleapis.com/auth/drive.file</code>. هذه الصلاحية تسمح له بالوصول <b>فقط</b> إلى الملفات التي تختارها أنت بنفسك من منتقي ملفات Google، ولا يرى أي ملف آخر في حسابك. وبها يصل التطبيق إلى:</p>
+<ul>
+ <li><b>محتوى ملف Excel الذي اخترته:</b> لقراءة المعاملات وعرضها والبحث فيها.</li>
+ <li><b>بيانات وصف الملف:</b> المعرّف والاسم والنوع وتاريخ آخر تعديل والحجم ورقم النسخة، لمعرفة هل تغيّر الملف قبل تنزيله من جديد.</li>
+ <li><b>عنوان بريد حساب Google:</b> لعرض الحساب المربوط داخل التطبيق، ولتسهيل إعادة تسجيل الدخول بنفس الحساب.</li>
+</ul>
+<p>التطبيق يرسل لـ Google طلبات قراءة فقط. ما يعدّل ملفاتك، ولا يحذفها، ولا يرفع أي شيء إلى Google Drive. وما يطلب ولا يرى كلمة مرور حسابك، لأن تسجيل الدخول يتم في صفحة Google الرسمية.</p>
+
+<h2>٣. كيف نستخدم هذه البيانات</h2>
+<p>نستخدمها فقط لتقديم خدمة التطبيق الظاهرة لك: عرض معاملاتك والبحث فيها وتحديثها من ملفك. ولا نستخدمها لأي غرض آخر، ومن ذلك:</p>
+<ul>
+ <li>لا نبيعها، ولا نؤجرها، ولا نشاركها مع أي طرف ثالث.</li>
+ <li>لا نستخدمها للإعلانات، ولا لتحديد الجدارة الائتمانية أو الإقراض.</li>
+ <li>لا نستخدمها لتطوير أو تدريب نماذج ذكاء اصطناعي أو تعلّم آلي عامة.</li>
+ <li>لا يطّلع عليها أي شخص، لأنها لا تغادر جهازك أصلًا.</li>
+</ul>
+<p>استخدام TX Guide للمعلومات المستلمة من واجهات Google البرمجية ونقلها إلى أي تطبيق آخر يلتزم بـ <a href="https://developers.google.com/terms/api-services-user-data-policy">سياسة بيانات مستخدمي خدمات Google API</a>، بما في ذلك متطلبات الاستخدام المحدود (Limited Use).</p>
+
+<h2>٤. أين تُحفظ البيانات ومدة حفظها</h2>
+<ul>
+ <li><b>المعاملات ومعرّف الملف ونسخة الاستيراد الأخيرة والسابقة:</b> في التخزين المحلي لمتصفحك على جهازك (IndexedDB)، لتعمل بدون إنترنت. تبقى حتى تحذفها.</li>
+ <li><b>رمز الدخول من Google:</b> رمز مؤقت صلاحيته ساعة كحد أقصى، يُحفظ على جهازك حتى ينتهي ثم يُتجاهل. التطبيق لا يستخدم رموز تجديد (refresh tokens) ولا أي مفتاح سري.</li>
+ <li><b>خادم الاستضافة (GitHub Pages):</b> يقدّم ملفات التطبيق فقط، ولا يستقبل ملفك ولا بياناتك. قد يسجّل GitHub بيانات تقنية عامة مثل عنوان IP عند تحميل الصفحة، وفق <a href="https://docs.github.com/site-policy/privacy-policies/github-general-privacy-statement">بيان الخصوصية الخاص بـ GitHub</a>.</li>
+</ul>
+<p>التطبيق لا يستخدم ملفات تعريف الارتباط (cookies) لأغراض التتبع، ولا أي أدوات تحليلات أو إعلانات.</p>
+
+<h2>٥. حذف البيانات وسحب الصلاحية</h2>
+<ul>
+ <li><b>داخل التطبيق:</b> زر «حذف البيانات» يمسح كل البيانات المحفوظة على الجهاز. وزر «تسجيل الخروج وإلغاء الربط» يسحب صلاحية التطبيق من حسابك في Google ويحذف ربط الملف.</li>
+ <li><b>من حساب Google:</b> تقدر تسحب الصلاحية في أي وقت من <a href="https://myaccount.google.com/permissions">صفحة الأذونات في حسابك</a>.</li>
+ <li><b>من الجهاز:</b> حذف بيانات الموقع من إعدادات المتصفح، أو حذف التطبيق من الشاشة الرئيسية، يمسح كل ما حفظه.</li>
+</ul>
+
+<h2>٦. الأمان</h2>
+<p>الاتصال بـ Google يتم عبر HTTPS فقط، وسياسة أمان المحتوى في التطبيق تمنعه من الاتصال بأي عنوان غير عناوين Google اللازمة. ويتحقق التطبيق أن رمز الدخول صادر له تحديدًا قبل استخدامه. وبما أن البيانات محفوظة على جهازك، فحمايتها مرتبطة أيضًا بقفل جهازك.</p>
+
+<h2>٧. الأطفال</h2>
+<p>التطبيق أداة عمل وغير موجّه للأطفال دون ١٣ سنة، ولا نجمع عمدًا أي بيانات عنهم.</p>
+
+<h2>٨. التعديلات على هذه السياسة</h2>
+<p>إذا تغيّرت هذه السياسة ننشر النسخة الجديدة على هذه الصفحة ونحدّث تاريخها. وإذا تغيّر استخدامنا لبيانات Google بشكل جوهري نطلب موافقتك من جديد قبل تطبيقه.</p>
+
+<h2>٩. التواصل</h2>
+<p>لأي سؤال عن الخصوصية أو طلب يخص بياناتك، تواصل معنا عبر <a href="https://github.com/turkiea131-blip/tx-guide/issues">صفحة البلاغات في مستودع التطبيق على GitHub</a>.</p>
+
+<section class="en" id="en" lang="en" dir="ltr">
+<h2>Privacy Policy (English)</h2>
+<p>TX Guide · Last updated: December 21, 2026</p>
+
+<h3>1. About the app</h3>
+<p>TX Guide is a free web app at <code>https://turkiea131-blip.github.io/tx-guide/</code>. It reads an Excel file containing a register of administrative transactions and their procedures, and lets you search it and view each transaction's steps on your phone or computer, including offline. Connecting Google Drive is optional and is used only to keep the data updated from your own file.</p>
+
+<h3>2. Google user data we access</h3>
+<p>When you connect Google Drive, the app requests a single scope: <code>https://www.googleapis.com/auth/drive.file</code>. It grants access <b>only</b> to files you explicitly select in the Google Picker; the app cannot see any other file in your account. With it, the app accesses:</p>
+<ul>
+ <li><b>The content of the Excel file you selected</b>, to display and search your transactions.</li>
+ <li><b>That file's metadata</b> (ID, name, type, modified time, size, version), to download it again only when it has changed.</li>
+ <li><b>Your Google account email address</b>, to show which account is connected and to pre-fill the same account when you sign in again.</li>
+</ul>
+<p>The app only reads. It never modifies, deletes or uploads anything to your Google Drive, and it never sees your password: sign-in happens on Google's own page.</p>
+
+<h3>3. How we use Google user data</h3>
+<p>Google user data is used only to provide the app's user-facing features: showing, searching and updating your transactions from your file. We do not sell, rent or share it with any third party; we do not use it for advertising, credit-worthiness or lending; we do not use it to develop, improve or train generalized AI or machine-learning models; and no person reads it, because it never leaves your device.</p>
+<p>TX Guide's use and transfer to any other app of information received from Google APIs will adhere to the <a href="https://developers.google.com/terms/api-services-user-data-policy">Google API Services User Data Policy</a>, including the Limited Use requirements.</p>
+
+<h3>4. Storage and retention</h3>
+<ul>
+ <li><b>Your transactions, the selected file's ID, and the latest and previous imported versions</b> are stored only in your browser's local storage (IndexedDB) on your device, so the app works offline. They remain until you delete them.</li>
+ <li><b>The Google access token</b> is short-lived (one hour at most), stored on your device until it expires, then discarded. The app uses no refresh tokens and no client secret.</li>
+ <li><b>The host (GitHub Pages)</b> serves the app's files only and never receives your file or data. GitHub may log standard technical data such as IP addresses when the page loads, under the <a href="https://docs.github.com/site-policy/privacy-policies/github-general-privacy-statement">GitHub General Privacy Statement</a>.</li>
+</ul>
+<p>The app uses no tracking cookies, analytics or advertising tools. We operate no server that stores user data.</p>
+
+<h3>5. Deleting your data and revoking access</h3>
+<ul>
+ <li>In the app, <b>«حذف البيانات» (Delete data)</b> erases everything stored on the device, and <b>«تسجيل الخروج وإلغاء الربط» (Sign out and disconnect)</b> revokes the app's access to your Google account.</li>
+ <li>You can revoke access at any time from your <a href="https://myaccount.google.com/permissions">Google Account permissions page</a>.</li>
+ <li>Clearing the site's data in your browser, or removing the app from your home screen, also erases everything it stored.</li>
+</ul>
+
+<h3>6. Security</h3>
+<p>All communication with Google uses HTTPS. The app's Content Security Policy blocks connections to any address other than the required Google endpoints, and the app verifies that each access token was issued to TX Guide before using it.</p>
+
+<h3>7. Children</h3>
+<p>TX Guide is a work tool not directed to children under 13, and we do not knowingly collect data from them.</p>
+
+<h3>8. Changes</h3>
+<p>We will post any change to this policy on this page and update its date. If our use of Google user data changes materially, we will ask for your consent again before applying it.</p>
+
+<h3>9. Contact</h3>
+<p>For privacy questions or data requests, contact us through the <a href="https://github.com/turkiea131-blip/tx-guide/issues">issues page of the app's GitHub repository</a>.</p>
+</section>
+
+</div></main>
+<footer><div class="w"><a href="./">TX Guide</a> · <a href="privacy.html">سياسة الخصوصية · Privacy Policy</a> · <a href="terms.html">شروط الاستخدام · Terms of Service</a></div></footer>
+</body>
+</html>

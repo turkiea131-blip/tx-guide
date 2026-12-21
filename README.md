@@ -89,5 +89,6 @@
 - `index.html` و`app.css` و`app.js`: الواجهة والبحث والتخزين.
 - `reader.js` مع `xlsx.full.min.js` (SheetJS 0.18.5، رخصة Apache-2.0): قراءة الإكسل في الخلفية.
 - `config.js`: معرّفات Google العامة (Client ID ومفتاح Picker ورقم المشروع)، مجهزة مسبقًا لكل الأجهزة. إذا تركته فاضي، يطلب التطبيق القيم من الشاشة ويحفظها على الجهاز.
+- `privacy.html` و`terms.html` و`legal.css`: سياسة الخصوصية وشروط الاستخدام (عربي وإنجليزي)، وروابطها مطلوبة في Google Auth Platform ← Branding.
 - `sw.js`: التشغيل بدون إنترنت. يخزّن ملفات التطبيق فقط، وما يخزّن بياناتك.
 - `manifest.webmanifest` و`icons/`: التثبيت على الشاشة الرئيسية.

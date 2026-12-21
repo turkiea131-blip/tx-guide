@@ -116,3 +116,6 @@ ol.gs label{display:block;font-weight:500;margin-bottom:6px}
 #ginfo b{display:block}
 .hint.err{color:var(--co);white-space:pre-wrap}
 details.f summary{cursor:pointer;color:var(--mu);font-size:14px;min-height:44px;display:flex;align-items:center}
+.about{font-size:14px;color:var(--mu);margin:24px auto 0;max-width:560px}
+.legal{display:flex;flex-wrap:wrap;gap:6px 18px;justify-content:center;font-size:14px;margin:16px 0 0}
+.legal a{color:var(--mu);padding:10px 2px;min-height:44px;display:inline-flex;align-items:center}
