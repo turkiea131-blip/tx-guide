@@ -5,11 +5,11 @@ const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&
 const AD='٠١٢٣٤٥٦٧٨٩',ar=n=>Number(n).toLocaleString('ar');
 const norm=s=>String(s??'').toLowerCase().replace(/[\u064B-\u0652\u0670\u0640]/g,'').replace(/[أإآٱ]/g,'ا').replace(/ة/g,'ه').replace(/ى/g,'ي').replace(/ؤ/g,'و').replace(/ئ/g,'ي').replace(/[٠-٩]/g,d=>AD.indexOf(d)).replace(/\s+/g,' ').trim();
 const when=t=>new Date(t).toLocaleString('ar',{day:'numeric',month:'long',year:'numeric',hour:'numeric',minute:'2-digit'});
-const APP_VER='6';
+const APP_VER='7';
 const wide=matchMedia('(min-width:900px)');
 const standalone=()=>navigator.standalone===true||matchMedia('(display-mode: standalone)').matches;
 const blank=()=>({cols:[],rows:[],t:0,p:[],file:'',sheet:'',at:0,v:''});
-let GL=null,GC=null,GPRE=false,gBusy=false,S=blank(),D=null,prevInfo=null,sample=false,sel=-1,shown=40,res=[],hay=[],ht=[],tq=0,busy=false,storeOK=true,persisted=null,offlineReady=false;
+let GL=null,GC=null,TK=null,GPRE=false,gBusy=false,S=blank(),D=null,prevInfo=null,sample=false,sel=-1,shown=40,res=[],hay=[],ht=[],tq=0,busy=false,storeOK=true,persisted=null,offlineReady=false;
 
 /* ---------- IndexedDB: cur = النسخة الحالية، prev = النسخة السابقة ---------- */
 const store=(()=>{
@@ -243,8 +243,10 @@ function cancel(){D=null;$('pv').hidden=true;$('ft2').hidden=true;$('ft1').hidde
 /* ---------- Google Drive: تسجيل دخول Google + منتقي الملفات (Picker) + صلاحية drive.file ----------
    - الصلاحية الوحيدة المطلوبة: drive.file، يعني التطبيق يوصل بس للملف اللي تختاره بنفسك من المنتقي.
    - التطبيق يقرأ الملف فقط (طلبات GET)، وما يرسل أي تعديل أو رفع لـ Google Drive.
-   - رمز الدخول مؤقت (ساعة)، يُحفظ في ذاكرة الجلسة فقط، وينمسح لما يتقفل التطبيق. ما فيه أي مفتاح سري.
-   - معرّف العميل ومفتاح المنتقي ورقم المشروع معرّفات عامة تُدخلها على جهازك، وما تُحفظ في GitHub. */
+   - رمز الدخول مؤقت (ساعة كحد أقصى) بصلاحية drive.file فقط. يُحفظ في IndexedDB على هذا الجهاز حتى ينتهي، عشان
+     إغلاق التطبيق وفتحه خلال صلاحيته ما يطلب تسجيل دخول. بعد انتهائه يُجدَّد بصمت (prompt=none) عند الحاجة فقط.
+   - ما فيه رمز تجديد (refresh token) ولا مفتاح سري: Google يشترط client secret لرموز التجديد في تطبيقات الويب،
+     ووضعه في تطبيق بدون خادم يكشفه. معرّف العميل ومفتاح المنتقي ورقم المشروع معرّفات عامة في config.js. */
 const SCOPE='https://www.googleapis.com/auth/drive.file';
 const DRIVE='https://www.googleapis.com/drive/v3/';
 const GSHEET='application/vnd.google-apps.spreadsheet',XLSX_MIME='application/vnd.openxmlformats-officedocument.spreadsheetml.sheet';
@@ -285,13 +287,19 @@ const rnd=()=>Array.from(crypto.getRandomValues(new Uint8Array(16)),b=>b.toStrin
 const ls={get:k=>{try{return localStorage.getItem(k)}catch(e){return null}},set:(k,v)=>{try{localStorage.setItem(k,v)}catch(e){}}};
 const ss={get:k=>{try{return JSON.parse(sessionStorage.getItem(k)||'null')}catch(e){return null}},set:(k,v)=>{try{sessionStorage.setItem(k,JSON.stringify(v))}catch(e){}},del:k=>{try{sessionStorage.removeItem(k)}catch(e){}}};
 const cfgOK=()=>!!(GC&&GC.clientId&&GC.apiKey&&GC.appId);
-function tok(){const t=ss.get('tx-gtok');return t&&GC&&t.aud===GC.clientId&&t.exp>Date.now()+60000?t.t:null}
-function tokClear(){ss.del('tx-gtok')}
+function tok(){const t=TK;return t&&GC&&t.aud===GC.clientId&&t.exp>Date.now()+60000?t.t:null}
+function tokClear(){TK=null;store.put('gtok',null).catch(()=>{})}
+// حالة الرجوع من صفحة Google تُحفظ في IndexedDB (مو sessionStorage) لأن الآيفون ممكن يفقد ذاكرة الجلسة أثناء الانتقال
+const AUTH_TTL=600000;
+// التجديد الصامت التلقائي: ما يتكرر إذا كان آخر تحقق قبل أقل من ٣٠ دقيقة، ويتوقف بعد أي فشل إلى أن تسجّل الدخول بنفسك
+const SILENT_GAP=1800000;
 
 // تسجيل الدخول: تنتقل الصفحة لصفحة Google الرسمية وترجع للتطبيق (يناسب تطبيق الشاشة الرئيسية على الآيفون)
-function signIn(next,silent){
+async function signIn(next,silent,pend){
  if(!cfgOK()){openDlg();gEdit=true;gview();return gmsg(GPRE?'إعدادات Google غير مكتملة في config.js.':'أدخل إعدادات Google أولًا.',true)}
- const st=rnd();ss.set('tx-gauth',{st,next,silent:!!silent});
+ const st=rnd();
+ try{await store.put('gauth',{st,next,silent:!!silent,pend:pend||null,at:Date.now()})}
+ catch(e){ss.set('tx-gauth',{st,next,silent:!!silent,pend:pend||null,at:Date.now()})}
  if(silent)ls.set('tx-gsilent',String(Date.now()));
  const q=new URLSearchParams({client_id:GC.clientId,redirect_uri:appUrl(),response_type:'token',scope:SCOPE,state:st,include_granted_scopes:'false'});
  if(silent)q.set('prompt','none');
@@ -302,10 +310,12 @@ async function authReturn(){
  const h=location.hash.slice(1);
  if(!/(^|&)(access_token|error)=/.test(h))return null;
  const q=new URLSearchParams(h);history.replaceState(null,'',appUrl());
- const pend=ss.get('tx-gauth');ss.del('tx-gauth');
+ let pend=null;try{pend=await store.get('gauth');await store.put('gauth',null)}catch(e){}
+ if(!pend){pend=ss.get('tx-gauth')}ss.del('tx-gauth');
+ if(pend&&Date.now()-(pend.at||0)>AUTH_TTL)pend=null;
  if(!pend||q.get('state')!==pend.st){note('تم تجاهل رد تسجيل دخول غير متوقع.','bad');return{failed:true}}
  const err=q.get('error');
- if(err){if(pend.silent){ls.set('tx-gsilent-fail',String(Date.now()));return{silentFail:err}}note(err==='access_denied'?'تم إلغاء تسجيل الدخول.':'تعذّر تسجيل الدخول بحساب Google: '+err,'bad');return{failed:true}}
+ if(err){if(pend.silent){ls.set('tx-gsfail',String(Date.now()));return{silentFail:err}}note(err==='access_denied'?'تم إلغاء تسجيل الدخول.':'تعذّر تسجيل الدخول بحساب Google: '+err,'bad');return{failed:true}}
  const t=q.get('access_token');
  try{
   // نتحقق إن الرمز صادر لهذا التطبيق نفسه وفيه صلاحية drive.file
@@ -313,10 +323,11 @@ async function authReturn(){
   const j=await r.json().catch(()=>({}));
   if(!r.ok||j.aud!==GC.clientId)throw new Error('رمز الدخول ما صدر لهذا التطبيق.');
   if(!String(j.scope||'').split(' ').includes(SCOPE))throw new Error('ما تمت الموافقة على صلاحية الوصول للملف المختار.');
-  ss.set('tx-gtok',{t,aud:j.aud,exp:Date.now()+Math.min(+j.expires_in||3600,3600)*1000});
+  TK={t,aud:j.aud,exp:Date.now()+Math.min(+j.expires_in||3600,3600)*1000};
+  await store.put('gtok',TK).catch(()=>{});
  }catch(e){tokClear();note('تعذّر التحقق من تسجيل الدخول.\n'+(e&&e.message||e),'bad');return{failed:true}}
- ls.set('tx-gsilent-fail','0');
- return{next:pend.next,silent:pend.silent};
+ ls.set('tx-gsfail','0');
+ return{next:pend.next,silent:pend.silent,pend:pend.pend};
 }
 
 async function dget(path,t,onp,raw,range){
@@ -352,7 +363,7 @@ async function gpick(){
   .build().setVisible(true);
 }
 async function glinkFile(id){
- const t=tok();if(!t){ss.set('tx-gpend',id);return signIn('link')}
+ const t=tok();if(!t)return signIn('link',false,id);
  try{
   note('جاري ربط الملف…');
   const m=await fmeta(id,t);
@@ -375,7 +386,10 @@ function gerr(e){
 function gsilent(){
  if(!GL||GL.auto===false||!navigator.onLine||!cfgOK())return;
  const now=Date.now();
- if(now-(+(ls.get('tx-gsilent-fail')||0))<1800000||now-(+(ls.get('tx-gsilent')||0))<20000)return note('سجّل الدخول بحساب Google عشان يتحدّث الملف: اضغط «تحديث من Google Drive».');
+ // بياناتك المحفوظة ظاهرة أصلًا؛ إذا كان آخر تحقق قريب ما نروح لصفحة Google
+ if(now-(GL.checked||0)<SILENT_GAP)return;
+ // فشل التجديد الصامت قبل كذا (مثل انتهاء موافقة Google): ما نعيد المحاولة تلقائيًا، ننتظر ضغطتك
+ if(+(ls.get('tx-gsfail')||0)>0||now-(+(ls.get('tx-gsilent')||0))<20000)return note('سجّل الدخول بحساب Google عشان يتحدّث الملف: اضغط «تحديث من Google Drive». بياناتك المحفوظة متاحة.');
  note('جاري التحقق من Google Drive…');
  setTimeout(()=>signIn('sync',true),400);
 }
@@ -419,7 +433,7 @@ function gview(){
 async function gboot(){
  if(await store.get('gdrive')){await store.put('gdrive',null);gOld=true} // الربط القديم (Apps Script): نحذف رابطه ومفتاحه من الجهاز
  const c=window.TX_CONFIG||{},saved=await store.get('gconf');
- GL=await store.get('glink');
+ GL=await store.get('glink');TK=await store.get('gtok');
  if(c.clientId&&c.apiKey&&c.appId){
   // إعدادات مجهزة مسبقًا في config.js: هي المعتمدة، وما يحتاج أي جهاز يدخلها
   GC={clientId:String(c.clientId),apiKey:String(c.apiKey),appId:String(c.appId)};GPRE=true;
@@ -435,9 +449,9 @@ async function gafter(){
  if(gOld)note('تم إلغاء الربط القديم (Apps Script) وحذف رابطه ومفتاحه من هذا الجهاز. احذف مشروع Apps Script من حسابك، واربط Google Drive بالطريقة الجديدة من زر الرفع.','bad');
  const r=cfgOK()?await authReturn():null;
  if(r&&r.failed)return;
- if(r&&r.silentFail)return note('تحتاج تسجيل الدخول بحساب Google من جديد: اضغط «تحديث من Google Drive».','bad');
+ if(r&&r.silentFail)return note('تحتاج تسجيل الدخول بحساب Google من جديد: اضغط «تحديث من Google Drive». بياناتك المحفوظة متاحة.','bad');
  if(r&&r.next==='pick'){openDlg();return gpick()}
- if(r&&r.next==='link'){const id=ss.get('tx-gpend');ss.del('tx-gpend');if(id)return glinkFile(id)}
+ if(r&&r.next==='link'&&r.pend)return glinkFile(r.pend);
  if(GL&&(r||GL.auto!==false))gsync(!!(r&&!r.silent));
 }
 
@@ -520,7 +534,7 @@ $('glinkbtn').addEventListener('click',()=>{
 });
 $('gauto').addEventListener('change',e=>{if(GL){GL.auto=e.target.checked;saveGL()}});
 $('goff').addEventListener('click',e=>confirm2(e.target,'تسجيل الخروج وإلغاء الربط',async()=>{
- const t=ss.get('tx-gtok');tokClear();
+ const t=TK;tokClear();ls.set('tx-gsfail','0');
  if(t&&navigator.onLine)fetch('https://oauth2.googleapis.com/revoke?token='+encodeURIComponent(t.t),{method:'POST',credentials:'omit'}).catch(()=>{});
  GL=null;await store.put('glink',null).catch(()=>{});note('');gview();status();
 }));
