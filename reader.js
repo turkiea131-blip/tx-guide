@@ -1,13 +1,24 @@
 /* قارئ ملفات الإكسل: يعمل على الجهاز فقط */
 var LIB='xlsx.full.min.js';
-function sheetData(X,ws,name,hidden){
+/* النص المعروض للخلية: التواريخ بصيغة yyyy-mm-dd مهما كان تنسيقها في الملف، والأرقام الطويلة كاملة بدون صيغة أسية */
+function cellText(X,c,d1904){
+ var w=c.w!=null?String(c.w):c.v==null?'':String(c.v);
+ if(c.t!=='n'||typeof c.v!=='number')return w;
+ if(c.z&&c.z!=='General'&&X.SSF.is_date(c.z)&&c.v>=1){
+  var d=X.SSF.parse_date_code(c.v,{date1904:d1904});
+  if(d&&d.y)return d.y+'-'+(d.m<10?'0':'')+d.m+'-'+(d.d<10?'0':'')+d.d;
+ }
+ if(/E[+-]?\d+$/i.test(w)||/^#+$/.test(w))return Number.isInteger(c.v)&&Math.abs(c.v)<1e21?BigInt(c.v).toString():String(c.v);
+ return w;
+}
+function sheetData(X,ws,name,hidden,d1904){
  var o={name:name,hidden:hidden,cols:[],rows:[],hdr:0};
  if(!ws)return o;
  var cells=new Map(),minC=1e9,maxC=-1;
  for(var k in ws){
   if(k.charCodeAt(0)===33)continue;
   var c=ws[k];if(!c||c.t==='e'||c.t==='z')continue;
-  var s=c.w!=null?String(c.w):c.v==null?'':String(c.v);
+  var s=cellText(X,c,d1904);
   s=s.replace(/\r\n?/g,'\n').trim();if(!s)continue;
   var a=X.utils.decode_cell(k),r=cells.get(a.r);
   if(!r){r=[];cells.set(a.r,r)}
@@ -20,7 +31,7 @@ function sheetData(X,ws,name,hidden){
  rk.slice(0,40).forEach(function(r){
   var n=0,kw=0,num=0;
   cells.get(r).forEach(function(v){if(v==null)return;if(/^[\d\s\-\/.,:٠-٩]+$/.test(v))num++;else{n++;if(v.length<40&&KW.test(v))kw++}});
-  var sc=n+kw*2-num;if(n>=2&&sc>bs){bs=sc;best=r}
+  var sc=n+kw*2-num;if(cells.get(r).some(function(v){return v&&/^رقم المعامل[ةه]$/.test(v.replace(/\s+/g,' '))}))sc+=50;if(n>=2&&sc>bs){bs=sc;best=r}
  });
  if(best<0)best=rk[0];
  var hrow=cells.get(best)||[],used=new Set();
@@ -57,16 +68,16 @@ function readBook(X,buf,post){
   try{src=new TextDecoder('utf-8',{fatal:true}).decode(u)}catch(x){try{src=new TextDecoder('windows-1256').decode(u)}catch(y){src=new TextDecoder('utf-8').decode(u)}}
   src=src.replace(/^\uFEFF/,'');typ='string';
  }
- try{wb=X.read(src,{type:typ,bookVBA:false,cellFormula:false,cellHTML:false,cellStyles:false,cellDates:false,sheetStubs:false,bookDeps:false,bookFiles:false})}
+ try{wb=X.read(src,{type:typ,bookVBA:false,cellFormula:false,cellHTML:false,cellStyles:false,cellNF:true,cellDates:false,sheetStubs:false,bookDeps:false,bookFiles:false})}
  catch(e){
   var m=String(e&&e.message||e);
   if(/password|encrypt|ecma-376/i.test(m))throw new Error('الملف محمي بكلمة مرور للفتح (مشفّر) والتطبيق ما يقدر يقرأه. احفظ نسخة منه بدون كلمة مرور فتح.\nالخطأ: '+m);
   throw new Error('تعذّرت قراءة الملف، يمكن يكون تالف أو مو ملف إكسل.\nالخطأ: '+m);
  }
- var names=wb.SheetNames||[],meta=(wb.Workbook&&wb.Workbook.Sheets)||[],sheets=[];
+ var d1904=!!(wb.Workbook&&wb.Workbook.WBProps&&wb.Workbook.WBProps.date1904),names=wb.SheetNames||[],meta=(wb.Workbook&&wb.Workbook.Sheets)||[],sheets=[];
  for(var i=0;i<names.length;i++){
   post({p:70+Math.round(28*i/names.length),m:'استخراج الصفوف من «'+names[i]+'»…'});
-  sheets.push(sheetData(X,wb.Sheets[names[i]],names[i],!!(meta[i]&&meta[i].Hidden)));
+  sheets.push(sheetData(X,wb.Sheets[names[i]],names[i],!!(meta[i]&&meta[i].Hidden),d1904));
  }
  if(!sheets.length)throw new Error('ما لقيت أي ورقة عمل في الملف.');
  return {sheets:sheets,ignored:ignored};
@@ -74,7 +85,9 @@ function readBook(X,buf,post){
 if(typeof document==='undefined'&&typeof importScripts==='function'){
  self.onmessage=function(e){
   try{
-   if(!self.XLSX){postMessage({p:33,m:'تحميل قارئ الإكسل…'});try{importScripts(LIB)}catch(x){throw new Error('تعذّر تحميل قارئ الإكسل من ملفات التطبيق.\nالخطأ: '+(x&&x.message||x))}}
+   if(!self.XLSX){postMessage({p:33,m:'تحميل قارئ الإكسل…'});try{importScripts(LIB)}catch(x){throw new Error('تعذّر تحميل قارئ الإكسل من ملفات التطبيق.\nالخطأ: '+(x&&x.message||x))}
+    // حماية من ملف خبيث يحاول تعديل الكائنات الأساسية (CVE-2023-30533): تُجمَّد داخل هذا العامل المعزول فقط
+    [Object,Array,Function,String,Number].forEach(function(K){Object.freeze(K.prototype)})}
    postMessage({done:readBook(self.XLSX,e.data,function(o){postMessage(o)})});
   }catch(err){postMessage({err:String(err&&err.message||err)})}
  };

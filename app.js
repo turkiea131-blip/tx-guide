@@ -1,562 +1,475 @@
 'use strict';
 {
-const $=i=>document.getElementById(i);
-const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const AD='٠١٢٣٤٥٦٧٨٩',ar=n=>Number(n).toLocaleString('ar');
-const norm=s=>String(s??'').toLowerCase().replace(/[\u064B-\u0652\u0670\u0640]/g,'').replace(/[أإآٱ]/g,'ا').replace(/ة/g,'ه').replace(/ى/g,'ي').replace(/ؤ/g,'و').replace(/ئ/g,'ي').replace(/[٠-٩]/g,d=>AD.indexOf(d)).replace(/\s+/g,' ').trim();
-const when=t=>new Date(t).toLocaleString('ar',{day:'numeric',month:'long',year:'numeric',hour:'numeric',minute:'2-digit'});
-const APP_VER='8';
-const wide=matchMedia('(min-width:900px)');
-const standalone=()=>navigator.standalone===true||matchMedia('(display-mode: standalone)').matches;
-const blank=()=>({cols:[],rows:[],t:0,p:[],file:'',sheet:'',at:0,v:''});
-let GL=null,GC=null,TK=null,GPRE=false,gBusy=false,S=blank(),D=null,prevInfo=null,sample=false,sel=-1,shown=40,res=[],hay=[],ht=[],tq=0,busy=false,storeOK=true,persisted=null,offlineReady=false;
+const APP_VER='10',{norm,nf,count}=TX;
+const $=s=>document.querySelector(s),M=$('main'),NAV=$('nav'),dlg=$('#dlg');
+const wideQ=matchMedia('(min-width:960px)'),wide=()=>wideQ.matches;
+const P={home:'M3 10.5 12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z',search:'M11 4a7 7 0 1 0 0 14 7 7 0 0 0 0-14zM20.5 20.5 16 16',stats:'M4 20V11M10 20V4M16 20v-7M21 20H3',flag:'M5 21V4M5 4h13l-3 4.5L18 13H5',gear:'M4 7h9M19 7h1M4 17h1M11 17h9M16 4.5a2.500 2.500 0 1 0 0 5 2.500 2.500 0 0 0 0-5zM8 14.500a2.500 2.500 0 1 0 0 5 2.500 2.500 0 0 0 0-5z',copy:'M9 9h11v11H9zM15 9V4H4v11h5',star:'M12 3.500l2.600 5.400 5.900.8-4.300 4.100 1 5.900L12 16.900l-5.200 2.800 1-5.900L3.500 9.700l5.900-.8z',back:'M9 5l7 7-7 7',x:'M6 6l12 12M18 6 6 18',ok:'M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zM8 12.200l2.800 2.800L16 9.500',warn:'M12 4 2.800 20h18.400zM12 10v4.500M12 17.300v.1',sync:'M20 11a8 8 0 0 0-14.500-3.500L4 9M4 4v5h5M4 13a8 8 0 0 0 14.500 3.500L20 15M20 20v-5h-5',cloud:'M7 19a4.500 4.500 0 0 1-.5-9A6 6 0 0 1 18 11.200 4 4 0 0 1 17.500 19z',off:'M7 19a4.500 4.500 0 0 1-.5-9M9.500 6A6 6 0 0 1 18 11.200a4 4 0 0 1 1.800 6.300M4 4l16 16',up:'M12 16V4M7 9l5-5 5 5M4 17v3h16v-3',undo:'M4 9h11a5 5 0 0 1 0 10H9M8 5 4 9l4 4',phone:'M8 2.500h8a1 1 0 0 1 1 1v17a1 1 0 0 1-1 1H8a1 1 0 0 1-1-1v-17a1 1 0 0 1 1-1zM11 18.500h2',lock:'M6 11h12v9H6zM8.500 11V8a3.500 3.500 0 0 1 7 0v3',trash:'M4 7h16M9 7V4h6v3M6.500 7l1 13h9l1-13',shield:'M12 3l8 3v6c0 4.500-3.200 7.700-8 9-4.800-1.300-8-4.500-8-9V6z',clock:'M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zM12 7.500V12l3 2',files:'M8 3h7l4 4v10H8zM15 3v4h4M5 7v14h11',route:'M5 12h13M13 7l5 5-5 5M5 6v12',note:'M5 4h14v11l-5 5H5zM14 20v-5h5M8.500 8.500h7M8.500 12h4',cols:'M4 5h16v14H4zM9.500 5v14M15 5v14',key:'M15 9a4 4 0 1 1-4 4M11.500 12.500 4 20M6 18l2 2M15 9h.1'};
+P.route='M19 12H6M11 7l-5 5 5 5M19 6v12';
+const I=(n,c='')=>`<svg class="i ${c}" viewBox="0 0 24 24" aria-hidden="true"><path d="${P[n]}"/></svg>`;
+const E=s=>String(s??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
+const J=o=>E(JSON.stringify(o));
+const hl=(t,q)=>{const s=[...String(t??'')],m=q?TX.matches(t,q):[];if(!m.length)return E(t);let o='',p=0;for(const[a,b]of m){o+=E(s.slice(p,a).join(''))+'<mark>'+E(s.slice(a,b).join(''))+'</mark>';p=b}return o+E(s.slice(p).join(''))};
+const time=t=>new Date(t).toLocaleTimeString('ar-u-nu-latn',{hour:'numeric',minute:'2-digit'}),stamp=t=>TX.midDate(TX.iso(new Date(t)))+' '+time(t);
+const hijri=s=>{try{return new Intl.DateTimeFormat('ar-SA-u-ca-islamic-umalqura-nu-latn',{day:'numeric',month:'long',year:'numeric'}).format(TX.fromIso(s))}catch(e){return''}};
+const today=()=>TX.iso(new Date());
+const PREF={favs:{},fu:{},secret:true,veil:true,lock:5};
+const blank=()=>({v:'',file:'',mod:0,sheet:'',at:0,cols:[],rows:[],ids:[],map:{},recs:[]});
+let S=blank(),prefs=structuredClone(PREF),prevInfo=null,sample=false,D=null,OLD=null;
+let phase='boot',storeErr='',persisted=false,offline=false,importing=false,day=today();
+let st={v:'home'},f=TX.F0(),adv=false,lim=30,sort='auto',sel=null,auto=false,shown=new Set(),res=[],stack=[],ftab='need',fuv='',fsort='new';
+const SS0=()=>({mode:'d',anchor:'',a:'',b:'',cmp:'none',ca:'',cb:'',tbl:false});let SS=SS0();
 
-/* ---------- IndexedDB: cur = النسخة الحالية، prev = النسخة السابقة ---------- */
-const store=(()=>{
- let p=null;
- const open=()=>p||(p=new Promise((ok,no)=>{
-  if(!self.indexedDB)return no(new Error('هذا المتصفح لا يدعم التخزين المحلي (IndexedDB).'));
-  const r=indexedDB.open('tx-pwa',1);
-  r.onupgradeneeded=()=>r.result.createObjectStore('data');
-  r.onsuccess=()=>{const d=r.result;d.onversionchange=()=>{d.close();p=null};d.onclose=()=>{p=null};ok(d)};
-  r.onerror=()=>no(r.error);
- }).catch(e=>{p=null;throw e}));
- const T=(mode,body)=>open().then(d=>new Promise((ok,no)=>{
-  const t=d.transaction('data',mode),s=t.objectStore('data'),out={};let err=null;
-  const g=f=>(...a)=>{try{return f(...a)}catch(e){err=e;try{t.abort()}catch(x){}}};
-  t.oncomplete=()=>ok(out);
-  t.onerror=e=>{e.preventDefault();err=err||t.error||e.target.error};
-  t.onabort=()=>no(err||t.error||new Error('أُلغيت عملية الحفظ.'));
-  g(body)(s,out,g);
- }));
- const info=r=>({file:r.file,sheet:r.sheet,at:r.at,n:r.rows.length});
- return{
-  load:()=>T('readonly',(s,o)=>{s.get('cur').onsuccess=e=>o.cur=e.target.result;s.get('prevInfo').onsuccess=e=>o.prev=e.target.result}),
-  commit:rec=>T('readwrite',(s,o,G)=>{const g=s.get('cur');g.onsuccess=G(()=>{const old=g.result;if(old&&old.rows){s.put(old,'prev');s.put(info(old),'prevInfo');o.prev=info(old)}s.put(rec,'cur')})}),
-  check:()=>T('readonly',(s,o)=>{s.get('cur').onsuccess=e=>{const c=e.target.result;o.v=c&&c.v;o.n=c&&c.rows?c.rows.length:0}}),
-  settings:(t,p,v)=>T('readwrite',(s,o,G)=>{const g=s.get('cur');g.onsuccess=G(()=>{const c=g.result;if(c&&c.v===v){c.t=t;c.p=p;s.put(c,'cur')}})}),
-  undo:()=>T('readwrite',(s,o,G)=>{const a=s.get('cur');a.onsuccess=G(()=>{const b=s.get('prev');b.onsuccess=G(()=>{const cur=a.result,prev=b.result;if(!prev)return;s.put(prev,'cur');if(cur&&cur.rows){s.put(cur,'prev');s.put(info(cur),'prevInfo');o.prev=info(cur)}else{s.delete('prev');s.delete('prevInfo')}o.cur=prev})})}),
-  clear:()=>T('readwrite',s=>s.clear()),
-  get:k=>T('readonly',(s,o)=>{s.get(k).onsuccess=e=>o.v=e.target.result}).then(o=>o.v??null),
-  put:(k,v)=>T('readwrite',s=>{v==null?s.delete(k):s.put(v,k)})
+/* ---------- البيانات ---------- */
+const has=()=>S.rows.length>0;
+function build(c){const recs=TX.records(c.cols,c.rows,c.map);recs.forEach((r,i)=>{r.id=c.ids&&c.ids[i];TX.prep(r)});return{...blank(),...c,recs}}
+const slim=c=>{const{recs,...o}=c;return o};
+const needs=r=>TX.needs(r,prefs.fu),isFav=r=>!!prefs.favs[r.id],byId=id=>S.recs.find(r=>r.id===id);
+const ctx=()=>({prefs:prefs.fu,favs:prefs.favs});
+const savePrefs=()=>sample||!Vault.isOpen?Promise.resolve():Vault.set({prefs}).then(()=>chan('data'),e=>toast('تعذر حفظ الإعداد: '+errText(e)));
+const errText=e=>{const m=String(e&&(e.message||e.name)||e);return/quota/i.test(m+(e&&e.name))?'مساحة التخزين في الجهاز لا تكفي.':m};
+const latest=()=>S.recs.reduce((a,r)=>r.day>a?r.day:a,'');
+
+/* ---------- عناصر مشتركة ---------- */
+const LOGO='<span class="logo"><img alt="شعار مدينة الأمير سلطان الطبية العسكرية" src="icons/psmmc.png"></span>';
+const ID=`<div class="id">${LOGO}<div><b>دليل المعاملات</b><span class="o">الإدارة الطبية، مدينة الأمير سلطان الطبية العسكرية</span></div></div>`;
+const live=(k,t)=>`<span data-live="${k}" data-t="${t||0}"${t?` title="${E(stamp(t))}"`:''}>${liveText(k,t)}</span>`;
+function liveText(k,t){const n=new Date();return k==='ago'?TX.ago(+t,n.getTime()):k==='date'?E(TX.longDate(TX.iso(n))):k==='hij'?E(hijri(TX.iso(n))):k==='time'?E(time(n)):''}
+const tag=r=>{const v=TX.fuValue(r);return!v?'':needs(r)?`<span class="tag">${I('flag')}${E(v)}</span>`:r.fu?`<span class="tag ok">${E(v)}</span>`:''};
+const masked=r=>prefs.secret&&TX.isSecret(r);
+function row(r,q={},o={}){
+ return`<li><button class="row${o.sel&&r.id===sel?' on':''}" data-tx="${E(r.id)}"${o.sel&&r.id===sel?' aria-current="true"':''}>${r.noNum?'<span class="n none">بدون رقم':`<span class="n"><bdi dir="ltr">${hl(r.num,q.n)}</bdi>`}${isFav(r)?I('star','st'):''}</span><span class="d">${o.ago&&r.day?E(TX.agoDay(r.day,today())):`<bdi>${E(r.day||r.date||'بدون تاريخ')}</bdi>`}</span><span class="s">${masked(r)?'<span class="hid">معاملة سرية، الموضوع مخفي</span>':r.subj?hl(r.subj,q.s):'<span class="hid">بدون موضوع</span>'}</span><span class="m">${r.from?`<span>${hl(r.from,q.a)}</span>`:''}${r.route?`<span>التوجيه: ${hl(r.route,q.a)}</span>`:''}${tag(r)}</span></button></li>`;
+}
+const list=(a,q,o)=>`<ul>${a.map(r=>row(r,q,o)).join('')}</ul>`;
+const pct=(a,b)=>b?`${Math.round(a/b*100)}% من الإجمالي`:'';
+
+/* حالة المزامنة: سطر واحد يعكس الوضع الفعلي الآن */
+function syncState(){
+ const L=Drive.link_,y=Drive.sync,on=navigator.onLine,last=S.at?`آخر تحديث ناجح: <b>${live('ago',S.at)}</b>`:'لم تُستورد معاملات بعد';
+ if(sample)return{i:'note',t:'بيانات وهمية للتجربة، لا تُحفظ على الجهاز'};
+ if(!L)return{i:on?'ok':'off',t:last+(on?'':'. دون اتصال'),b:'تحديث الملف',a:'file'};
+ if(y.k==='check')return{i:'sync',c:'run',t:'جارٍ التحقق من Google Drive'};
+ if(y.k==='down')return{i:'sync',c:'run',t:'جارٍ التنزيل من Google Drive '+E(y.m)};
+ if(!on)return{i:'off',c:'bad',t:last+'. دون اتصال بالإنترنت'};
+ if(y.k==='auth')return{i:'warn',c:'bad',t:last+'. سجّل الدخول بحساب Google للتحقق من التحديثات',b:'تسجيل الدخول',a:'sync'};
+ if(y.k==='err')return{i:'warn',c:'bad',t:`تعذر التحديث: ${E(y.m)} ${S.at?'بياناتك المحفوظة باقية.':''}`,b:'إعادة المحاولة',a:'sync'};
+ return{i:'ok',t:last+(L.checked&&L.checked-S.at>6e4?`، وآخر تحقق ${live('ago',L.checked)}`:''),b:'تحديث الآن',a:'sync'};
+}
+const syncLine=()=>{const s=syncState();return`<div class="sync ${s.c||''}" id="sync" role="status">${I(s.i)}<span class="t">${s.t}</span>${s.b?`<button class="lnk" data-do="${s.a}">${s.b}</button>`:''}</div>`};
+
+/* ---------- الصفحات ---------- */
+const V={
+home(){
+ if(!has())return first();
+ const fu=S.recs.filter(needs),l=TX.sortBy(S.recs,'new'),n=S.recs.length,m=today().slice(0,7),mo=S.recs.filter(r=>r.day.startsWith(m)).length,dir=S.recs.filter(r=>r.route).length,nt=S.recs.filter(r=>r.note).length;
+ const k=(go,ic,lb,v,sub,c='')=>`<button class="kpi ${c}" data-go='${J(go)}'><span class="l">${lb}</span><span class="ic">${I(ic)}</span><b>${nf(v)}</b><small>${sub}</small></button>`;
+ return`<header class="hero">${ID}<div class="now"><span>${live('date')}</span><span>${live('time')}</span></div><form data-qs role="search"><label class="sbox">${I('search')}<input type="search" name="q" enterkeyhint="search" autocomplete="off" aria-label="بحث سريع" placeholder="رقم المعاملة أو الموضوع أو اسم الشخص"></label></form></header>
+<section class="kpis" aria-label="ملخص السجل">${k({},'files','إجمالي المعاملات',n,mo?count(mo)+' هذا الشهر':'لا جديد هذا الشهر')}${k({directed:true},'route','معاملات موجهة',dir,pct(dir,n))}${k({follow:true},'flag','تحتاج متابعة',fu.length,pct(fu.length,n),'w')}${k({noted:true},'note','عليها ملاحظات',nt,pct(nt,n))}</section>
+${syncLine()}<div class="hm2"><section><div class="sec"><h2>أحدث المعاملات</h2><button class="lnk" data-go="{}">عرض الكل</button></div><div class="panel">${list(l.slice(0,6))}</div></section><section class="dk"><div class="sec"><h2>تحتاج متابعة</h2><button class="lnk" data-v="follow">عرض الكل</button></div><div class="panel">${fu.length?list(TX.sortBy(fu,'new').slice(0,5),{},{ago:1}):'<div class="empty"><b>لا توجد معاملات تحتاج متابعة</b></div>'}</div></section></div>`;
+},
+search(){
+ const opt=(a,s)=>a.map(g=>`<option value="${E(g.label)}" ${s&&s!=='-'&&s!=='*'&&TX.key(s)===g.k?'selected':''}>${E(g.label)} (${nf(g.n)})</option>`).join('');
+ const t=(k,l,p='')=>`<label class="w2">${l}<input class="fld" name="${k}" value="${E(f[k])}" placeholder="${p}" autocomplete="off"></label>`,dt=(k,l)=>`<label class="dl ${f[k]?'':'e'}">${l}<input class="fld" type="date" name="${k}" value="${f[k]}"></label>`;
+ const g=k=>TX.group(S.recs.filter(r=>r[k]),r=>r[k]),fg=TX.group(S.recs.filter(r=>TX.fuValue(r)),TX.fuValue);
+ const top=`<div class="bar"><h1>البحث</h1><button class="btn s ${adv?'p':''}" data-adv aria-expanded="${adv}">${I('gear')}بحث متقدم</button></div><label class="sbox">${I('search')}<input type="search" id="q" value="${E(f.q)}" autocomplete="off" enterkeyhint="search" aria-label="بحث في كل الحقول" placeholder="ابحث في كل الحقول"></label><div class="chips">${[['directed','موجهة'],['follow','تحتاج متابعة'],['noted','عليها ملاحظات']].map(([k,l])=>`<button class="chip ${f[k]?'on':''}" data-tg="${k}" aria-pressed="${!!f[k]}">${l}</button>`).join('')}</div>`;
+ const form=`<form class="panel adv" id="adv" ${adv?'':'hidden'}>${t('num','رقم المعاملة')}${t('subj','الموضوع')}${t('person','اسم الشخص الوارد في الموضوع','الاسم كاملًا أو جزء منه')}<label class="w2">الجهة المرسلة<select class="fld" name="from"><option value="">كل الجهات</option>${f.from==='*'?'<option value="*" selected>جهات أخرى</option>':''}${S.recs.some(r=>!r.from)?`<option value="-" ${f.from==='-'?'selected':''}>بدون جهة</option>`:''}${opt(g('from'),f.from)}</select></label><label class="w2">التوجيه<select class="fld" name="route"><option value="">الكل</option><option value="-" ${f.route==='-'?'selected':''}>بدون توجيه</option>${opt(g('route'),f.route)}</select></label>${dt('d1','من تاريخ')}${dt('d2','إلى تاريخ')}${t('note','الملاحظات')}<label class="w2">المتابعة<select class="fld" name="fu"><option value="">الكل</option>${opt(fg,f.fu)}</select></label><div class="go w2"><button type="button" class="btn f" data-clear>مسح الكل</button><button class="btn p f">عرض النتائج</button></div></form>`;
+ return split(top,form+'<div id="res"></div>');
+},
+follow(){
+ const n=S.recs.filter(needs),v=S.recs.filter(isFav),vs=TX.group(n,TX.fuValue);if(fuv&&!vs.some(g=>g.k===fuv))fuv='';
+ const top=`<div class="bar"><h1>المتابعة</h1></div><div class="seg"><button data-ft="need" class="${ftab==='need'?'on':''}" aria-pressed="${ftab==='need'}">تحتاج متابعة (${nf(n.length)})</button><button data-ft="fav" class="${ftab==='fav'?'on':''}" aria-pressed="${ftab==='fav'}">المفضلة (${nf(v.length)})</button></div>${ftab==='need'&&vs.length>1?`<div class="chips"><button class="chip ${fuv?'':'on'}" data-fuv="">الكل</button>${vs.map(g=>`<button class="chip ${fuv===g.k?'on':''}" data-fuv="${E(g.k)}">${E(g.label)} (${nf(g.n)})</button>`).join('')}</div>`:''}`;
+ return split(top,'<div id="res"></div>');
+},
+tx(){const r=byId(st.id);return r?`<div class="nar"><div class="bar"><button class="ib" data-back aria-label="رجوع">${I('back')}</button><h1>تفاصيل المعاملة</h1>${favBtn(r)}</div>${detail(r)}</div>`:`<div class="empty"><b>المعاملة غير موجودة في النسخة الحالية</b><button class="btn" data-v="search">البحث في المعاملات</button></div>`},
+stats(){return stats()},
+settings(){return settings()},
+review(){return review()}
+};
+const split=(top,body)=>`<div class="mdg"><section class="lp" aria-label="القائمة"><div class="top">${top}</div><div class="scr">${body}</div></section><aside class="dp dk" id="det" aria-label="تفاصيل المعاملة" tabindex="-1"></aside></div>`;
+const favBtn=r=>`<button class="ib ${isFav(r)?'on':''}" data-fav="${E(r.id)}" aria-pressed="${isFav(r)}" aria-label="المفضلة" title="${isFav(r)?'إزالة من المفضلة':'إضافة إلى المفضلة'}">${I('star')}</button>`;
+function detail(r){
+ const hide=masked(r)&&!shown.has(r.id),same=r.noNum?[]:S.recs.filter(x=>x!==r&&!x.noNum&&norm(x.num)===norm(r.num)),dd=v=>v?`<dd>${E(v)}</dd>`:'<dd class="no">لا يوجد</dd>',fl=TX.fuField(r),it=(k,v,c='')=>`<div class="${c}"><dt>${E(k)}</dt>${dd(v)}</div>`;
+ return`<article class="panel"><div class="dh"><div class="num"><bdi class="${r.noNum?'none':''}" dir="${r.noNum?'rtl':'ltr'}" style="text-align:right">${r.noNum?'بدون رقم':E(r.num)}</bdi>${r.noNum?'':`<button class="btn s" data-cn="${E(r.id)}">${I('copy')}نسخ الرقم</button>`}</div>${hide?`<h2 class="hid">معاملة سرية، الموضوع مخفي</h2><button class="btn s" data-show="${E(r.id)}" style="margin-top:10px">عرض المحتوى</button>`:`<h2>${E(r.subj)||'بدون موضوع'}</h2>`}</div>${needs(r)?`<div class="fu">${I('flag')}<div><b>${E(TX.fuValue(r))}</b>حسب عمود «${E(S.cols[S.map[fl]]||TX.LABEL[fl])}» في ملف Excel</div></div>`:''}<dl class="k"><div><dt>التاريخ</dt>${r.day?`<dd>${E(TX.longDate(r.day))}<small>${E(hijri(r.day))}</small></dd>`:dd(r.date)}</div>${it('الجهة المرسلة',r.from)}${it('التوجيه',r.route)}${it('المتابعة',r.fu)}${it('الملاحظات',hide&&r.note?'مخفية':r.note,'w2')}${hide?'':r.x.map(([k,v])=>it(k,v,'w2')).join('')}${it('التسلسل',r.seq)}</dl></article><div class="acts">${hide?'':`<button class="btn p f" data-cd="${E(r.id)}">${I('copy')}نسخ التفاصيل</button>`}</div>${same.length?`<div class="sec"><h2>معاملات أخرى بالرقم نفسه (${nf(same.length)})</h2></div><div class="panel">${list(same)}</div>`:''}`;
+}
+function first(){
+ if(storeErr)return`<div class="nar start"><header style="padding:20px 0 0">${ID}</header><section class="panel"><h2>التخزين المحلي غير متاح</h2><p>${E(storeErr)}</p><p>جرّب فتح التطبيق خارج وضع التصفح الخاص، ومن عنوان آمن (https).</p><div class="c1"><button class="btn" data-do="demo">تجربة ببيانات وهمية</button></div></section></div>`;
+ return`<div class="nar start"><header style="padding:calc(20px + env(safe-area-inset-top)) 0 0">${ID}</header>${OLD&&OLD.cur?`<section class="panel"><h2>انقل بياناتك من الإصدار السابق</h2><p>على هذا الجهاز ${E(count(OLD.cur.rows.length))} محفوظة دون تشفير. تُنقل إلى التخزين المشفّر، ثم تُحذف النسخة غير المشفّرة.</p><div class="c1"><button class="btn p" data-do="migrate">${I('lock')}نقل البيانات وتشفيرها</button></div></section>`:''}<section class="panel"><h2>أضف سجل المعاملات للبدء</h2><p>تُحفظ البيانات مشفّرة على هذا الجهاز فقط، وتعمل دون إنترنت. ولا يتغير ملف Excel الأصلي.</p><div class="c1"><button class="btn ${OLD&&OLD.cur?'':'p'}" data-do="file">${I('up')}اختيار ملف Excel</button><button class="btn" data-do="pick">${I('cloud')}${Drive.link_?'اختيار الملف من Google Drive':'تسجيل الدخول بحساب Google'}</button><button class="btn" data-do="demo">تجربة ببيانات وهمية</button></div></section>${Drive.link_||Drive.sync.k!=='idle'?syncLine():''}<p class="chips"><a class="lnk" href="privacy.html">سياسة الخصوصية</a><a class="lnk" href="terms.html">شروط الاستخدام</a></p></div>`;
+}
+
+/* ---------- الإحصاءات ---------- */
+function statRange(){
+ const t=today(),l=latest();let an=SS.anchor;
+ if(SS.mode!=='c'&&!an){an=t;const r=TX.range(SS.mode,t);if(l&&!S.recs.some(x=>x.day>=r.a&&x.day<=r.b))an=l}
+ if(SS.mode==='c'&&!(SS.a&&SS.b)){SS.b=l||t;SS.a=TX.addDays(SS.b,-29)}
+ const r=TX.range(SS.mode,an,{a:SS.a,b:SS.b});r.anchor=an;r.end=l>t?l:t;return r;
+}
+const span=(a,b)=>a===b?TX.midDate(a):`${TX.midDate(a)} إلى ${TX.midDate(b)}`;
+function stats(){
+ const R=statRange(),A=TX.tally(S.recs,R),CR=TX.compareRange(R,SS.cmp,{a:SS.ca,b:SS.cb}),B=CR&&TX.tally(S.recs,CR),two=!!B,bars=A.b,cb=B?B.b:[];
+ const N=Math.max(bars.length,cb.length),mx=Math.max(1,...bars.map(x=>x.n),...cb.map(x=>x.n)),stp=[1,2,5,10,20,25,50,100,200,250,500,1000,2000,5000].find(s=>mx/s<=4)||10000,top=Math.ceil(mx/stp)*stp,ti=bars.map(x=>x.n).lastIndexOf(Math.max(...bars.map(x=>x.n)));
+ const base={d1:R.a,d2:R.b},c=(n,m)=>two?`<small>السابق ${nf(m)}</small>`:'';
+ const delta=()=>{if(!two)return'';if(!B.n)return'لا توجد معاملات في فترة المقارنة';const d=A.n-B.n;return d?`${d>0?'أكثر':'أقل'} بـ ${nf(Math.abs(d))} (${Math.round(Math.abs(d)/B.n*100)}%) من فترة المقارنة`:'مساوية لفترة المقارنة'};
+ const M4=[['إجمالي',()=>true,{}],['موجهة',r=>r.route,{directed:true}],['تحتاج متابعة',needs,{follow:true},'w'],['عليها ملاحظات',r=>r.note,{noted:true}]];
+ const chart=()=>`<div class="plot">${Array.from({length:Math.round(top/stp)+1},(_,i)=>`<div class="gl" style="bottom:${i*stp/top*100}%"><i>${nf(i*stp)}</i></div>`).join('')}<div class="cols ${two?'two':''} ${N>24?'many xl':N>10?'many':''}">${Array.from({length:N},(_,i)=>{const x=bars[i],y=cb[i],t=x||y;const tip=`${x?x.t:'خارج الفترة'}|${x?count(x.n):''}${two?`|${y?y.t+': '+count(y.n):'لا يقابلها شيء'}`:''}`;return`<button class="col" data-tip="${E(tip)}" aria-label="${E(tip.replace(/\|/g,'، '))}" data-go='${J({d1:t.a,d2:t.b})}'>${!two&&x&&x.n&&(i===ti||i===N-1)?`<u style="bottom:calc(${x.n/top*100}% + 2px)">${nf(x.n)}</u>`:''}<i style="height:${x?x.n/top*100:0}%"></i>${two?`<i class="c" style="height:${y?y.n/top*100:0}%"></i>`:''}<em>${E(t.l)}</em></button>`}).join('')}</div></div>`;
+ const table=()=>`<div class="tw"><table><thead><tr><th>الفترة</th><th>العدد</th>${two?'<th>المقارنة</th><th>الفرق</th>':''}</tr></thead><tbody>${Array.from({length:N},(_,i)=>N-1-i).map(i=>{const x=bars[i],y=cb[i],t=x||y;return`<tr><td><button class="lnk" data-go='${J({d1:t.a,d2:t.b})}'>${E(x?x.t:'خارج الفترة')}</button></td><td>${x?nf(x.n):'-'}</td>${two?`<td>${y?`<button class="lnk" data-go='${J({d1:y.a,d2:y.b})}' aria-label="${E(y.t)}: ${E(count(y.n))}">${nf(y.n)}</button>`:'-'}</td><td><bdi dir="ltr">${x&&y?(x.n-y.n>0?'+':'')+(x.n-y.n):'-'}</bdi></td>`:''}</tr>`}).join('')}</tbody></table></div>`;
+ const brk=(ti,k,emptyL)=>{
+  const g=TX.group(A.recs.filter(r=>r[k]),r=>r[k]),prev=new Map(B?TX.group(B.recs,r=>r[k]).map(x=>[x.k,x.n]):[]),tops=g.slice(0,8),rest=g.slice(8),no=A.recs.filter(r=>!r[k]).length;
+  const it=tops.map(x=>({l:x.label,n:x.n,p:prev.get(x.k)||0,go:{[k]:x.label}}));
+  if(rest.length)it.push({l:k==='from'?'جهات أخرى':'توجيهات أخرى',n:rest.reduce((a,x)=>a+x.n,0),p:rest.reduce((a,x)=>a+(prev.get(x.k)||0),0),go:k==='from'?{from:'*',top:[...tops.map(x=>x.k),'']}:null,mut:1});
+  if(no)it.push({l:emptyL,n:no,p:prev.get('')||0,go:{[k]:'-'},mut:1});
+  const m=Math.max(1,...it.map(x=>Math.max(x.n,two?x.p:0)));
+  return`<section class="panel ch"><div class="chb"><h2>${ti}</h2><div class="hbs">${it.map(x=>`<button class="hb ${x.mut?'mut':''}" ${x.go?`data-go='${J({...base,...x.go})}'`:'disabled'}><span>${E(x.l)}</span><b>${nf(x.n)}${c(x.n,x.p)}</b><s><i style="width:${x.n/m*100}%"></i></s>${two?`<s class="c"><i style="width:${x.p/m*100}%"></i></s>`:''}</button>`).join('')||'<p class="hint">لا توجد بيانات في هذه الفترة.</p>'}</div></div></section>`;
  };
-})();
-async function persist(){
- try{if(navigator.storage&&navigator.storage.persist){if(!await navigator.storage.persisted())await navigator.storage.persist();persisted=await navigator.storage.persisted()}}catch(e){}
-}
-const errText=e=>{const m=String(e&&(e.message||e.name)||e);return/quota/i.test(m+(e&&e.name))?'مساحة التخزين في الجهاز ما تكفي.\nالخطأ: '+m:m};
-
-const SAMPLE={file:'مثال.xlsx',sheet:'مثال',cols:['رقم المعاملة','اسم المعاملة','الجهة المختصة','المدة','المستندات المطلوبة','الإجراءات'],rows:[
-['101','تجديد رخصة محل تجاري','إدارة الرخص','3 أيام عمل','صورة الهوية\nالرخصة السابقة\nعقد الإيجار ساري','1- تقديم الطلب في النظام\n2- إرفاق المستندات المطلوبة\n3- سداد الرسوم\n4- معاينة الموقع من المراقب\n5- اعتماد مدير الإدارة\n6- إصدار الرخصة وإشعار صاحب الطلب'],
-['102','طلب إجازة اعتيادية','الموارد البشرية','يوم عمل','نموذج طلب الإجازة','1- تعبئة نموذج الإجازة\n2- موافقة المدير المباشر\n3- مراجعة الرصيد في شؤون الموظفين\n4- اعتماد القرار وإبلاغ الموظف'],
-['103','إصدار شهادة تعريف بالراتب','الموارد البشرية','يومان','طلب خطي','1- رفع الطلب لشؤون الموظفين\n2- التحقق من بيانات الراتب\n3- توقيع مدير الموارد البشرية\n4- تسليم الشهادة'],
-['104','صرف مستحقات مورد','الإدارة المالية','5 أيام عمل','الفاتورة\nمحضر الاستلام\nأمر الشراء','1- استلام الفاتورة وتسجيلها\n2- مطابقة الفاتورة مع أمر الشراء ومحضر الاستلام\n3- التدقيق المالي\n4- اعتماد صاحب الصلاحية\n5- إصدار أمر الصرف\n6- التحويل البنكي']],t:1,p:[5]};
-
-/* ---------- عرض ---------- */
-function status(){
- const has=S.rows.length>0;
- if(!has)$('st').textContent=storeOK?'لا يوجد ملف بعد':'التخزين المحلي غير متاح في هذا المتصفح، البيانات لن تبقى بعد الإغلاق';
- else $('st').textContent=ar(S.rows.length)+' معاملة'+(sample?' · بيانات مثال':' · محفوظة على هذا الجهاز')+(navigator.onLine?'':' · تعمل بدون إنترنت');
- $('fbar').hidden=!has||sample;
- if(has&&!sample){$('fbn').textContent=S.file;$('fbd').textContent=`${S.sheet?'ورقة «'+S.sheet+'» · ':''}${ar(S.rows.length)} معاملة · آخر تحديث ${when(S.at)}${S.mod>946684800000?' · تعديل الملف '+when(S.mod):''}${GL?' · Google Drive: آخر تحقق '+(GL.checked?when(GL.checked):'—'):''}`}
- const lk=!!GL;$('gsb').hidden=!lk;$('fl2').hidden=lk;
-}
-function index(){hay=S.rows.map(r=>norm(r.join(' ')));ht=S.rows.map(r=>norm(r[S.t]))}
-function title(r){return String(r[S.t]||'').trim()||'(بدون عنوان)'}
-function sub(r){const o=[];S.cols.forEach((c,i)=>{if(i!==S.t&&!S.p.includes(i)&&String(r[i]||'').trim()&&o.length<2)o.push(String(r[i]).split('\n')[0])});return o.join(' · ')}
-function search(){
- const q=norm($('q').value);
- if(!q)res=S.rows.map((r,i)=>S.rows.length-1-i);
- else{const w=q.split(' '),sc=i=>ht[i].startsWith(q)?3:ht[i].includes(q)?2:w.every(x=>ht[i].includes(x))?1:0;
-  res=[];hay.forEach((h,i)=>{if(w.every(x=>h.includes(x)))res.push(i)});
-  const m=new Map(res.map(i=>[i,sc(i)]));res.sort((a,b)=>m.get(b)-m.get(a))}
- shown=40;list();
-}
-function list(){
- const has=S.rows.length>0;
- $('emp').hidden=has;$('lay').hidden=!has;
- $('nt').innerHTML=sample?'<div class="note">هذه بيانات مثال للتجربة فقط، وما تنحفظ. ارفع ملفك من زر الرفع فوق.</div>':'';
- if(!has)return;
- $('cnt').textContent=$('q').value.trim()?(res.length?ar(res.length)+' نتيجة':'لا توجد معاملة بهذا الاسم. جرّب كلمة أقصر.'):'كل المعاملات · آخر المضاف أولًا';
- $('list').innerHTML=res.slice(0,shown).map(i=>{const r=S.rows[i],s=sub(r);return`<button class="it${i===sel?' on':''}" data-i="${i}" type="button"><b>${esc(title(r))}</b>${s?`<span>${esc(s)}</span>`:''}</button>`}).join('')+(res.length>shown?`<button class="more" id="more" type="button">عرض المزيد (${ar(res.length-shown)})</button>`:'');
-}
-function steps(t){
- t=String(t||'').trim();if(!t)return[];
- let a=t.split(/\r?\n+/).map(x=>x.trim()).filter(Boolean);
- if(a.length<2&&/^\s*\(?[\d٠-٩]+\s*[-.)–:]/.test(t))a=t.split(/(?=(?:^|\s)\(?[\d٠-٩]+\s*[-.)–:]\s)/).map(x=>x.trim()).filter(Boolean);
- if(a.length<2&&/[؛;]/.test(t))a=t.split(/[؛;]/).map(x=>x.trim()).filter(Boolean);
- return a.map(x=>x.replace(/^(?:[-–•*·▪●]|\(?[\d٠-٩]+\s*[-.)–:]|(?:الخطوة|خطوة)\s*[\d٠-٩]+\s*[-.):–]?)\s*/,'').trim()).filter(Boolean);
-}
-function stepsOf(r){return S.p.flatMap(i=>steps(r[i]).map((s,j)=>({s,c:S.p.length>1&&!j?S.cols[i]:''})))}
-function nSteps(n){return n<2?'':n===2?' (خطوتان)':n<=10?` (${ar(n)} خطوات)`:` (${ar(n)} خطوة)`}
-function detail(i){
- sel=i;const d=$('det');
- document.querySelectorAll('.it.on').forEach(e=>e.classList.remove('on'));
- document.querySelector(`.it[data-i="${i}"]`)?.classList.add('on');
- if(i<0||!S.rows[i]){sel=-1;d.className='';d.innerHTML='';$('lay').classList.remove('has');return}
- $('lay').classList.add('has');
- const r=S.rows[i],st=stepsOf(r);
- const info=S.cols.map((c,k)=>k!==S.t&&!S.p.includes(k)&&String(r[k]||'').trim()?`<dt>${esc(c)}</dt><dd>${esc(r[k])}</dd>`:'').join('');
- d.innerHTML=`<button class="back" id="back" type="button">→ رجوع للنتائج</button><div class="dk"><h2>${esc(title(r))}</h2>${info?`<dl>${info}</dl>`:''}
- <h3>الإجراءات${nSteps(st.length)}${st.length?'<button class="cp" id="cp" type="button">نسخ</button>':''}</h3>
- ${st.length?`<ol class="steps">${st.map(x=>`<li>${x.c?`<small>${esc(x.c)}</small>`:''}${esc(x.s)}</li>`).join('')}</ol>`:`<p class="none">${S.p.length?'لا توجد إجراءات مكتوبة لهذه المعاملة في الملف.':'حدّد عمود الإجراءات من زر الرفع فوق.'}</p>`}</div>`;
- d.className='open';
- if(!wide.matches)d.scrollTop=0;else d.scrollIntoView({block:'nearest'});
-}
-function detect(o){
- const h=o.cols.map(norm),P=/اجراء|خطو|مراحل|مرحله|طريقه|توجيه|تاشير/;
- let p=h.map((x,i)=>P.test(x)?i:-1).filter(i=>i>=0);
- if(p.length)h.forEach((x,i)=>{if(/ملاحظ/.test(x)&&!p.includes(i))p.push(i)});
- let t=h.findIndex((x,i)=>/اسم|معامل|عنوان|خدم/.test(x)&&!/رقم|تاريخ/.test(x)&&!p.includes(i));
- if(t<0)t=h.findIndex((x,i)=>/موضوع|نوع|وصف|بيان/.test(x)&&!p.includes(i));
- if(t<0)t=o.cols.findIndex((x,i)=>!p.includes(i)&&o.rows.some(r=>/[\u0600-\u06FFa-z]{3}/i.test(r[i]||'')));
- t=Math.max(0,t);
- if(!p.length){let b=-1,bl=0;o.cols.forEach((x,i)=>{if(i===t)return;const l=o.rows.reduce((a,r)=>a+String(r[i]||'').length,0)/Math.max(1,o.rows.length);if(l>bl){bl=l;b=i}});if(b>=0&&bl>25)p=[b]}
- return{t,p:p.sort((a,b)=>a-b)};
-}
-function group(o){
- const out=[],keep=new Set(o.p);
- for(const r of o.rows){
-  const prev=out[out.length-1];
-  if(prev&&!r[o.t]&&r.every((v,i)=>!v||keep.has(i))){r.forEach((v,i)=>{if(v)prev[i]=prev[i]?prev[i]+'\n'+v:v})}
-  else out.push([...r]);
- }
- return out;
-}
-
-/* ---------- الاستيراد ---------- */
-function setProg(p,m,err){
- $('pg').hidden=false;$('pbi').style.width=Math.max(0,Math.min(100,p))+'%';
- $('prog').className=err?'err':'';$('prog').textContent=err?m:`${m} ${ar(Math.round(p))}٪`;
-}
-function readFile(f){
- return new Promise((ok,no)=>{
-  const r=new FileReader();
-  r.onprogress=e=>{if(e.lengthComputable)setProg(30*e.loaded/e.total,'قراءة الملف من الجهاز…')};
-  r.onload=()=>ok(r.result);
-  r.onerror=()=>no(new Error('تعذّر فتح الملف من الجهاز.\nالخطأ: '+(r.error&&r.error.message||r.error||'غير معروف')));
-  r.readAsArrayBuffer(f);
- });
-}
-function loadLib(){
- return window.XLSX?Promise.resolve():new Promise((ok,no)=>{const s=document.createElement('script');s.src=LIB;s.onload=ok;s.onerror=()=>no(new Error('تعذّر تحميل قارئ الإكسل من ملفات التطبيق.'));document.head.append(s)});
-}
-function inWorker(buf){
- return new Promise((ok,no)=>{
-  let w,got=false,tm;
-  const end=()=>{clearTimeout(tm);try{w.terminate()}catch(e){}};
-  try{w=new Worker('reader.js')}catch(e){no({fallback:true});return}
-  tm=setTimeout(()=>{end();no(new Error('استغرقت القراءة وقتًا أطول من اللازم وتم إيقافها. جرّب مرة ثانية، أو احفظ نسخة أصغر من الملف.'))},180000);
-  w.onmessage=e=>{const d=e.data;got=true;if(d.p!=null)setProg(d.p,d.m);else if(d.done){end();ok(d.done)}else if(d.err){end();no(new Error(d.err))}};
-  w.onerror=e=>{e.preventDefault();end();no(got?new Error('توقف قارئ الملف بشكل غير متوقع.\nالخطأ: '+(e.message||'غير معروف')):{fallback:true})};
-  w.postMessage(buf,[buf]);
- });
-}
-async function inPage(buf){
- setProg(33,'تحميل قارئ الإكسل…');await loadLib();
- await new Promise(r=>setTimeout(r,30));
- return readBook(window.XLSX,buf,o=>setProg(o.p,o.m));
-}
-function openDlg(){if(!$('dlg').open){settings();$('dlg').showModal()}}
-async function onFile(e){
- const f=e.target.files[0];e.target.value='';if(!f||busy)return;
- if(f.size>60e6){openDlg();setProg(100,`حجم الملف ${ar((f.size/1e6).toFixed(1))} ميجابايت، وهذا أكبر من اللي يتحمّله الجوال. احفظ نسخة فيها ورقة السجل فقط.`,true);return}
- await importBuf(()=>readFile(f),{file:f.name,mod:f.lastModified||0});
-}
-// نفس مسار الاستيراد للملف اليدوي وملف Google Drive. auto: بدون فتح النافذة إلا إذا احتاج مراجعة
-async function importBuf(get,info,auto){
- if(busy)return null;
- busy=true;D=null;
- if(!auto)openDlg();
- $('pv').hidden=true;$('ft2').hidden=true;$('cfg').hidden=true;$('undoBox').hidden=true;
- setProg(0,'قراءة الملف…');
- try{
-  const buf=await get();
-  setProg(30,'تجهيز القراءة…');
-  let out;
-  try{out=await inWorker(buf.slice(0))}catch(x){if(x&&x.fallback)out=await inPage(buf);else throw x}
-  const sh=out.sheets;
-  let si=sh.findIndex(s=>/سجل/.test(s.name)&&s.rows.length);
-  if(si<0&&S.sheet)si=sh.findIndex(s=>s.name===S.sheet&&s.rows.length);
-  if(si<0)si=sh.reduce((b,s,i)=>!s.hidden&&s.rows.length>(sh[b]?.rows.length??-1)?i:b,-1);
-  if(si<0||!sh.some(s=>s.rows.length))throw new Error('قرأت الملف لكن ما لقيت صفوف بيانات تحت العناوين في أي ورقة.');
-  D={file:info.file,mod:info.mod||0,src:info.src||null,sheets:sh,ignored:out.ignored,si};pick(si);
-  const ns=sh[D.si];
-  // تحديث لنفس الملف (نفس الورقة ونفس الأعمدة): يُعتمد مباشرة بدون معاينة
-  if(S.rows.length&&!sample&&ns.name===S.sheet&&ns.cols.join('\u0001')===S.cols.join('\u0001')){busy=false;return await apply()}
-  if(auto)openDlg();
-  setProg(100,'اكتملت القراءة. راجع المعاينة ثم اعتمد.');
-  $('pv').hidden=false;$('cfg').hidden=false;$('ft2').hidden=false;$('ft1').hidden=true;
-  return{review:true};
- }catch(err){
-  D=null;
-  if(auto)throw err;
-  setProg(100,String(err&&err.message||err)+(S.rows.length&&!sample?'\nبياناتك السابقة باقية كما هي.':''),true);$('pbi').style.width='0';
-  settings();return null;
- }finally{busy=false}
-}
-function pick(si){
- const s=D.sheets[si];D.si=si;
- const d=detect({cols:s.cols,rows:s.rows});
- // نفس الورقة ونفس الأعمدة: استخدم إعداداتك السابقة
- if(S.sheet===s.name&&S.cols.join('\u0001')===s.cols.join('\u0001')){D.t=S.t;D.p=[...S.p]}else{D.t=d.t;D.p=d.p}
- renderPrev();
-}
-function renderPrev(){
- const s=D.sheets[D.si];
- $('sh').innerHTML=D.sheets.map((x,i)=>`<option value="${i}"${i===D.si?' selected':''}>${esc(x.name)}${x.hidden?' (مخفية)':''} · ${x.rows.length?ar(x.rows.length)+' صف':'فاضية'}</option>`).join('');
- const o={cols:s.cols,rows:s.rows,t:D.t,p:D.p},rows=group(o),tmp=S;
- S={...o,rows};
- const ex=rows.slice(0,3).map(r=>{const st=stepsOf(r);return`<li>${esc(title(r))}<span>${st.length?esc(st[0].s)+(st.length>1?' …':''):'بدون إجراءات'}</span></li>`}).join('');
- S=tmp;
- $('prev').innerHTML=s.rows.length?`<p><b>${ar(rows.length)} معاملة</b> · ${ar(s.cols.length)} أعمدة · العناوين في الصف ${ar(s.hdr)}</p><p class="none">الأعمدة: ${s.cols.map(esc).join('، ')}</p>${D.ignored.length?`<p class="none">تم تجاهل: ${D.ignored.map(esc).join('، ')}</p>`:''}<ul>${ex}</ul>`:'<p>هذه الورقة ما فيها صفوف بيانات. اختر ورقة ثانية.</p>';
- $('apply').disabled=!s.rows.length;
- fillCols(s.cols,D.t,D.p);
-}
-async function apply(){
- if(!D||busy)return null;
- busy=true;$('apply').disabled=true;
- const s=D.sheets[D.si];
- const rec={v:Date.now().toString(36),file:D.file,mod:D.mod||0,sheet:s.name,cols:[...s.cols],rows:group({cols:s.cols,rows:s.rows,t:D.t,p:D.p}),t:D.t,p:[...D.p],at:Date.now()};
- const had=S.rows.length>0&&!sample,src=D.src;let add=0,rem=0;
- if(had){const K=r=>r.join('\u0001'),o=new Set(S.rows.map(K)),n=new Set(rec.rows.map(K));for(const k of n)if(!o.has(k))add++;for(const k of o)if(!n.has(k))rem++;
-  if(!add&&!rem&&rec.cols.join('\u0001')===S.cols.join('\u0001')){D=null;busy=false;$('pv').hidden=true;$('ft2').hidden=true;$('ft1').hidden=false;if(src&&GL){GL.last=src;saveGL()}settings();setProg(100,`الملف ما تغيّر منذ آخر تحديث (${when(S.at)}). البيانات الموجودة هي الأحدث.`);return{same:true}}}
- setProg(100,'جاري الحفظ على الجهاز…');
- try{
-  const r=await store.commit(rec);
-  const c=await store.check();
-  if(c.v!==rec.v||c.n!==rec.rows.length)throw new Error('تمت الكتابة لكن التحقق من البيانات المحفوظة فشل.');
-  if(r.prev)prevInfo=r.prev;
-  if(src&&GL){GL.last=src;saveGL()}
-  S=rec;D=null;sample=false;sel=-1;$('q').value='';index();search();detail(-1);status();
-  $('pv').hidden=true;$('ft2').hidden=true;$('ft1').hidden=false;
-  await persist();settings();
-  setProg(100,had?`تم التحديث والتحقق: ${ar(rec.rows.length)} معاملة. جديدة أو معدّلة: ${ar(add)}${rem?` · محذوفة أو قبل التعديل: ${ar(rem)}`:''}.`:`تم الحفظ والتحقق: ${ar(rec.rows.length)} معاملة محفوظة على هذا الجهاز.`);
-  return{applied:true,had,add,rem,n:rec.rows.length};
- }catch(e){
-  setProg(100,'ما انحفظ الملف الجديد، وبقيت النسخة السابقة كما هي.\nالخطأ: '+errText(e),true);
-  $('apply').disabled=false;return{error:e};
- }finally{busy=false}
-}
-function cancel(){D=null;$('pv').hidden=true;$('ft2').hidden=true;$('ft1').hidden=false;$('pg').hidden=true;settings()}
-
-/* ---------- Google Drive: تسجيل دخول Google + منتقي الملفات (Picker) + صلاحية drive.file ----------
-   - الصلاحية الوحيدة المطلوبة: drive.file، يعني التطبيق يوصل بس للملف اللي تختاره بنفسك من المنتقي.
-   - التطبيق يقرأ الملف فقط (طلبات GET)، وما يرسل أي تعديل أو رفع لـ Google Drive.
-   - رمز الدخول مؤقت (ساعة كحد أقصى) بصلاحية drive.file فقط. يُحفظ في IndexedDB على هذا الجهاز حتى ينتهي، عشان
-     إغلاق التطبيق وفتحه خلال صلاحيته ما يطلب تسجيل دخول. بعد انتهائه يُجدَّد بصمت (prompt=none) عند الحاجة فقط.
-   - ما فيه رمز تجديد (refresh token) ولا مفتاح سري: Google يشترط client secret لرموز التجديد في تطبيقات الويب،
-     ووضعه في تطبيق بدون خادم يكشفه. معرّف العميل ومفتاح المنتقي ورقم المشروع معرّفات عامة في config.js. */
-const SCOPE='https://www.googleapis.com/auth/drive.file';
-const DRIVE='https://www.googleapis.com/drive/v3/';
-const GSHEET='application/vnd.google-apps.spreadsheet',XLSX_MIME='application/vnd.openxmlformats-officedocument.spreadsheetml.sheet';
-// أنواع Excel كما يسجّلها Google Drive (بأي حالة أحرف). ملف xlsm يوصل غالبًا كـ macroenabled بأحرف صغيرة أو octet-stream
-const XL_MIMES=[XLSX_MIME,'application/vnd.ms-excel.sheet.macroenabled.12','application/vnd.ms-excel','text/csv','application/csv','text/comma-separated-values',GSHEET];
-const GENERIC_MIMES=['','application/octet-stream','application/zip','application/x-zip-compressed','application/x-zip','binary/octet-stream','text/plain','application/vnd.ms-office'];
-const XL_EXT=/\.(xlsx|xlsm|xls|csv)$/i;
-const mimeOf=m=>String(m||'').split(';')[0].trim().toLowerCase();
-// يقبل الملف إذا نوعه Excel (بدون حساسية للأحرف) أو امتداده xlsx/xlsm/xls/csv، والمحتوى يتأكد منه sniff
-function xlKind(m){
- const t=mimeOf(m.mimeType),ext=(String(m.name||'').match(XL_EXT)||[])[1];
- if(t===GSHEET)return'gsheet';
- if(XL_MIMES.includes(t))return t.includes('csv')?'csv':'excel';
- if(ext&&(GENERIC_MIMES.includes(t)||/excel|spreadsheet|officedocument|csv/.test(t)))return ext.toLowerCase()==='csv'?'csv':'excel';
- return null;
-}
-// يفحص أول بايتات الملف: xlsx/xlsm = ملف ZIP، و xls = حاوية OLE، و csv = نص بدون بايتات صفرية
-function sniff(buf,kind){
- const u=new Uint8Array(buf,0,Math.min(buf.byteLength,4096)),h=String.fromCharCode(...u.subarray(0,8));
- if(u.length<4)throw new Error('الملف فاضي أو ناقص.');
- if(h.startsWith('%PDF'))throw new Error('محتوى الملف PDF وليس Excel، حتى لو كان امتداده Excel.');
- if(/^\s*<(!doctype|html|\?xml)/i.test(new TextDecoder().decode(u.subarray(0,64))))throw new Error('محتوى الملف صفحة HTML أو XML وليس ملف Excel.');
- if(u[0]===0x50&&u[1]===0x4B&&u[2]===3&&u[3]===4)return'zip';
- if(u[0]===0xD0&&u[1]===0xCF&&u[2]===0x11&&u[3]===0xE0)return'ole';
- if(kind==='csv'&&!u.includes(0))return'text';
- throw new Error('محتوى الملف ما يطابق ملف Excel (xlsx أو xlsm أو xls) ولا CSV.');
-}
-const PICK_MIMES=[...new Set([...XL_MIMES,'application/vnd.ms-excel.sheet.macroEnabled.12','application/octet-stream'])];
-const FIELDS='id,name,mimeType,modifiedTime,size,md5Checksum,version,trashed';
-let gEdit=false,gOld=false,pickerP=null;
-const saveGL=()=>store.put('glink',GL&&{...GL}).catch(()=>{});
-const kb=n=>n<1e6?ar(Math.round(n/1024))+' كيلوبايت':ar((n/1048576).toFixed(1))+' ميجابايت';
-let gnT=0;
-function note(m,kind){clearTimeout(gnT);const n=$('gn');n.hidden=!m;n.textContent=m||'';n.className='note'+(kind?' '+kind:'');if(kind==='good')gnT=setTimeout(()=>{n.hidden=true},12000)}
-function gmsg(m,bad){$('gmsg').textContent=m||'';$('gmsg').className='hint'+(bad?' err':'')}
-const appUrl=()=>location.origin+location.pathname.replace(/index\.html$/,'');
-const rnd=()=>Array.from(crypto.getRandomValues(new Uint8Array(16)),b=>b.toString(16).padStart(2,'0')).join('');
-const ls={get:k=>{try{return localStorage.getItem(k)}catch(e){return null}},set:(k,v)=>{try{localStorage.setItem(k,v)}catch(e){}}};
-const ss={get:k=>{try{return JSON.parse(sessionStorage.getItem(k)||'null')}catch(e){return null}},set:(k,v)=>{try{sessionStorage.setItem(k,JSON.stringify(v))}catch(e){}},del:k=>{try{sessionStorage.removeItem(k)}catch(e){}}};
-const cfgOK=()=>!!(GC&&GC.clientId&&GC.apiKey&&GC.appId);
-function tok(){const t=TK;return t&&GC&&t.aud===GC.clientId&&t.exp>Date.now()+60000?t.t:null}
-function tokClear(){TK=null;store.put('gtok',null).catch(()=>{})}
-// حالة الرجوع من صفحة Google تُحفظ في IndexedDB (مو sessionStorage) لأن الآيفون ممكن يفقد ذاكرة الجلسة أثناء الانتقال
-const AUTH_TTL=600000;
-// التجديد الصامت التلقائي: ما يتكرر إذا كان آخر تحقق قبل أقل من ٣٠ دقيقة، ويتوقف بعد أي فشل إلى أن تسجّل الدخول بنفسك
-const SILENT_GAP=1800000;
-
-// تسجيل الدخول: تنتقل الصفحة لصفحة Google الرسمية وترجع للتطبيق (يناسب تطبيق الشاشة الرئيسية على الآيفون)
-async function signIn(next,silent,pend){
- if(!cfgOK()){openDlg();gEdit=true;gview();return gmsg(GPRE?'إعدادات Google غير مكتملة في config.js.':'أدخل إعدادات Google أولًا.',true)}
- const st=rnd();
- try{await store.put('gauth',{st,next,silent:!!silent,pend:pend||null,at:Date.now()})}
- catch(e){ss.set('tx-gauth',{st,next,silent:!!silent,pend:pend||null,at:Date.now()})}
- if(silent)ls.set('tx-gsilent',String(Date.now()));
- const q=new URLSearchParams({client_id:GC.clientId,redirect_uri:appUrl(),response_type:'token',scope:SCOPE,state:st,include_granted_scopes:'false'});
- if(silent)q.set('prompt','none');
- if(GL&&GL.email)q.set('login_hint',GL.email);
- location.assign('https://accounts.google.com/o/oauth2/v2/auth?'+q);
-}
-async function authReturn(){
- const h=location.hash.slice(1);
- if(!/(^|&)(access_token|error)=/.test(h))return null;
- const q=new URLSearchParams(h);history.replaceState(null,'',appUrl());
- let pend=null;try{pend=await store.get('gauth');await store.put('gauth',null)}catch(e){}
- if(!pend){pend=ss.get('tx-gauth')}ss.del('tx-gauth');
- if(pend&&Date.now()-(pend.at||0)>AUTH_TTL)pend=null;
- if(!pend||q.get('state')!==pend.st){note('تم تجاهل رد تسجيل دخول غير متوقع.','bad');return{failed:true}}
- const err=q.get('error');
- if(err){if(pend.silent){ls.set('tx-gsfail',String(Date.now()));return{silentFail:err}}note(err==='access_denied'?'تم إلغاء تسجيل الدخول.':'تعذّر تسجيل الدخول بحساب Google: '+err,'bad');return{failed:true}}
- const t=q.get('access_token');
- try{
-  // نتحقق إن الرمز صادر لهذا التطبيق نفسه وفيه صلاحية drive.file
-  const r=await fetch('https://oauth2.googleapis.com/tokeninfo?access_token='+encodeURIComponent(t),{credentials:'omit',cache:'no-store'});
-  const j=await r.json().catch(()=>({}));
-  if(!r.ok||j.aud!==GC.clientId)throw new Error('رمز الدخول ما صدر لهذا التطبيق.');
-  if(!String(j.scope||'').split(' ').includes(SCOPE))throw new Error('ما تمت الموافقة على صلاحية الوصول للملف المختار.');
-  TK={t,aud:j.aud,exp:Date.now()+Math.min(+j.expires_in||3600,3600)*1000};
-  await store.put('gtok',TK).catch(()=>{});
- }catch(e){tokClear();note('تعذّر التحقق من تسجيل الدخول.\n'+(e&&e.message||e),'bad');return{failed:true}}
- ls.set('tx-gsfail','0');
- return{next:pend.next,silent:pend.silent,pend:pend.pend};
-}
-
-async function dget(path,t,onp,raw,range){
- let r;
- const hd={Authorization:'Bearer '+t};if(range)hd.Range=range;
- try{r=await fetch(DRIVE+path,{headers:hd,cache:'no-store',credentials:'omit'})}
- catch(e){throw new Error('تعذّر الاتصال بـ Google Drive. تأكد من الإنترنت.')}
- if(r.status===401){tokClear();const e=new Error('انتهت جلسة تسجيل الدخول بحساب Google.');e.auth=true;throw e}
- if(r.status===404)throw new Error('التطبيق ما يقدر يوصل للملف: يمكن انحذف، أو انسحبت صلاحية التطبيق عليه. اختر الملف من جديد.');
- if(!r.ok){let m='';try{m=(await r.json()).error.message}catch(x){}throw new Error(`رد Google Drive برمز ${r.status}${m?': '+m:''}`)}
- if(!raw)return r.json();
- if(onp&&r.body&&r.body.getReader){const rd=r.body.getReader(),parts=[];let n=0;for(;;){const {done,value}=await rd.read();if(done)break;parts.push(value);n+=value.length;onp(n)}return new Blob(parts).arrayBuffer()}
- return r.arrayBuffer();
-}
-const fmeta=(id,t)=>dget(`files/${encodeURIComponent(id)}?fields=${FIELDS}&supportsAllDrives=true`,t);
-
-function loadPicker(){
- return pickerP||(pickerP=new Promise((ok,no)=>{
-  const s=document.createElement('script');s.src='https://apis.google.com/js/api.js';
-  s.onload=()=>{try{gapi.load('picker',{callback:ok,onerror:()=>no(new Error('تعذّر تحميل منتقي الملفات من Google.'))})}catch(e){no(e)}};
-  s.onerror=()=>no(new Error('تعذّر تحميل منتقي الملفات من Google. تأكد من الإنترنت.'));
-  document.head.append(s);
- }).catch(e=>{pickerP=null;throw e}));
-}
-async function gpick(){
- const t=tok();if(!t)return signIn('pick');
- try{await loadPicker()}catch(e){return note(e.message,'bad')}
- if($('dlg').open)$('dlg').close();
- const P=google.picker;
- const view=new P.DocsView(P.ViewId.DOCS).setMimeTypes(PICK_MIMES.join(',')).setIncludeFolders(true).setSelectFolderEnabled(false).setMode(P.DocsViewMode.LIST);
- new P.PickerBuilder().setAppId(GC.appId).setOAuthToken(t).setDeveloperKey(GC.apiKey).setLocale('ar').setTitle('اختر ملف سجل المعاملات').addView(view)
-  .setCallback(d=>{if(d[P.Response.ACTION]===P.Action.PICKED)glinkFile(d[P.Response.DOCUMENTS][0][P.Document.ID])})
-  .build().setVisible(true);
-}
-async function glinkFile(id){
- const t=tok();if(!t)return signIn('link',false,id);
- try{
-  note('جاري ربط الملف…');
-  const m=await fmeta(id,t);
-  const kind=xlKind(m);
-  if(!kind)throw new Error(`الملف المختار «${m.name}» مو ملف Excel. المدعوم: xlsx و xlsm و xls و csv (نوعه في Drive: ${m.mimeType||'غير معروف'}).`);
-  // نقرأ أول ٤ كيلوبايت فقط للتأكد من المحتوى قبل الربط (ملفات Google Sheets تُصدَّر xlsx فما تحتاج)
-  if(kind!=='gsheet')sniff(await dget(`files/${encodeURIComponent(id)}?alt=media&supportsAllDrives=true`,t,null,true,'bytes=0-4095'),kind);
-  let email='';try{const a=await dget('about?fields=user(emailAddress)',t);email=(a.user&&a.user.emailAddress)||''}catch(e){}
-  GL={fileId:m.id,name:m.name,mimeType:m.mimeType,email,auto:GL?GL.auto!==false:true,last:null,checked:0};
-  await saveGL();note('');gview();status();
-  await gsync(true);
- }catch(e){gerr(e)}
-}
-function gerr(e){
- if(e&&e.auth)return note('انتهت جلسة Google. اضغط «تحديث من Google Drive» وسجّل الدخول، وبياناتك المحفوظة باقية.','bad');
- note('تعذّر التحديث من Google Drive، وبياناتك المحفوظة باقية.\n'+(e&&e.message||e),'bad');
-}
-// بدون رمز صالح: يروح لصفحة Google ويرجع بصمت (بدون أي سؤال إذا كانت الموافقة موجودة).
-// إذا فشل الدخول الصامت ما يعيد المحاولة تلقائيًا ٣٠ دقيقة، وما يعيدها أبدًا خلال ٢٠ ثانية (منع التكرار)
-function gsilent(){
- if(!GL||GL.auto===false||!navigator.onLine||!cfgOK())return;
- const now=Date.now();
- // بياناتك المحفوظة ظاهرة أصلًا؛ إذا كان آخر تحقق قريب ما نروح لصفحة Google
- if(now-(GL.checked||0)<SILENT_GAP)return;
- // فشل التجديد الصامت قبل كذا (مثل انتهاء موافقة Google): ما نعيد المحاولة تلقائيًا، ننتظر ضغطتك
- if(+(ls.get('tx-gsfail')||0)>0||now-(+(ls.get('tx-gsilent')||0))<20000)return note('سجّل الدخول بحساب Google عشان يتحدّث الملف: اضغط «تحديث من Google Drive». بياناتك المحفوظة متاحة.');
- note('جاري التحقق من Google Drive…');
- setTimeout(()=>signIn('sync',true),400);
-}
-async function gsync(manual){
- if(!GL||gBusy||busy||D)return;
- if(!navigator.onLine){if(manual)note('ما فيه إنترنت الآن. بياناتك المحفوظة متاحة، والتحديث يصير لما يرجع الاتصال.','bad');return}
- const t=tok();
- if(!t)return manual?signIn('sync'):gsilent();
- gBusy=true;
- try{
-  note('جاري التحقق من Google Drive…');
-  const m=await fmeta(GL.fileId,t);
-  GL.checked=Date.now();GL.name=m.name;
-  if(m.trashed)throw new Error('الملف في سلة المحذوفات في Google Drive. رجّعه، أو اختر ملفًا آخر.');
-  const ver={version:String(m.version||''),modified:Date.parse(m.modifiedTime)||0,md5:m.md5Checksum||'',size:+m.size||0};
-  const L=GL.last;
-  if(L&&L.version===ver.version&&L.modified===ver.modified&&L.md5===ver.md5&&S.rows.length&&!sample){saveGL();note(manual?'لا يوجد تحديث جديد. بياناتك مطابقة لآخر نسخة في Google Drive.':'',manual?'good':'');return}
-  note('جاري تنزيل آخر نسخة من Google Drive…');
-  const id=encodeURIComponent(GL.fileId);
-  const kind=xlKind(m);
-  if(!kind)throw new Error(`الملف «${m.name}» ما عاد ملف Excel (نوعه في Drive: ${m.mimeType||'غير معروف'}). اختر الملف من جديد.`);
-  const path=kind==='gsheet'?`files/${id}/export?mimeType=${encodeURIComponent(XLSX_MIME)}`:`files/${id}?alt=media&supportsAllDrives=true`;
-  const buf=await dget(path,t,n=>note('جاري التنزيل من Google Drive… '+kb(n)),true);
-  sniff(buf,kind==='gsheet'?'excel':kind);
-  const r=await importBuf(async()=>buf,{file:m.name,mod:ver.modified,src:ver},true);
-  GL.checked=Date.now();saveGL();
-  if(!r)note('');
-  else if(r.review)note('وصل ملف من Google Drive بورقة أو أعمدة مختلفة. راجع المعاينة واعتمدها.');
-  else if(r.same)note(manual?'لا يوجد تغيير في المعاملات.':'',manual?'good':'');
-  else if(r.applied)note(r.had?`تم التحديث من Google Drive: ${ar(r.n)} معاملة · جديدة أو معدّلة ${ar(r.add)}${r.rem?` · محذوفة أو قبل التعديل ${ar(r.rem)}`:''}`:`تم تنزيل ${ar(r.n)} معاملة من Google Drive.`,'good');
-  else if(r.error)note('وصل الملف لكن ما انحفظ، وبقيت النسخة السابقة.\nالخطأ: '+errText(r.error),'bad');
- }catch(e){gerr(e)}
- finally{gBusy=false;status();if($('dlg').open&&!D)gview()}
-}
-function gview(){
- const ok=cfgOK()&&(GPRE||!gEdit),lk=!!GL;
- $('gdSetup').hidden=ok;$('gdOff').hidden=!ok||lk;$('gdOn').hidden=!ok||!lk;$('gedit').hidden=GPRE;
- if(!ok){$('gcid').value=GC?GC.clientId:'';$('gkey').value=GC?GC.apiKey:'';$('gapp').value=GC?GC.appId:''}
- if(ok&&lk){$('ginfo').innerHTML=`<b>الملف: ${esc(GL.name)}</b><span class="hint">${GL.email?'حساب Google: '+esc(GL.email)+' · ':''}آخر تحقق: ${GL.checked?esc(when(GL.checked)):'—'}</span>`;$('gauto').checked=GL.auto!==false}
-}
-async function gboot(){
- if(await store.get('gdrive')){await store.put('gdrive',null);gOld=true} // الربط القديم (Apps Script): نحذف رابطه ومفتاحه من الجهاز
- const c=window.TX_CONFIG||{},saved=await store.get('gconf');
- GL=await store.get('glink');TK=await store.get('gtok');
- if(c.clientId&&c.apiKey&&c.appId){
-  // إعدادات مجهزة مسبقًا في config.js: هي المعتمدة، وما يحتاج أي جهاز يدخلها
-  GC={clientId:String(c.clientId),apiKey:String(c.apiKey),appId:String(c.appId)};GPRE=true;
-  if(saved){
-   // إعدادات قديمة مدخلة يدويًا: نحذفها، وإذا كانت لمشروع ثاني نلغي ربط الملف لأن صلاحيته كانت لذاك المشروع
-   if(saved.clientId!==GC.clientId){tokClear();GL=null;await store.put('glink',null)}
-   await store.put('gconf',null);
-  }
- }else GC=saved||null;
- if(GPRE)$('gopen').textContent='تسجيل الدخول بحساب Google واختيار الملف';
-}
-async function gafter(){
- if(gOld)note('تم إلغاء الربط القديم (Apps Script) وحذف رابطه ومفتاحه من هذا الجهاز. احذف مشروع Apps Script من حسابك، واربط Google Drive بالطريقة الجديدة من زر الرفع.','bad');
- const r=cfgOK()?await authReturn():null;
- if(r&&r.failed)return;
- if(r&&r.silentFail)return note('تحتاج تسجيل الدخول بحساب Google من جديد: اضغط «تحديث من Google Drive». بياناتك المحفوظة متاحة.','bad');
- if(r&&r.next==='pick'){openDlg();return gpick()}
- if(r&&r.next==='link'&&r.pend)return glinkFile(r.pend);
- if(GL&&(r||GL.auto!==false))gsync(!!(r&&!r.silent));
+ const nd=S.recs.filter(r=>!r.day).length,un={d:'يوميًا',w:'أسبوعيًا، يبدأ الأسبوع يوم الأحد',m:'شهريًا',y:'سنويًا'}[R.u],di=(k,v,l)=>`<label class="dl ${v?'':'e'}">${l}<input class="fld" type="date" data-sd="${k}" value="${v}"></label>`;
+ return`<div class="bar"><h1>الإحصاءات</h1></div><div class="seg" role="group" aria-label="الفترة">${[['d','يومي'],['w','أسبوعي'],['m','شهري'],['y','سنوي'],['c','مخصص']].map(([k,l])=>`<button data-gr="${k}" class="${SS.mode===k?'on':''}" aria-pressed="${SS.mode===k}">${l}</button>`).join('')}</div>
+<div class="rng">${SS.mode==='c'?`<div class="cust">${di('a',SS.a,'من تاريخ')}${di('b',SS.b,'إلى تاريخ')}</div>`:`<div class="rnv"><button class="ib" data-sh="-1" aria-label="الفترة السابقة">${I('back')}</button><span>${E(span(R.a,R.b))}</span><button class="ib fw" data-sh="1" aria-label="الفترة التالية" ${R.b>=R.end?'disabled':''}>${I('back')}</button></div>`}<label class="cmp"><span class="vhx">المقارنة</span><select class="fld" id="cmp" aria-label="المقارنة"><option value="none">بدون مقارنة</option><option value="prev" ${SS.cmp==='prev'?'selected':''}>الفترة السابقة</option><option value="year" ${SS.cmp==='year'?'selected':''}>نفس الفترة من العام الماضي</option><option value="custom" ${SS.cmp==='custom'?'selected':''}>فترة أخرى أختارها</option></select></label></div>
+${SS.cmp==='custom'?`<div class="rng"><div class="cust">${di('ca',SS.ca,'قارن من تاريخ')}${di('cb',SS.cb,'إلى تاريخ')}</div></div>`:''}
+<section class="panel ch"><div class="mini">${M4.map(([l,fn,go,w])=>`<button class="${w||''}" data-go='${J({...base,...go})}'><b>${nf(A.recs.filter(fn).length)}</b><span>${l}</span>${two?`<small>السابق ${nf(B.recs.filter(fn).length)}</small>`:''}</button>`).join('')}</div><div class="chb"><div class="hd"><div><h2>عدد المعاملات ${un}</h2><p>${two?E(delta()):'اضغط أي عمود لعرض معاملاته'}</p></div><button class="lnk" data-tb>${SS.tbl?'عرض الرسم':'عرض كجدول'}</button></div>${two?`<div class="lg"><span><i></i>${E(span(R.a,R.b))}</span><span><i class="c"></i>${E(span(CR.a,CR.b))}</span></div>`:''}${!A.n&&!(B&&B.n)?`<div class="empty"><b>لا توجد معاملات في هذه الفترة</b>${latest()?`أحدث معاملة بتاريخ ${E(TX.midDate(latest()))}.<br><button class="btn" data-latest>الانتقال إليها</button>`:''}</div>`:SS.tbl?table():chart()}</div></section>
+<div class="s2">${brk('حسب التوجيه','route','بدون توجيه')}${brk('حسب الجهة المرسلة','from','بدون جهة')}</div>${nd?`<p class="chips"><button class="lnk" data-go='${J({nodate:true})}'>${E(count(nd))} بلا تاريخ واضح، لا تدخل في الإحصاءات</button></p>`:''}`;
 }
 
 /* ---------- الإعدادات ---------- */
-function fillCols(cols,t,p){
- $('tc').innerHTML=cols.map((c,i)=>`<option value="${i}"${i===t?' selected':''}>${esc(c)}</option>`).join('');
- $('pc').innerHTML=cols.map((c,i)=>`<label><input type="checkbox" id="pc${i}" value="${i}"${p.includes(i)?' checked':''}>${esc(c)}</label>`).join('')||'<span class="none">ارفع ملفًا أولًا</span>';
-}
+const LOCKS=[[0,'فور المغادرة'],[1,'بعد دقيقة'],[5,'بعد 5 دقائق'],[15,'بعد 15 دقيقة'],[30,'بعد 30 دقيقة']];
 function settings(){
- const has=S.rows.length&&!sample;
- let st=storeOK?(persisted?'<span class="ok">التخزين الدائم مفعّل على هذا الجهاز.</span>':standalone()?'محفوظ داخل التطبيق المثبّت على الشاشة الرئيسية.':'للحفظ الدائم على الآيفون: من Safari اختر مشاركة ثم «إضافة إلى الشاشة الرئيسية»، وافتحه من الأيقونة.'):'<span class="err">التخزين المحلي غير متاح هنا (مثل وضع التصفح الخاص)، فالبيانات لن تبقى بعد الإغلاق.</span>';
- $('finfo').innerHTML=(has?`<p><b>${esc(S.file)}</b></p><p class="none">${S.sheet?'ورقة «'+esc(S.sheet)+'» · ':''}${ar(S.rows.length)} معاملة · آخر تحديث ${esc(when(S.at))}</p>`:'<p>لا يوجد ملف محفوظ بعد.</p>')+`<p class="none">${st}${offlineReady?' يعمل بدون إنترنت.':''} · الإصدار ${APP_VER}</p>`;
- if(!D){fillCols(S.cols,S.t,S.p);$('cfg').hidden=!S.rows.length}
- $('undoBox').hidden=!prevInfo||!!D;
- if(prevInfo)$('undoi').textContent=`${prevInfo.file} · ${ar(prevInfo.n)} معاملة · ${when(prevInfo.at)}`;
- $('clr').textContent='حذف البيانات';$('clr').hidden=!has;
- gview();
+ const L=Drive.link_,li=(i,t,p,x='')=>`<li>${I(i)}<div><b>${t}</b><p>${p}</p></div>${x}</li>`,b=(l,a,c='')=>`<button class="btn s ${c}" data-do="${a}">${l}</button>`,sw=(k,on,l)=>`<input type="checkbox" role="switch" class="sw" data-sw="${E(k)}" aria-label="${E(l)}" ${on?'checked':''}>`;
+ const fg=TX.group(S.recs.filter(r=>TX.fuValue(r)),TX.fuValue),real=has()&&!sample;
+ return`<div class="nar"><div class="bar"><h1>الإعدادات</h1></div><h2 class="sec" style="margin-top:4px">مصدر البيانات</h2>
+<div class="panel"><ul class="set">${li('files',real?E(S.file):sample?'بيانات وهمية':'لا يوجد ملف بعد',real?`ورقة «${E(S.sheet)}»، ${E(count(S.rows.length))}. آخر تحديث ناجح ${E(stamp(S.at))}${S.mod>946684800000?'، وتعديل الملف '+E(stamp(S.mod)):''}`:sample?'للتجربة فقط، لا تُحفظ على الجهاز':'اختر ملف Excel أو اربط Google Drive')}
+${li('up','استيراد ملف Excel','XLSX أو XLSM أو XLS أو CSV. لا يتغير الملف الأصلي',b('اختيار ملف','file'))}${has()?li('cols','مطابقة الأعمدة','تحديد العمود المقابل لكل حقل',b('مراجعة','map')):''}${prevInfo&&!sample?li('undo','النسخة السابقة',`${E(count(prevInfo.n))}، محفوظة ${E(stamp(prevInfo.at))}`,b('استرجاع','undo')):''}</ul></div>
+<h2 class="sec">Google Drive</h2><div class="panel"><ul class="set">${L?li('cloud',E(L.name),`${L.email?'<bdi dir="ltr">'+E(L.email)+'</bdi>. ':''}للقراءة فقط. ${L.checked?'آخر تحقق '+E(stamp(L.checked)):'لم يُتحقق بعد'}`):li('cloud','غير مرتبط','يصل التطبيق للملف الذي تختاره فقط، ويقرؤه دون تعديل',Drive.cfgOK()?b('ربط','pick','p'):'')}</ul>${L?`<div class="bts">${b('تحديث الآن','sync')}${b('تغيير الملف','pick')}${b('تسجيل الخروج وإلغاء الربط','goff','red')}</div><ul class="set" style="border-top:1px solid var(--ln2)">${li('sync','التحقق التلقائي','عند فتح التطبيق وأثناء استخدامه مع توفر الإنترنت',sw('auto',L.auto!==false,'التحقق التلقائي'))}</ul>`:''}${Drive.cfgOK()?`<div class="bts" style="padding-top:${L?14:0}px">${b('ربط برابط ملف سبق اختياره','url')}</div>`:`<form class="adv" data-gc style="margin:0"><p class="hint w2">أدخل المعرّفات العامة لمشروعك في Google Cloud.</p>${[['clientId','معرّف العميل (Client ID)'],['apiKey','مفتاح المنتقي (API key)'],['appId','رقم المشروع']].map(([k,l])=>`<label class="w2">${l}<input class="fld" name="${k}" dir="ltr" autocomplete="off" value="${E((Drive.conf||{})[k])}"></label>`).join('')}<button class="btn p w2">حفظ</button></form>`}</div>
+${fg.length?`<h2 class="sec">قيم المتابعة</h2><div class="panel"><p class="hint pad">القيم الموجودة في ملفك. فعّل ما يعني أن المعاملة ما زالت تحتاج متابعة.</p><ul class="set">${fg.map(g=>{const p=prefs.fu[g.k];return`<li><div><b>${E(g.label)}</b><p>${E(count(g.n))}</p></div>${sw('fu:'+g.k,p==null?TX.fuDefault(g.label):p,g.label)}</li>`}).join('')}</ul></div>`:has()?`<h2 class="sec">قيم المتابعة</h2><div class="panel"><p class="hint pad" style="padding-bottom:14px">${S.map.fu<0?'لا يوجد عمود «المتابعة» في الملف الحالي. أضفه في Excel، أو حدده من «مطابقة الأعمدة».':'عمود المتابعة فارغ في الملف الحالي.'}</p></div>`:''}
+<h2 class="sec">الأمان والخصوصية</h2><ul class="panel set">${Vault.isOpen?li('lock','البيانات مشفّرة','AES-256، ولا تُفتح إلا برمز الدخول',b('قفل الآن','lock'))+`<li>${I('clock')}<div><b>القفل التلقائي</b><p>عند مغادرة التطبيق أو تركه دون استخدام</p></div><select id="lk" aria-label="القفل التلقائي">${LOCKS.map(([v,l])=>`<option value="${v}" ${prefs.lock===v?'selected':''}>${l}</option>`).join('')}</select></li>`+li('key','رمز الدخول','لا يُحفظ ولا يمكن استرجاعه إذا نُسي',b('تغيير','pass')):li('lock','التشفير','يُنشأ رمز الدخول عند حفظ أول ملف، وتُشفّر البيانات قبل حفظها')}
+${li('shield','إخفاء مواضيع المعاملات السرية','التي جهتها أو توجيهها «سري» أو «سري للغاية»، حتى تضغط لعرضها',sw('secret',prefs.secret,'إخفاء مواضيع المعاملات السرية'))}${li('phone','إخفاء المحتوى عند مغادرة التطبيق','حتى لا تظهر المعاملات في مبدّل التطبيقات',sw('veil',prefs.veil,'إخفاء المحتوى عند مغادرة التطبيق'))}${Vault.exists?li('trash','حذف كل البيانات','المعاملات والنسخة السابقة والمفضلة ورمز الدخول وربط Google Drive من هذا الجهاز',b('حذف','wipe','red')):''}</ul>
+<h2 class="sec">التطبيق</h2><ul class="panel set">${li(offline?'ok':'off',offline?'جاهز للعمل دون إنترنت':'العمل دون إنترنت غير جاهز بعد',(persisted?'التخزين الدائم مفعّل. ':'')+'الإصدار '+APP_VER+' التجريبي')}${matchMedia('(display-mode: standalone)').matches||navigator.standalone?'':li('phone','التثبيت على iPhone','من Safari: مشاركة، ثم إضافة إلى الشاشة الرئيسية')}</ul><p class="chips"><a class="btn s" href="privacy.html">سياسة الخصوصية</a><a class="btn s" href="terms.html">شروط الاستخدام</a></p></div>`;
 }
-async function cols(){
- const t=+$('tc').value,p=[...document.querySelectorAll('#pc input:checked')].map(x=>+x.value);
- if(D){D.t=t;D.p=p;renderPrev();return}
- if(sample||!S.rows.length)return;
- S.t=t;S.p=p;index();search();detail(sel);
- try{await store.settings(t,p,S.v);setProg(100,'تم حفظ إعدادات الأعمدة.')}catch(e){setProg(100,'تعذّر حفظ الإعدادات.\nالخطأ: '+errText(e),true)}
+
+/* ---------- مراجعة الاستيراد ومطابقة الأعمدة ---------- */
+function review(){
+ const o=D||{edit:true,file:S.file,sheets:[{name:S.sheet,cols:S.cols,rows:S.rows,hdr:0}],si:0,map:st.map||(st.map={...S.map}),ignored:[]};
+ const s=o.sheets[o.si],m=o.map,rs=TX.records(s.cols,s.rows,m),z=TX.issues(s.cols,s.rows,m,rs),ok=s.rows.length&&(m.subj>=0||m.num>=0);
+ const w=[];const add=(b,p)=>w.push(`<li>${I('flag')}<div><b>${b}</b><p>${p}</p></div></li>`);
+ if(s.rows.length){
+  if(z.noFollow)add('لا يوجد عمود «المتابعة»','يمكنك اختياره من مطابقة الأعمدة إذا كان باسم آخر');
+  if(z.noNum)add(E(count(z.noNum))+' بدون رقم','تُحفظ كلها، ولكل معاملة معرّف داخلي ثابت');
+  if(z.dups)add(`أرقام معاملات مكررة: ${nf(z.dups)}`,`عدد المعاملات التي تحملها ${nf(z.dupRows)}. تبقى كل معاملة مستقلة، وتظهر مترابطة في التفاصيل`);
+  if(z.dateNum.length)add('رقم معاملة مسجل كتاريخ',`التسلسل ${E(z.dateNum.slice(0,5).join('، '))}. صحّحه في ملف Excel ثم أعد الاستيراد`);
+  if(z.noDate)add(E(count(z.noDate))+' بلا تاريخ واضح','تظهر في البحث ولا تدخل في الإحصاءات');
+  if(z.secret)add(E(count(z.secret))+' سرية','تأكد أن حفظها على هذا الجهاز مسموح به لدى جهتك');
+  if(z.empty.length)add('أعمدة فارغة: '+z.empty.map(E).join('، '),'لن تظهر في التطبيق');
+ }
+ return`<div class="nar"><div class="bar"><button class="ib" data-do="cancel" aria-label="رجوع">${I('back')}</button><h1>${o.edit?'مطابقة الأعمدة':'مراجعة الاستيراد'}</h1></div>
+${o.edit?'':`<div class="panel"><ul class="set"><li>${I(s.rows.length?'ok':'warn')}<div><b>${E(count(s.rows.length))}</b><p>${E(o.file)}${s.hdr?`، العناوين في الصف ${s.hdr}`:''}${o.ignored.length?`. لم يُقرأ: ${o.ignored.map(E).join('، ')}`:''}</p></div></li><li><div><b>ورقة العمل</b></div><select id="sh" aria-label="ورقة العمل">${o.sheets.map((x,i)=>`<option value="${i}" ${i===o.si?'selected':''}>${E(x.name)}${x.hidden?' (مخفية)':''} (${x.rows.length?nf(x.rows.length):'فارغة'})</option>`).join('')}</select></li></ul></div>`}
+${w.length?`<h2 class="sec">ملاحظات على البيانات</h2><ul class="panel set warn">${w.join('')}</ul>`:''}
+<h2 class="sec">مطابقة الأعمدة</h2><ul class="panel set">${TX.FIELDS.map(k=>`<li><div><b>${TX.LABEL[k]}</b></div><select data-map="${k}" aria-label="عمود ${TX.LABEL[k]}"><option value="-1">غير موجود</option>${s.cols.map((c,i)=>`<option value="${i}" ${m[k]===i?'selected':''}>${E(c)}</option>`).join('')}</select></li>`).join('')}</ul>
+${rs.length?`<h2 class="sec">معاينة</h2><div class="panel">${list(rs.slice(-3).map(r=>(r.id='',r))).replace(/data-tx=""/g,'disabled')}</div>`:''}
+<div class="acts"><button class="btn f" data-do="cancel">إلغاء</button><button class="btn p f" data-do="${o.edit?'savemap':'apply'}" ${ok?'':'disabled'}>${o.edit?'حفظ':'اعتماد الاستيراد'}</button></div>${ok?'':`<p class="hint" style="margin-top:8px">${s.rows.length?'حدد عمود الموضوع أو رقم المعاملة.':'لا توجد صفوف في هذه الورقة. اختر ورقة أخرى.'}</p>`}</div>`;
 }
-function confirm2(b,label,fn){
- if(b.dataset.sure!=='1'){b.dataset.sure='1';b.textContent='اضغط مرة ثانية للتأكيد';setTimeout(()=>{b.dataset.sure='';b.textContent=label},4000);return}
- b.dataset.sure='';b.textContent=label;fn();
+
+/* ---------- الرسم والتنقل ---------- */
+const MD=()=>has()&&(st.v==='search'||st.v==='follow');
+const scr=()=>wide()?(MD()?$('.lp .scr'):M):document.scrollingElement;
+function draw(anim,keep){
+ if(phase!=='open'&&phase!=='none')return;
+ hideTip();if(day!==today())day=today();
+ if(!has()&&['search','stats','follow','tx'].includes(st.v))st={v:'home'};
+ const y=keep?scr()&&scr().scrollTop:0;
+ M.className=(MD()?'md ':'')+(anim?'in':'');M.innerHTML=V[st.v]();
+ if(MD())results();
+ nav();strip();
+ const s=scr();if(s)s.scrollTop=keep===true?y:0;
 }
-async function wipe(){
- try{await store.clear();if(GC&&!GPRE)await store.put('gconf',GC)}catch(e){setProg(100,'تعذّر حذف البيانات.\nالخطأ: '+errText(e),true);return}
- S=blank();GL=null;tokClear();prevInfo=null;sample=false;$('q').value='';note('');
- if($('dlg').open)$('dlg').close();index();search();detail(-1);status();
+function nav(){
+ const c=S.recs.filter(needs).length,tab=st.v==='tx'?(stack.length?stack[stack.length-1].st.v:'search'):st.v==='review'?'settings':st.v,y=syncState();
+ NAV.innerHTML=`<div class="id">${LOGO}<div><b>دليل المعاملات</b><span class="o">الإدارة الطبية</span></div></div>`+[['home','الرئيسية','home'],['search','البحث','search'],['stats','الإحصاءات','stats'],['follow','المتابعة','flag'],['settings','الإعدادات','gear']].map(([v,l,i])=>`<button data-v="${v}" class="${tab===v?'on':''}" ${tab===v?'aria-current="page"':''} ${!has()&&v!=='home'&&v!=='settings'?'disabled style="opacity:.45"':''}>${I(i)}${l}${v==='follow'&&c?`<span class="bd">${nf(c)}</span>`:''}</button>`).join('')+`<div class="ft"><b>${live('date')}</b>${live('hij')}<br>${live('time')}${y&&has()?`<br><span id="fsync">${syncShort()}</span>`:''}${Vault.isOpen?`<button data-do="lock">${I('lock')}قفل التطبيق</button>`:''}</div>`;
 }
+const syncShort=()=>sample?'بيانات وهمية':!navigator.onLine?'دون اتصال':({check:'جارٍ التحقق من Google Drive',down:'جارٍ التنزيل',auth:'يلزم تسجيل الدخول للتحديث',err:'تعذر آخر تحديث'})[Drive.sync.k]||`آخر تحديث ${live('ago',S.at)}`;
+function strip(){const e=$('#strip');e.hidden=!sample;if(sample)e.innerHTML='<span>بيانات وهمية للتجربة</span><button data-do="demoend">إنهاء التجربة</button>'}
+function syncUI(){const e=$('#sync');if(e)e.outerHTML=syncLine();const s=$('#fsync');if(s)s.innerHTML=syncShort();if(st.v==='settings'&&phase==='open'&&!document.activeElement?.closest?.('input,select'))draw(false,true)}
+function results(){
+ const box=$('#res');if(!box)return;const follow=st.v==='follow';
+ let q={},head='';
+ if(follow){
+  const a=ftab==='need'?S.recs.filter(r=>needs(r)&&(!fuv||TX.key(TX.fuValue(r))===fuv)):S.recs.filter(isFav);res=TX.sortBy(a,fsort);
+  const gone=ftab==='fav'?Object.keys(prefs.favs).filter(i=>!byId(i)).length:0;
+  head=`<div class="cnt"><span role="status"><b>${E(count(res.length))}</b>${gone?`، و${nf(gone)} غير موجودة في النسخة الحالية`:''}</span><select class="sel" id="fsort" aria-label="الترتيب"><option value="new">الأحدث أولًا</option><option value="old" ${fsort==='old'?'selected':''}>الأقدم أولًا</option></select></div>`;
+ }else{
+  res=TX.sortBy(TX.find(S.recs,f,ctx()),sort==='auto'?(f.q?'rel':'new'):sort,f.q);
+  const L={num:'الرقم',subj:'الموضوع',person:'الاسم',from:'الجهة',route:'التوجيه',note:'الملاحظات',fu:'المتابعة'},c=[];
+  for(const k in L)if(f[k])c.push([k,L[k]+': '+(f[k]==='-'?'بدون':f[k]==='*'?'جهات أخرى':f[k])]);
+  if(f.d1||f.d2)c.push(['d',f.d1===f.d2?TX.midDate(f.d1):`${f.d1?'من '+TX.midDate(f.d1):''}${f.d1&&f.d2?' ':''}${f.d2?'إلى '+TX.midDate(f.d2):''}`]);if(f.nodate)c.push(['nodate','بلا تاريخ واضح']);
+  q={n:f.q+' '+f.num,s:[f.q,f.subj,f.person].join(' ').trim(),a:f.q};
+  head=`${c.length?`<div class="chips">${c.map(([k,t])=>`<button class="chip x" data-rm="${k}" aria-label="إزالة ${E(t)}">${E(t)}${I('x')}</button>`).join('')}</div>`:''}<div class="cnt"><span role="status"><b>${E(count(res.length))}</b></span><select class="sel" id="sort" aria-label="الترتيب">${f.q?`<option value="auto">الأقرب للبحث</option>`:''}<option value="new" ${sort==='new'||!f.q&&sort==='auto'?'selected':''}>الأحدث أولًا</option><option value="old" ${sort==='old'?'selected':''}>الأقدم أولًا</option></select></div>`;
+ }
+ if(wide()){if(!res.some(r=>r.id===sel)){sel=res.length?res[0].id:null;auto=true}lim=Math.max(lim,res.findIndex(r=>r.id===sel)+5)}
+ box.innerHTML=head+`<div class="panel">${res.length?list(res.slice(0,lim),q,{sel:wide(),ago:follow}):follow?`<div class="empty"><b>${ftab==='need'?'لا توجد معاملات تحتاج متابعة':'لم تضف معاملات إلى المفضلة'}</b>${ftab==='need'?'تظهر هنا المعاملات حسب عمود «المتابعة» في ملف Excel.':'اضغط النجمة في تفاصيل المعاملة.'}</div>`:'<div class="empty"><b>لا توجد معاملة مطابقة</b>جرّب جزءًا من الرقم أو الاسم، أو أزل أحد الفلاتر.<br><button class="btn" data-clear>مسح الكل</button></div>'}</div>${res.length>lim?`<button class="btn more" data-more>عرض المزيد (${nf(res.length-lim)})</button>`:''}`;
+ pane();
+}
+function pane(){
+ const e=$('#det');if(!e||!wide())return;const r=sel&&byId(sel),i=res.indexOf(r);
+ e.innerHTML=r?`<div class="dbar"><span>${nf(i+1)} من ${nf(res.length)}</span><button class="ib" data-mv="-1" aria-label="المعاملة السابقة" ${i<1?'disabled':''}>${I('back')}</button><button class="ib fw" data-mv="1" aria-label="المعاملة التالية" ${i>=res.length-1?'disabled':''}>${I('back')}</button>${favBtn(r)}</div>${detail(r)}`:`<div class="empty" style="padding-top:18vh"><b>لا توجد معاملة محددة</b>اختر معاملة من القائمة لعرض تفاصيلها هنا.</div>`;e.scrollTop=0;
+}
+function select(id,explicit){
+ sel=id;auto=!explicit;const i=res.findIndex(r=>r.id===id);
+ if(i>=lim){lim=i+10;results()}
+ document.querySelectorAll('.lp .row').forEach(b=>{const on=b.dataset.tx===id;b.classList.toggle('on',on);on?b.setAttribute('aria-current','true'):b.removeAttribute('aria-current');if(on)b.scrollIntoView({block:'nearest'})});pane();
+}
+const snap=()=>({st:{...st},f:{...f},adv,lim,sort,sel,ftab,fuv,fsort,SS:{...SS},y:scr()?scr().scrollTop:0});
+/* لا نضع أي بيانات في سجل المتصفح: مجرد رقم الخطوة، والتفاصيل في الذاكرة فقط */
+function go(s,b){stack.push(b||snap());if(stack.length>60)stack.splice(0,20);st=s;history.pushState({n:stack.length},'');draw(true)}
+addEventListener('popstate',e=>{const n=(e.state&&e.state.n)||0;if(n>stack.length)return history.back();let h;while(stack.length>n)h=stack.pop();if(h)restore(h)});
+function restore(h){if(D&&!importing)D=null;({st,f,adv,lim,sort,sel,ftab,fuv,fsort,SS}=h);draw(true);requestAnimationFrame(()=>{const s=scr();if(s)s.scrollTop=h.y})}
+const back=()=>stack.length?history.back():(st={v:'home'},draw(true));
+function openSearch(o,id){const b=snap();f={...TX.F0(),...o};adv=false;lim=30;sort='auto';sel=id||null;go({v:'search'},b)}
+function openTx(id){
+ if(wide()){shown.add(id);if(MD()&&res.some(r=>r.id===id))return select(id,true);openSearch({},id);const e=$('.lp .row.on');if(e)e.scrollIntoView({block:'center'});return}
+ shown.add(id);go({v:'tx',id});
+}
+
+/* ---------- رسائل ---------- */
+let tt;function toast(m,label,fn){$('.toast')?.remove();const d=document.createElement('div');d.className='toast';d.setAttribute('role','status');d.append(m);if(fn){const b=document.createElement('button');b.textContent=label;b.onclick=()=>{d.remove();fn()};d.append(b)}document.body.append(d);clearTimeout(tt);tt=setTimeout(()=>d.remove(),fn?7000:5000)}
+function prog(p,m){const e=$('#prog');e.hidden=p==null;if(p!=null){$('.toast')?.remove();e.innerHTML=`${E(m)}<i style="width:${Math.max(3,Math.min(100,p))}%"></i>`}}
+async function copy(s,m){try{await navigator.clipboard.writeText(s)}catch(e){const a=document.createElement('textarea');a.value=s;a.style.cssText='position:fixed;opacity:0';document.body.append(a);a.select();const k=document.execCommand('copy');a.remove();if(!k)return toast('تعذر النسخ. حدد النص وانسخه يدويًا.')}toast(m)}
+let tipE;function hideTip(){tipE&&tipE.remove();tipE=null}
+function showTip(b){hideTip();const p=b.dataset.tip.split('|');tipE=document.createElement('div');tipE.className='tip';tipE.innerHTML=`${E(p[0])}<b>${E(p[1])}</b>${p[2]?E(p[2]):''}`;document.body.append(tipE);const r=b.getBoundingClientRect(),t=tipE.getBoundingClientRect();tipE.style.left=Math.max(8,Math.min(innerWidth-t.width-8,r.left+r.width/2-t.width/2))+'px';tipE.style.top=Math.max(8,r.top-t.height-6)+'px'}
+/* نافذة صغيرة بحقول، وتبقى مفتوحة حتى ينجح التنفيذ */
+function ask({title,text='',fields=[],ok,run,danger}){
+ return new Promise(done=>{
+  let val=false;
+  dlg.innerHTML=`<form><h2 id="dlgt">${title}</h2>${text?`<p class="hint" style="font-size:14px">${text}</p>`:''}${fields.map(x=>`<label>${x.l}<input class="fld" name="${x.n}" type="${x.t||'text'}" ${x.dir?`dir="${x.dir}"`:''} autocomplete="${x.ac||'off'}" autocapitalize="off" spellcheck="false" required></label>`).join('')}<p class="err" role="alert"></p><div class="go"><button type="button" class="btn f" data-x>إلغاء</button><button class="btn f ${danger?'red':'p'}">${ok}</button></div></form>`;
+  const fm=dlg.querySelector('form'),er=fm.querySelector('.err'),bt=fm.querySelector('.btn:last-child');
+  fm.onsubmit=async e=>{e.preventDefault();er.textContent='';bt.disabled=true;try{await run(Object.fromEntries(new FormData(fm)));val=true;dlg.close()}catch(x){er.textContent=waitMsg(x)}finally{bt.disabled=false}};
+  fm.querySelector('[data-x]').onclick=()=>dlg.close();
+  dlg.onclose=()=>{dlg.innerHTML='';done(val)};
+  if(!dlg.open)dlg.showModal();fm.querySelector('input,button.p')?.focus();
+ });
+}
+const waitMsg=x=>x&&x.wait>0?`محاولات خاطئة متكررة. أعد المحاولة بعد ${x.wait>6e4?Math.ceil(x.wait/6e4)+' دقيقة':Math.ceil(x.wait/1000)+' ثانية'}.`:errText(x);
+const P2=[{n:'p1',l:'رمز الدخول الجديد',t:'password',ac:'new-password'},{n:'p2',l:'أعد كتابة الرمز',t:'password',ac:'new-password'}];
+const check2=o=>{const w=Vault.weak(o.p1);if(w)throw new Error(w);if(o.p1!==o.p2)throw new Error('الرمزان غير متطابقين.')};
+const PTX=`${Vault.MIN} خانات على الأقل، أرقام أو حروف، والأطول أقوى. لا يُحفظ الرمز في أي مكان: إذا نسيته تُحذف البيانات وتستورد الملف من جديد.`;
+async function ensureVault(){
+ if(Vault.isOpen)return true;if(storeErr){toast(storeErr);return false}
+ const ok=await ask({title:'أنشئ رمز دخول لتشفير البيانات',text:PTX,fields:P2,ok:'إنشاء الرمز',run:async o=>{check2(o);await Vault.create(o.p1)}});
+ if(ok){phase='open';await Vault.set({prefs:sample?PREF:prefs}).catch(()=>{});persist();touch();nav()}
+ return ok;
+}
+
+/* ---------- القفل ---------- */
+let act=Date.now(),hidAt=0,hold=0,lockT=0;
+const touch=()=>{act=Date.now()};
+function lock(why){
+ if(!Vault.isOpen)return;if(importing||Drive.busy){setTimeout(()=>lock(why),1500);return}
+ Vault.lock();Drive.forget();S=blank();prefs=structuredClone(PREF);prevInfo=null;D=null;sample=false;res=[];sel=null;shown.clear();f=TX.F0();SS=SS0();fuv='';stack=[];st={v:'home'};adv=false;
+ history.replaceState({n:0},'');M.innerHTML='';NAV.innerHTML='';$('#strip').hidden=true;$('.toast')?.remove();hideTip();if(dlg.open)dlg.close();
+ showLock();if(!why)chan('lock');
+}
+function showLock(){
+ phase='locked';$('#app').inert=true;const e=$('#lock');e.hidden=false;
+ e.innerHTML=`<form>${LOGO}<h1>دليل المعاملات</h1><p class="sub">أدخل رمز الدخول لفتح البيانات المشفّرة</p><label><span class="vh">رمز الدخول</span><input class="fld" name="p" type="password" autocomplete="current-password" autocapitalize="off" required aria-describedby="lke"></label><p class="err" id="lke" role="alert"></p><button class="btn p">فتح</button><button type="button" class="lnk" data-do="forgot">نسيت الرمز؟</button></form>`;
+ const fm=e.querySelector('form'),b=fm.querySelector('.btn'),er=fm.querySelector('.err');let tm;
+ const cd=()=>{const w=Vault.wait();b.disabled=w>0;er.textContent=w>0?waitMsg({wait:w}):er.textContent.startsWith('محاولات')?'':er.textContent;clearTimeout(tm);if(w>0&&!e.hidden)tm=setTimeout(cd,1000)};cd();
+ fm.onsubmit=async x=>{x.preventDefault();b.disabled=true;b.textContent='جارٍ الفتح';er.textContent='';try{await Vault.unlock(fm.p.value);fm.p.value='';await enter()}catch(z){er.textContent=waitMsg(z);fm.p.select()}finally{b.textContent='فتح';b.disabled=false;cd()}};
+ if(!matchMedia('(pointer:coarse)').matches)fm.p.focus();
+}
+async function enter(){
+ const [c,pi,pr]=[await Vault.get('cur'),await Vault.get('prevInfo'),await Vault.get('prefs')];
+ S=c&&Array.isArray(c.rows)?build(c):blank();prevInfo=pi||null;prefs={...structuredClone(PREF),...(pr||{})};
+ await Drive.boot();phase='open';$('#lock').hidden=true;$('#lock').innerHTML='';$('#app').inert=false;touch();history.replaceState({n:0},'');draw(true);persist();Drive.after();
+}
+function leave(){hidAt=hidAt||Date.now();clearTimeout(lockT);if(Vault.isOpen&&Date.now()>hold)lockT=setTimeout(()=>document.hidden&&lock(),Math.max(50,prefs.lock*6e4))}
+function comeBack(){clearTimeout(lockT);$('#veil').classList.remove('on');const a=hidAt;hidAt=0;if(a&&Vault.isOpen&&Date.now()>hold&&Date.now()-a>=prefs.lock*6e4)return lock();touch();tick();Drive.poke(120000)}
+const veil=()=>{if(prefs.veil&&phase==='open'&&has()&&!sample&&Date.now()>hold)$('#veil').classList.add('on')};
+document.addEventListener('visibilitychange',()=>{if(document.hidden){veil();leave()}else comeBack()});
+addEventListener('pagehide',veil);addEventListener('pageshow',()=>$('#veil').classList.remove('on'));
+/* الآيفون يلتقط صورة مبدّل التطبيقات قبل إخفاء الصفحة، لذلك نغطي المحتوى عند فقدان التركيز على أجهزة اللمس */
+if(matchMedia('(pointer:coarse)').matches){addEventListener('blur',()=>{if(!document.hasFocus())veil()});addEventListener('focus',()=>$('#veil').classList.remove('on'))}
+for(const e of['pointerdown','keydown','wheel','touchmove'])addEventListener(e,touch,{passive:true});
+const bc='BroadcastChannel'in self?new BroadcastChannel('tx-guide-v2'):null,chan=m=>bc&&bc.postMessage(m);
+if(bc)bc.onmessage=async e=>{if(e.data==='lock')lock('other');else if(e.data==='wiped')location.reload();else if(e.data==='data'&&Vault.isOpen&&!sample&&!importing&&!D){const[c,pi,pr]=[await Vault.get('cur'),await Vault.get('prevInfo'),await Vault.get('prefs')];if(!Vault.isOpen)return;S=c?build(c):blank();prevInfo=pi;prefs={...structuredClone(PREF),...(pr||{})};draw(false,true)}};
+function tick(){
+ for(const e of document.querySelectorAll('[data-live]')){const t=liveText(e.dataset.live,e.dataset.t);if(e.innerHTML!==t)e.innerHTML=t}
+ if(phase==='open'&&day!==today()){day=today();if(st.v!=='review'&&!dlg.open)draw(false,true)}
+ if(Vault.isOpen&&!document.hidden&&Date.now()>hold&&Date.now()-act>=Math.max(1,prefs.lock)*6e4)lock();
+}
+setInterval(tick,5000);setInterval(()=>{if(!document.hidden&&phase==='open')Drive.poke(290000)},60000);
+
+/* ---------- الاستيراد ---------- */
+function readFile(x){return new Promise((ok,no)=>{const r=new FileReader();r.onprogress=e=>{if(e.lengthComputable)prog(30*e.loaded/e.total,'قراءة الملف')};r.onload=()=>ok(r.result);r.onerror=()=>no(new Error('تعذر فتح الملف من الجهاز.'));r.readAsArrayBuffer(x)})}
+function inWorker(buf){
+ return new Promise((ok,no)=>{
+  const w=new Worker('reader.js'),end=()=>{clearTimeout(tm);w.terminate()},tm=setTimeout(()=>{end();no(new Error('استغرقت القراءة وقتًا أطول من اللازم وأُوقفت. احفظ نسخة أصغر من الملف.'))},90000);
+  w.onmessage=e=>{const d=e.data;if(d.p!=null)prog(d.p,d.m);else if(d.done){end();ok(d.done)}else if(d.err){end();no(new Error(d.err))}};
+  w.onerror=e=>{e.preventDefault();end();no(new Error('توقف قارئ الملف بشكل غير متوقع.'))};
+  w.postMessage(buf,[buf]);
+ });
+}
+$('#file').addEventListener('change',async e=>{
+ hold=0;touch();const x=e.target.files[0];e.target.value='';if(!x||importing)return;
+ if(x.size>60e6)return toast(`حجم الملف ${(x.size/1e6).toFixed(1)} ميجابايت، والحد 60. احفظ نسخة فيها ورقة السجل فقط.`);
+ await importBuf(()=>readFile(x),{file:x.name,mod:x.lastModified||0});
+});
+$('#file').addEventListener('cancel',()=>{hold=0;touch()});
+const J1='\u0001',sameCols=(a,b)=>a.join(J1)===b.join(J1);
+async function importBuf(get,info,quiet){
+ if(importing)return null;importing=true;D=null;if(sample)endDemo();
+ try{
+  prog(2,'قراءة الملف');const buf=await get(),out=await inWorker(buf.slice(0)),sh=out.sheets;
+  let si=sh.findIndex(s=>/سجل/.test(s.name)&&s.rows.length);
+  if(si<0&&S.sheet)si=sh.findIndex(s=>s.name===S.sheet&&s.rows.length);
+  if(si<0)si=sh.reduce((b,s,i)=>!s.hidden&&s.rows.length>(sh[b]?sh[b].rows.length:0)?i:b,-1);
+  /* ورقة السجل موجودة لكنها فارغة: تُعرض كما هي في المراجعة بدل اختيار ورقة لا علاقة لها */
+  if(si>=0&&!/سجل/.test(sh[si].name)&&sh[si].name!==S.sheet){const e=sh.findIndex(s=>/سجل/.test(s.name));if(e>=0)si=e}
+  if(si<0)throw new Error('لم أجد صفوف بيانات تحت العناوين في أي ورقة.');
+  D={file:info.file,mod:info.mod||0,src:info.src||null,sheets:sh,ignored:out.ignored,si,map:{}};pickSheet(si);
+  const s=sh[si];
+  if(has()&&s.name===S.sheet&&sameCols(s.cols,S.cols)){importing=false;return await apply()}
+  prog(null);importing=false;
+  if(st.v==='review')draw();else go({v:'review'});
+  if(quiet)toast('وصل ملف بورقة أو أعمدة مختلفة. راجعه ثم اعتمده.');
+  return{review:true};
+ }catch(x){
+  D=null;prog(null);if(st.v==='review'){st={v:'home'};stack=[];history.replaceState({n:0},'');draw()}
+  if(quiet)return{error:x};
+  toast(errText(x)+(has()?'\nبياناتك السابقة باقية كما هي.':''));return null;
+ }finally{importing=false}
+}
+function pickSheet(i){const s=D.sheets[i];D.si=i;D.map=S.sheet===s.name&&sameCols(S.cols,s.cols)?{...S.map}:TX.mapCols(s.cols,s.rows)}
+async function apply(){
+ if(!D||importing)return null;
+ const d=D,s=d.sheets[d.si];
+ if(!await ensureVault())return null;
+ importing=true;
+ try{
+  prog(92,'مطابقة المعاملات مع النسخة السابقة');
+  const recs=TX.records(s.cols,s.rows,d.map),old=S.recs,had=has();TX.assignIds(recs,old);
+  /* إعادة ترقيم «التسلسل» وحدها لا تُعد تعديلًا على المعاملة */
+  const sq=d.map.seq,body=r=>r.filter((v,i)=>i!==sq).join(J1),om=new Map(old.map(r=>[r.id,body(S.rows[r.i])])),same=sameCols(s.cols,S.cols);let add=0,chg=0;
+  for(const r of recs){const o=om.get(r.id);if(o==null)add++;else{if(!same||o!==body(s.rows[r.i]))chg++;om.delete(r.id)}}
+  const rem=om.size;
+  if(had&&same&&!add&&!chg&&!rem&&s.rows.every((r,i)=>sameCols(r,S.rows[i]))){D=null;if(d.src)await Drive.applied(d.src);prog(null);if(!d.src)toast(`الملف لم يتغير منذ آخر تحديث (${stamp(S.at)}).`);if(st.v==='review')back();return{same:true}}
+  const rec={v:Date.now().toString(36)+Math.random().toString(36).slice(2,6),file:d.file,mod:d.mod,sheet:s.name,at:Date.now(),cols:s.cols,rows:s.rows,map:{...d.map},ids:recs.map(r=>r.id)};
+  prog(96,'تشفير البيانات وحفظها');
+  const pi=had?{file:S.file,sheet:S.sheet,at:S.at,n:S.rows.length}:prevInfo;
+  await Vault.set(had?{cur:rec,prev:slim(S),prevInfo:pi}:{cur:rec});
+  const c=await Vault.get('cur');
+  if(!c||c.v!==rec.v||c.rows.length!==rec.rows.length)throw new Error('تمت الكتابة لكن التحقق من البيانات المحفوظة فشل.');
+  if(d.src)await Drive.applied(d.src);
+  S=build(rec);prevInfo=pi;D=null;chan('data');prog(null);persist();
+  if(st.v==='review'){st={v:'home'};stack=[];history.replaceState({n:0},'')}draw(true,st.v!=='home');
+  const p=[];if(add)p.push('جديدة '+nf(add));if(chg)p.push('معدّلة '+nf(chg));if(rem)p.push('محذوفة '+nf(rem));
+  toast(had?`اكتمل التحديث: ${count(rec.rows.length)}. ${p.join('، ')||'تغيّر الترتيب فقط'}`:`اكتمل الحفظ والتحقق: ${count(rec.rows.length)}`);
+  return{applied:true,had,add,chg,rem};
+ }catch(x){prog(null);toast('لم يُحفظ الملف الجديد، وبقيت النسخة السابقة كما هي.\n'+errText(x));return{error:x}}
+ finally{importing=false}
+}
+async function undo(){
+ try{
+  const p=await Vault.get('prev');if(!p)return;
+  const info={file:S.file,sheet:S.sheet,at:S.at,n:S.rows.length};
+  await Vault.set({cur:p,prev:slim(S),prevInfo:info});S=build(p);prevInfo=info;if(Drive.link_)Drive.link_.last=null;chan('data');draw(false,true);toast(`استُرجعت النسخة السابقة: ${count(S.rows.length)}`);
+ }catch(x){toast('تعذر الاسترجاع. '+errText(x))}
+}
+async function saveMap(){
+ const n=build({...slim(S),map:{...st.map}});
+ try{if(!sample)await Vault.set({cur:slim(n)});S=n;chan('data');back();toast('حُفظت مطابقة الأعمدة')}catch(x){toast('تعذر الحفظ. '+errText(x))}
+}
+async function migrate(){
+ const o=OLD;if(!o||!await ensureVault())return;
+ try{
+  prog(40,'نقل البيانات وتشفيرها');
+  const conv=(c,prev)=>{const map=TX.mapCols(c.cols,c.rows),recs=TX.records(c.cols,c.rows,map);TX.assignIds(recs,prev);return{r:{v:String(c.v||c.at),file:c.file,mod:c.mod||0,sheet:c.sheet,at:c.at,cols:c.cols,rows:c.rows,map,ids:recs.map(r=>r.id)},recs}};
+  const p=o.prev&&o.prev.rows?conv(o.prev):null,c=conv(o.cur,p&&p.recs),pi=p&&{file:p.r.file,sheet:p.r.sheet,at:p.r.at,n:p.r.rows.length};
+  await Vault.set({cur:c.r,prev:p&&p.r,prevInfo:pi,glink:o.glink?{...o.glink,last:null}:null,gconf:o.gconf||null});
+  const t=await Vault.get('cur');if(!t||t.rows.length!==o.cur.rows.length)throw new Error('التحقق من البيانات المنقولة فشل.');
+  await Vault.dropOld();OLD=null;prog(null);await enter();toast(`نُقلت ${count(t.rows.length)} وشُفّرت، وحُذفت النسخة غير المشفّرة`);
+ }catch(x){prog(null);toast('تعذر النقل، وبقيت البيانات السابقة كما هي. '+errText(x))}
+}
+async function wipe(){await Vault.destroy();if(OLD)await Vault.dropOld();chan('wiped');location.reload()}
+async function demo(){
+ if(!window.TX_DEMO)await new Promise((ok,no)=>{const s=document.createElement('script');s.src='demo.js';s.onload=ok;s.onerror=()=>no();document.head.append(s)});
+ const o=window.TX_DEMO(),map=TX.mapCols(o.cols,o.rows),recs=TX.records(o.cols,o.rows,map);TX.assignIds(recs);sample=true;prefs=structuredClone(PREF);S=build({...o,map,ids:recs.map(r=>r.id),v:'demo',at:Date.now()});st={v:'home'};draw(true);
+}
+function endDemo(){sample=false;S=blank();prefs=structuredClone(PREF);stack=[];st={v:'home'};history.replaceState({n:0},'');draw(true)}
+async function persist(){try{if(navigator.storage&&navigator.storage.persist){if(!await navigator.storage.persisted())await navigator.storage.persist();persisted=await navigator.storage.persisted()}}catch(e){}}
 
 /* ---------- الأحداث ---------- */
-$('q').addEventListener('input',()=>{clearTimeout(tq);tq=setTimeout(search,S.rows.length>3000?150:0)});
-$('q').addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();clearTimeout(tq);search();$('q').blur();if(res.length)detail(res[0])}});
-$('list').addEventListener('click',e=>{const b=e.target.closest('.it');if(b)detail(+b.dataset.i);else if(e.target.id==='more'){shown+=60;list()}});
-$('det').addEventListener('click',e=>{
- if(e.target.id==='back')detail(-1);
- if(e.target.id==='cp'){const r=S.rows[sel],t=title(r)+'\n'+stepsOf(r).map((x,i)=>(i+1)+'- '+x.s).join('\n');
-  navigator.clipboard?.writeText(t).then(()=>{e.target.textContent='تم النسخ'},()=>{e.target.textContent='تعذّر النسخ'})}
+function twice(b,fn){if(b.dataset.sure){fn();return}const l=b.textContent;b.dataset.sure='1';b.textContent='اضغط ثانية للتأكيد';setTimeout(()=>{if(b.isConnected){delete b.dataset.sure;b.textContent=l}},4000)}
+const DO={
+ file(){hold=Date.now()+300000;$('#file').click()},sync(){Drive.check(true)},pick(){Drive.pick()},demo,demoend:endDemo,migrate,apply,undo,savemap:saveMap,lock:()=>lock(),
+ cancel(){D=null;back()},map(){go({v:'review',map:{...S.map}})},
+ url(){ask({title:'ربط برابط ملف',text:'يعمل مع ملف سبق أن اخترته من منتقي Google بالحساب نفسه.',fields:[{n:'u',l:'رابط الملف في Google Drive',dir:'ltr'}],ok:'ربط الملف',run:async o=>{const id=Drive.parse(o.u.trim());if(!id)throw new Error('الرابط غير صحيح. انسخ رابط الملف من Google Drive.');setTimeout(()=>Drive.link(id))}})},
+ goff(b){twice(b,async()=>{await Drive.signOut();draw(false,true);toast('سُجّل الخروج وأُلغي الربط. المعاملات المحفوظة باقية.')})},
+ pass(){ask({title:'تغيير رمز الدخول',text:PTX,fields:[{n:'old',l:'الرمز الحالي',t:'password',ac:'current-password'},...P2],ok:'تغيير الرمز',run:async o=>{check2(o);await Vault.change(o.old,o.p1)}}).then(k=>k&&toast('تغيّر رمز الدخول'))},
+ wipe(){ask({title:'حذف كل البيانات؟',text:'تُحذف من هذا الجهاز نهائيًا: المعاملات والنسخة السابقة والمفضلة ورمز الدخول وربط Google Drive. ملف Excel الأصلي لا يتأثر.',ok:'حذف نهائي',danger:true,run:wipe})},
+ forgot(){ask({title:'نسيت رمز الدخول؟',text:'لا يمكن استرجاع الرمز ولا فتح البيانات بدونه. الحل حذف البيانات المشفّرة من هذا الجهاز، ثم استيراد ملف Excel من جديد. تُحذف المفضلة أيضًا، ولا يتأثر الملف الأصلي.',ok:'حذف والبدء من جديد',danger:true,run:wipe})}
+};
+document.addEventListener('click',e=>{
+ const b=e.target.closest('button');if(!b||b.disabled)return;const d=b.dataset;
+ if(d.do)return DO[d.do](b);
+ if(d.v){if(d.v===st.v){const s=scr();if(s)s.scrollTo({top:0});return}const o=snap();if(d.v==='search'){f=TX.F0();sort='auto';adv=false}lim=30;sel=null;return go({v:d.v},o)}
+ if(d.go)return openSearch(JSON.parse(d.go));if(d.tx)return openTx(d.tx);if('back'in d)return back();
+ if('adv'in d){adv=!adv;return draw(false,true)}
+ if(d.tg){f[d.tg]=!f[d.tg];lim=30;return draw(false,true)}
+ if('clear'in d){f=TX.F0();lim=30;return draw()}
+ if(d.rm){if(d.rm==='d')f.d1=f.d2='';else f[d.rm]=d.rm==='nodate'?false:'';return draw(false,true)}
+ if('more'in d){const s=scr(),y=s.scrollTop;lim+=50;results();s.scrollTop=y;return}
+ if(d.gr){const R=statRange();if(d.gr==='c'&&!SS.a){SS.a=R.a;SS.b=R.b}SS.mode=d.gr;SS.anchor='';return draw(false,true)}
+ if(d.sh){const R=statRange();let n=TX.shiftAnchor(SS.mode,R.anchor,+d.sh);if(n>R.end)n=R.end;SS.anchor=n;return draw(false,true)}
+ if('latest'in d){if(SS.mode==='c'){SS.b=latest();SS.a=TX.addDays(SS.b,-29)}else SS.anchor=latest();return draw(false,true)}
+ if('tb'in d){SS.tbl=!SS.tbl;return draw(false,true)}
+ if(d.ft){ftab=d.ft;sel=null;lim=30;return draw()}if('fuv'in d){fuv=d.fuv;sel=null;return draw()}
+ if(d.mv){const i=res.findIndex(r=>r.id===sel)+ +d.mv;if(res[i])select(res[i].id);return}
+ if(d.show){shown.add(d.show);return wide()?pane():draw(false,true)}
+ const r=byId(d.cn||d.cd||d.fav);if(!r)return;
+ if(d.cn)return copy(r.num,'نُسخ رقم المعاملة');
+ if(d.cd)return copy([['رقم المعاملة',r.noNum?'بدون':r.num],['التاريخ',r.day||r.date],['الموضوع',r.subj],['الجهة المرسلة',r.from],['التوجيه',r.route],['الملاحظات',r.note],['المتابعة',r.fu],...r.x].map(([k,v])=>`${k}: ${v||'لا يوجد'}`).join('\n'),'نُسخت تفاصيل المعاملة');
+ if(d.fav){if(isFav(r))delete prefs.favs[r.id];else prefs.favs[r.id]=Date.now();savePrefs();if(MD()){const s=scr(),y=s.scrollTop;if(st.v==='follow')draw(false,true);else{results();s.scrollTop=y}}else draw(false,true);toast(isFav(r)?'أُضيفت إلى المفضلة':'أُزيلت من المفضلة')}
 });
-addEventListener('keydown',e=>{if(e.key==='Escape'&&sel>=0&&!wide.matches&&!$('dlg').open)detail(-1)});
-$('gear').addEventListener('click',()=>{if(!busy&&!D)$('pg').hidden=true;openDlg()});
-for(const id of['fi0','fi1','fi2'])$(id).addEventListener('change',onFile);
-$('tc').addEventListener('change',cols);$('pc').addEventListener('change',cols);
-$('sh').addEventListener('change',()=>pick(+$('sh').value));
-$('apply').addEventListener('click',apply);$('cancel').addEventListener('click',cancel);
-$('dlg').addEventListener('close',()=>{if(D&&!busy)cancel()});
-$('demo').addEventListener('click',()=>{S={...SAMPLE,cols:[...SAMPLE.cols],rows:SAMPLE.rows.map(r=>[...r]),p:[...SAMPLE.p],at:0,v:''};sample=true;index();search();status();detail(res[res.length-1])});
-$('clr').addEventListener('click',e=>confirm2(e.target,'حذف البيانات',wipe));
-$('del2').addEventListener('click',e=>confirm2(e.target,'حذف البيانات',wipe));
-$('undo').addEventListener('click',async()=>{
- try{const r=await store.undo();if(!r.cur)return;S=r.cur;prevInfo=r.prev||null;sel=-1;index();search();detail(-1);status();settings();setProg(100,'تم استرجاع النسخة السابقة.')}
- catch(e){setProg(100,'تعذّر الاسترجاع.\nالخطأ: '+errText(e),true)}
+document.addEventListener('submit',e=>{const x=e.target;if(x.closest('dialog,#lock'))return;e.preventDefault();
+ if('qs'in x.dataset)openSearch({q:x.q.value});
+ else if('gc'in x.dataset)Drive.config({clientId:x.clientId.value.trim(),apiKey:x.apiKey.value.trim(),appId:x.appId.value.trim()}).then(k=>{if(k){draw(false,true);toast('حُفظت إعدادات Google')}},z=>toast(z.message));
+ else{adv=false;draw()}
 });
-addEventListener('online',()=>{status();if(GL&&GL.auto!==false&&tok())gsync(false)});addEventListener('offline',status);
-document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&GL&&GL.auto!==false&&tok()&&Date.now()-(GL.checked||0)>120000)gsync(false)});
-$('gsb').addEventListener('click',()=>gsync(true));
-$('gnow').addEventListener('click',()=>gsync(true));
-$('gopen').addEventListener('click',()=>{if(cfgOK()&&!GL)return gpick();openDlg();$('gd').scrollIntoView({block:'start'})});
-$('gsave').addEventListener('click',async()=>{
- const c={clientId:$('gcid').value.trim(),apiKey:$('gkey').value.trim(),appId:$('gapp').value.trim()};
- if(!/^\d+-[a-z0-9]+\.apps\.googleusercontent\.com$/.test(c.clientId))return gmsg('معرّف العميل غير صحيح. ينتهي بـ .apps.googleusercontent.com',true);
- if(!/^AIza[\w-]{35}$/.test(c.apiKey))return gmsg('مفتاح API غير صحيح. يبدأ بـ AIza وطوله ٣٩ حرفًا.',true);
- if(!/^\d{6,}$/.test(c.appId))return gmsg('رقم المشروع أرقام فقط.',true);
- if(GC&&GC.clientId!==c.clientId){tokClear();GL=null;await store.put('glink',null).catch(()=>{})}
- GC=c;try{await store.put('gconf',GC)}catch(e){return gmsg('تعذّر الحفظ على الجهاز.',true)}
- gEdit=false;gmsg('تم حفظ إعدادات Google على هذا الجهاز.');gview();status();
+let qt;document.addEventListener('input',e=>{const x=e.target;
+ if(x.id==='q'){f.q=x.value;lim=30;clearTimeout(qt);qt=setTimeout(()=>{results();const s=$('.lp .scr');if(wide()&&s)s.scrollTop=0},S.recs.length>3000?140:0)}
+ else if(x.closest&&x.closest('#adv')){f[x.name]=x.value;lim=30;if(x.type==='date')x.parentElement.classList.toggle('e',!x.value);clearTimeout(qt);qt=setTimeout(results,S.recs.length>3000?140:0)}
 });
-$('gpick').addEventListener('click',gpick);
-$('gchange').addEventListener('click',gpick);
-$('gedit').addEventListener('click',()=>{gEdit=true;gmsg('');gview()});
-$('glinkbtn').addEventListener('click',()=>{
- const v=$('glinkurl').value.trim(),m=v.match(/\/d\/([\w-]{20,})/)||v.match(/[?&]id=([\w-]{20,})/)||v.match(/^([\w-]{20,})$/);
- if(!m)return gmsg('الرابط غير صحيح. انسخ رابط الملف من Google Drive.',true);
- gmsg('');glinkFile(m[1]);
+document.addEventListener('change',e=>{const x=e.target,d=x.dataset;
+ if(x.id==='sort'){sort=x.value;results()}else if(x.id==='fsort'){fsort=x.value;results()}
+ else if(x.id==='cmp'){SS.cmp=x.value;if(x.value==='custom'&&!SS.ca){const c=TX.compareRange(statRange(),'prev');SS.ca=c.a;SS.cb=c.b}draw(false,true)}
+ else if(d.sd){if(x.value){SS[d.sd]=x.value;draw(false,true)}}
+ else if(x.id==='sh'){pickSheet(+x.value);draw()}
+ else if(d.map){const m=D?D.map:st.map;m[d.map]=+x.value;draw(false,true);$(`[data-map=${d.map}]`)?.focus()}
+ else if(x.id==='lk'){prefs.lock=+x.value;savePrefs()}
+ else if(d.sw){const k=d.sw;if(k==='auto')Drive.auto(x.checked);else{if(k.startsWith('fu:'))prefs.fu[k.slice(3)]=x.checked;else prefs[k]=x.checked;savePrefs();nav()}}
 });
-$('gauto').addEventListener('change',e=>{if(GL){GL.auto=e.target.checked;saveGL()}});
-$('goff').addEventListener('click',e=>confirm2(e.target,'تسجيل الخروج وإلغاء الربط',async()=>{
- const t=TK;tokClear();ls.set('tx-gsfail','0');
- if(t&&navigator.onLine)fetch('https://oauth2.googleapis.com/revoke?token='+encodeURIComponent(t.t),{method:'POST',credentials:'omit'}).catch(()=>{});
- GL=null;await store.put('glink',null).catch(()=>{});note('');gview();status();
-}));
+document.addEventListener('keydown',e=>{
+ if(phase==='locked'||dlg.open)return;
+ if(e.key==='Enter'&&e.target.id==='q'){e.preventDefault();if(!wide())e.target.blur()}
+ if(e.key==='Escape'&&st.v==='tx')back();
+ if((e.key==='ArrowDown'||e.key==='ArrowUp')&&MD()&&wide()&&!/SELECT/.test(e.target.tagName)&&!(e.target.closest&&e.target.closest('#adv,#det'))){const i=res.findIndex(r=>r.id===sel)+(e.key==='ArrowDown'?1:-1);if(res[i]){e.preventDefault();select(res[i].id)}}
+ if(e.key==='/'&&has()&&!/INPUT|SELECT/.test(e.target.tagName)){e.preventDefault();if(st.v!=='search')openSearch({});$('#q')?.focus()}
+});
+document.addEventListener('pointerover',e=>{const b=e.target.closest&&e.target.closest('[data-tip]');if(b)showTip(b);else hideTip()});
+document.addEventListener('focusin',e=>{const b=e.target.closest&&e.target.closest('[data-tip]');if(b&&b.matches(':focus-visible'))showTip(b);else hideTip()});
+addEventListener('scroll',hideTip,{passive:true,capture:true});
+wideQ.addEventListener('change',()=>{if(phase==='locked')return;if(st.v==='tx'&&wide()&&byId(st.id)){const id=st.id;st={v:'search'};f=TX.F0();sel=id}draw(false,true)});
+addEventListener('online',()=>{syncUI();Drive.poke(0)});addEventListener('offline',syncUI);
 
 /* ---------- التشغيل ---------- */
+Drive.init({has:()=>has()&&!sample,importing:()=>importing||!!D,ensureVault,importBuf,changed:syncUI,note:m=>toast(m),leaving(){hold=Date.now()+20000}});
 (async()=>{
- try{const r=await store.load();if(r.cur&&Array.isArray(r.cur.rows))S={...blank(),...r.cur};prevInfo=r.prev||null;await gboot()}
- catch(e){storeOK=false}
- index();search();status();
- if(S.rows.length)persist();
- gafter();
- if('serviceWorker' in navigator&&location.protocol!=='file:'){
-  // updateViaCache:none: المتصفح يتحقق من sw.js من الشبكة كل مرة، فما يعلق على نسخة قديمة
-  // إذا تولّى عامل خدمة جديد والكود الشغّال إصداره مختلف: إعادة تحميل وحدة (مو أثناء استيراد أو ربط)
-  const hadCtl=!!navigator.serviceWorker.controller;let reloaded=false;
-  navigator.serviceWorker.addEventListener('message',e=>{
-   if(!e.data||!e.data.ver||reloaded||e.data.ver==='tx-pwa-v'+APP_VER)return;
-   if(busy||D||gBusy)return;
-   reloaded=true;location.reload();
-  });
-  navigator.serviceWorker.addEventListener('controllerchange',()=>{if(hadCtl&&navigator.serviceWorker.controller)navigator.serviceWorker.controller.postMessage('ver')});
-  navigator.serviceWorker.register('sw.js',{updateViaCache:'none'}).then(r=>{r.update().catch(()=>{});return navigator.serviceWorker.ready}).then(()=>{offlineReady=true}).catch(()=>{});
+ history.replaceState({n:0},'',location.pathname+location.search+location.hash);
+ const back=Drive.grab();
+ try{
+  const s=await Vault.state();
+  if(s==='locked'){if(back&&await Vault.handIn(back))await enter();else showLock()}
+  else{OLD=await Vault.old();await Drive.boot();phase='none';draw()}
+ }catch(x){storeErr=errText(x);phase='none';draw()}
+ if('serviceWorker'in navigator&&location.protocol!=='file:'){
+  const had=!!navigator.serviceWorker.controller;let re=false;
+  navigator.serviceWorker.addEventListener('message',e=>{if(!e.data||!e.data.ver||re||e.data.ver==='tx2-v'+APP_VER||importing||D||Drive.busy||Vault.isOpen)return;re=true;location.reload()});
+  navigator.serviceWorker.addEventListener('controllerchange',()=>{if(had&&navigator.serviceWorker.controller)navigator.serviceWorker.controller.postMessage('ver')});
+  navigator.serviceWorker.register('sw.js',{updateViaCache:'none'}).then(r=>{r.update().catch(()=>{});return navigator.serviceWorker.ready}).then(()=>{offline=true;if(st.v==='settings')draw(false,true)}).catch(()=>{});
  }
 })();
 }

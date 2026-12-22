@@ -1,0 +1,44 @@
+/* يولّد ملفات إكسل وهمية بنفس بنية «سجل المعاملات». كل السجلات مخترعة آليًا.
+   الاستخدام: node dev/make-fixture.js   والناتج في dev/out (مستثنى من Git) */
+const path=require('path'),fs=require('fs');
+const X=require(path.join(__dirname,'..','xlsx.full.min.js'));
+const OUT=path.join(__dirname,'out');fs.mkdirSync(OUT,{recursive:true});
+const COLS=['التسلسل','رقم المعاملة','التاريخ','الموضوع','الجهة المرسلة','التوجيه','ملف المعاملة PDF','الملاحظات','المتابعة'];
+function make(n,seed){
+ let s=seed;const R=()=>(s=s*16807%2147483647)/2147483647,pk=a=>a[Math.floor(R()*a.length)];
+ const NM=['خالد سالم الافتراضي','نورة فهد التجريبية','ماجد علي النموذجي','سارة عمر الافتراضية'];
+ const SB=['طلب تقرير طبي للمريض/ ','متابعة (1) المواطن/ ','تعميم بشأن نماذج الإحالة','طلب مستلزمات طبية','محضر اجتماع لجنة الجودة'];
+ const rows=[];
+ for(let i=0;i<n;i++){
+  const sb=pk(SB),z=R();
+  rows.push([i+1,z<.2?(R()<.5?'بدون':'بدون '):z<.6?`${40000+i}/1/31/${1+i%9}`:9900000000+i,
+   {t:'n',v:46000+Math.floor(i*356/n),z:'yyyy-mm-dd'},sb.endsWith('/ ')?sb+pk(NM):sb,
+   pk(['عرض','عرض ','سري','قسم الطوارئ','إدارة شؤون المرضى','إدارة التموين']),
+   pk([null,null,'المساعد للأقسام المساندة','المساعد للأقسام الجراحية','المساعد للأقسام الباطنية']),null,
+   R()<.1?pk(['تم الاطلاع','يلزم استكمال المرفقات','للاطلاع']):null,
+   R()<.15?pk(['متابعة','متابعة ','متابعه','قيد المتابعة','تمت المتابعة']):null]);
+ }
+ if(n>30){rows[20][1]=rows[10][1]=9900004410;rows[25][1]=123456789012345;rows[28][5]=rows[28][7]=null}
+ return rows;
+}
+function save(name,rows,cols=COLS){
+ const keep=cols.map(c=>COLS.indexOf(c==='جهة الإرسال'?'الجهة المرسلة':c));
+ const a=[[],[null,'سجل المعاملات الواردة والصادرة'],[],[null,'ابدأ من الصف 7. رقم المعاملة معرّف ثابت وفريد. استخدم مرشحات العناوين للبحث والفرز.'],[null,'التواريخ ميلادية بصيغة yyyy-mm-dd.'],cols,...rows.map(r=>keep.map(k=>r[k]))];
+ const wb=X.utils.book_new();
+ X.utils.book_append_sheet(wb,X.utils.aoa_to_sheet([['واجهة وهمية'],['رقم المعاملة','']]),'إدخال معاملة');
+ X.utils.book_append_sheet(wb,X.utils.aoa_to_sheet(a),'سجل المعاملات');
+ X.utils.book_append_sheet(wb,X.utils.aoa_to_sheet([['لوحة وهمية'],['الإجمالي',rows.length]]),'لوحة الإحصاءات');
+ X.utils.book_append_sheet(wb,X.utils.aoa_to_sheet([['دليل وهمي']]),'دليل الاستخدام');
+ fs.writeFileSync(path.join(OUT,name),X.write(wb,{type:'buffer',bookType:name.endsWith('xlsm')?'xlsm':'xlsx'}));
+ console.log(name,rows.length);
+}
+const big=make(1200,77);
+save('fake-1200.xlsx',big);
+/* نسخة محدّثة تختبر ثبات المعرفات: حذف صف، وتعديل ملاحظة وموضوع، وإعادة ترقيم التسلسل، وعكس الترتيب، وإضافة 5 */
+const upd=big.map(r=>[...r]);upd[1190][7]='ملاحظة معدلة';upd[1180][3]='موضوع معدل بعد التحديث';upd.splice(3,1);upd.push(...make(5,5).map((r,i)=>{r[1]=9911110000+i;return r}));
+upd.reverse();upd.forEach((r,i)=>r[0]=i+1);
+save('fake-1200-updated.xlsx',upd);
+const other=COLS.map(c=>c==='الجهة المرسلة'?'جهة الإرسال':c);save('fake-other-cols.xlsx',big.slice(0,80),other);
+save('fake-1200.xlsm',big);
+save('fake-no-follow.xlsx',big.slice(0,60),COLS.slice(0,8));
+save('fake-empty.xlsx',[]);

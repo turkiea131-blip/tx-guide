@@ -3,9 +3,10 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://apis.google.com; style-src 'self' 'unsafe-inline' https://apis.google.com; font-src 'self'; img-src 'self' data: blob: https://*.gstatic.com https://*.googleusercontent.com https://*.google.com; worker-src 'self'; connect-src 'self' https://www.googleapis.com https://oauth2.googleapis.com https://apis.google.com https://*.googleusercontent.com; frame-src https://docs.google.com https://drive.google.com https://content.googleapis.com; manifest-src 'self'; base-uri 'self'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://apis.google.com; style-src 'self' 'unsafe-inline' https://apis.google.com; font-src 'self'; img-src 'self' data: blob: https://*.gstatic.com https://*.googleusercontent.com https://*.google.com; worker-src 'self'; connect-src 'self' https://www.googleapis.com https://oauth2.googleapis.com https://apis.google.com https://*.googleusercontent.com; frame-src https://docs.google.com https://drive.google.com https://content.googleapis.com; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'none'">
+<meta name="referrer" content="strict-origin-when-cross-origin">
 <title>دليل المعاملات</title>
-<meta name="description" content="TX Guide (دليل المعاملات): بحث في سجل المعاملات من ملف إكسل، يعمل على الجهاز وبدون إنترنت.">
+<meta name="description" content="TX Guide (دليل المعاملات): بحث ومتابعة في سجل المعاملات من ملف إكسل، يعمل على الجهاز ودون إنترنت.">
 <meta name="theme-color" content="#00463c">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
@@ -14,96 +15,22 @@
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
 <link rel="icon" type="image/png" href="icons/icon-192.png">
+<link rel="preload" href="fonts/arabic-400.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="app.css">
 </head>
 <body>
-<header class="band">
- <div class="w">
-  <div class="hr"><h1>دليل المعاملات</h1>
-   <button class="ib" id="gear" aria-label="الملف والإعدادات"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 15V3M7 8l5-5 5 5"/><path d="M4 15v4a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-4"/></svg></button>
-  </div>
-  <p id="st">جاري فتح البيانات المحفوظة…</p>
-  <div class="sb"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
-   <input id="q" type="search" placeholder="ابحث باسم المعاملة أو رقمها أو أي كلمة…" autocomplete="off" enterkeyhint="search" aria-label="بحث"></div>
- </div>
-</header>
-<main class="band">
- <div class="w">
-  <div id="gn" class="note" role="status" hidden></div>
-  <section id="emp" class="empty" hidden>
-   <h2>ارفع ملف الإكسل مرة واحدة، وابحث فيه من جوالك</h2>
-   <p>يقبل xlsx وxlsm مباشرة. يُحفظ على هذا الجهاز ويبقى بعد إغلاق التطبيق وإعادة تشغيل الجوال، ويعمل بدون إنترنت. اربطه بملفك على Google Drive عشان يتحدّث تلقائيًا كل ما فتحته.</p>
-   <div class="row">
-    <label class="btn" for="fi0">اختر ملف الإكسل</label>
-    <button class="btn alt" id="gopen" type="button">ربط Google Drive</button>
-    <button class="btn alt" id="demo" type="button">جرّب بمثال</button>
-   </div>
-   <input type="file" id="fi0">
-   <ul class="flow"><li><b>١</b> ارفع الملف</li><li><b>٢</b> اكتب اسم المعاملة</li><li><b>٣</b> تظهر الإجراءات خطوة بخطوة</li></ul>
-   <p class="about" lang="en" dir="ltr"><b>TX Guide</b> lets you search a register of transactions and their procedures from your own Excel file, on your device and offline. Optional Google Drive sync reads only the file you pick (drive.file, read-only); your data never leaves your device.</p>
-   <p class="legal"><a href="privacy.html">سياسة الخصوصية · Privacy Policy</a> <a href="terms.html">شروط الاستخدام · Terms of Service</a></p>
-  </section>
-  <div class="lay" id="lay" hidden>
-   <section id="lst">
-    <div class="fbar" id="fbar" hidden>
-     <div class="fi"><b id="fbn"></b><span id="fbd"></span></div>
-     <div class="bt"><button class="sm" id="gsb" type="button" hidden>تحديث من Google Drive</button><label class="sm" for="fi2" id="fl2">تحديث الملف</label><button class="sm red" id="del2" type="button">حذف البيانات</button></div>
-     <input type="file" id="fi2">
-    </div>
-    <div id="nt"></div><p id="cnt"></p><div id="list"></div>
-   </section>
-   <article id="det" aria-live="polite"></article>
-  </div>
- </div>
-</main>
-<dialog id="dlg"><form class="dlg" method="dialog" id="dform">
- <h2>ملف المعاملات</h2>
- <div class="prev" id="finfo"></div>
- <div class="f"><label class="btn" for="fi1">اختيار ملف من الجهاز</label><input type="file" id="fi1">
-  <small>من «الملفات» (الجهاز أو iCloud أو Google Drive). إذا كانت الورقة والأعمدة نفسها يتحدّث مباشرة بدون معاينة. xlsx أو xlsm أو xls أو csv. يُقرأ على جهازك فقط، ويتم تجاهل الماكرو والصور والمرفقات، والملف الأصلي ما يتعدّل.</small></div>
- <div id="pg" hidden><div class="bar"><i id="pbi"></i></div><p id="prog" role="status" aria-live="polite"></p></div>
- <div id="pv" hidden>
-  <div class="f"><label for="sh">ورقة العمل</label><select id="sh"></select></div>
-  <div class="prev" id="prev"></div>
- </div>
- <div id="cfg">
-  <div class="f"><label for="tc">عمود اسم المعاملة<small>هذا اللي يظهر عنوانًا في النتائج</small></label><select id="tc"></select></div>
-  <div class="f"><p>أعمدة الإجراءات<small>اختر عمودًا واحدًا أو أكثر؛ كل سطر أو رقم فيه يصير خطوة</small></p><div class="chk" id="pc"></div></div>
- </div>
- <div class="f" id="undoBox" hidden><button type="button" class="sm" id="undo">استرجاع النسخة السابقة</button><small id="undoi"></small></div>
- <div class="f" id="gd">
-  <p>Google Drive<small>سجّل الدخول بحساب Google واختر ملفك مرة واحدة، ويتحدّث التطبيق تلقائيًا. صلاحية التطبيق مقصورة على الملف اللي تختاره فقط، ويقرأه بدون ما يعدّل عليه.</small></p>
-  <div id="gdSetup">
-   <ol class="gs">
-    <li><label for="gcid">معرّف العميل (Client ID)</label><input class="tx" id="gcid" type="text" dir="ltr" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="….apps.googleusercontent.com"></li>
-    <li><label for="gkey">مفتاح المنتقي (API key)</label><input class="tx" id="gkey" type="text" dir="ltr" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="AIza…"></li>
-    <li><label for="gapp">رقم المشروع (Project number)</label><input class="tx" id="gapp" type="text" dir="ltr" inputmode="numeric" autocomplete="off" placeholder="123456789012"></li>
-   </ol>
-   <small>معرّفات عامة من مشروعك في Google Cloud، تنحفظ على هذا الجهاز فقط. خطوات الحصول عليها في دليل التفعيل.</small>
-   <div class="gr"><button type="button" class="btn" id="gsave">حفظ</button></div>
-  </div>
-  <div id="gdOff" hidden>
-   <div class="gr"><button type="button" class="btn" id="gpick">تسجيل الدخول واختيار الملف</button></div>
-   <details class="f"><summary>أو الصق رابط ملف اخترته سابقًا</summary>
-    <input class="tx" id="glinkurl" type="url" dir="ltr" autocomplete="off" placeholder="https://drive.google.com/file/d/…">
-    <div class="gr"><button type="button" class="sm" id="glinkbtn">ربط الملف</button></div>
-    <small>يشتغل بس مع ملف سبق اخترته من منتقي Google بنفس الحساب.</small>
-   </details>
-   <div class="gr"><button type="button" class="sm" id="gedit">تعديل إعدادات Google</button></div>
-  </div>
-  <div id="gdOn" hidden>
-   <p id="ginfo"></p>
-   <label class="sw"><input type="checkbox" id="gauto"><span>تحقق تلقائيًا كل ما فتحت التطبيق</span></label>
-   <div class="gr"><button type="button" class="sm" id="gnow">تحديث الآن</button><button type="button" class="sm" id="gchange">تغيير الملف</button><button type="button" class="sm red" id="goff">تسجيل الخروج وإلغاء الربط</button></div>
-  </div>
-  <p id="gmsg" class="hint" role="status"></p>
- </div>
- <p class="legal"><a href="privacy.html">سياسة الخصوصية</a> <a href="terms.html">شروط الاستخدام</a></p>
- <div class="foot" id="ft1"><button type="button" class="danger" id="clr">حذف البيانات</button><button class="btn" value="ok">تم</button></div>
- <div class="foot" id="ft2" hidden><button type="button" class="btn alt" id="cancel">إلغاء</button><button type="button" class="btn" id="apply">اعتماد الاستيراد</button></div>
-</form></dialog>
+<div id="strip" class="strip" hidden></div>
+<div class="app" id="app"><nav aria-label="التنقل الرئيسي"></nav><main tabindex="-1"></main></div>
+<div id="lock" class="lock" hidden></div>
+<dialog id="dlg" aria-labelledby="dlgt"></dialog>
+<div id="prog" class="prog" role="status" aria-live="polite" hidden></div>
+<div id="veil" class="veil" aria-hidden="true"><img src="icons/psmmc.png" alt=""></div>
+<input type="file" id="file" hidden aria-label="اختيار ملف Excel">
+<noscript>يحتاج التطبيق تفعيل JavaScript.</noscript>
 <script src="config.js"></script>
-<script src="reader.js"></script>
+<script src="core.js"></script>
+<script src="vault.js"></script>
+<script src="drive.js"></script>
 <script src="app.js"></script>
 </body>
 </html>

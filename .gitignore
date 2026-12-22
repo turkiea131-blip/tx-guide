@@ -1,0 +1,11 @@
+# ملفات البيانات ممنوعة في المستودع. الملفات الوهمية تُولَّد محليًا: node dev/make-fixture.js
+*.xls
+*.xlsx
+*.xlsm
+*.xlsb
+*.csv
+*.pdf
+*.zip
+dev/out/
+node_modules/
+.DS_Store
