@@ -134,6 +134,8 @@ nav button{display:flex;flex-direction:column;align-items:center;gap:2px;padding
 nav .ic{height:32px;display:grid;place-items:center;transition:color .2s,transform .2s var(--ease)}nav .ic svg{width:22px;height:22px}nav button:not(.on):active .ic{transform:scale(.9)}
 nav button.on{color:var(--g);font-weight:600}nav button.on .ic{color:var(--on)}nav button.on svg{stroke-width:2.1}[data-theme=dark] nav button.on{color:#fff}
 nav .bd{position:absolute;top:0;inset-inline-start:calc(50% + 9px);background:#7a4a00;color:#fff;font-size:10.5px;font-weight:600;line-height:17px;min-width:17px;padding:0 4px;border-radius:9px;text-align:center;box-shadow:0 0 0 2px var(--sf)}
+/* ---------- المشاركة برابط ---------- */
+.tipb{display:flex;gap:12px;padding:14px 16px;margin-top:14px}.tipb svg{color:var(--g);flex:none;margin-top:2px}.tipb b{font-weight:600}.tipb p{color:var(--ink2);font-size:14px;margin-top:2px}
 /* ---------- دليل الأطباء ---------- */
 .row .n.dn{font-size:16px;color:var(--ink);line-height:1.6}.flt{display:grid;grid-template-columns:repeat(auto-fit,minmax(0,1fr));gap:10px;margin-top:10px}.flt .fld{margin:0;text-overflow:ellipsis}
 .dh .nm{margin:0}.ct{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px}.lnk.in{min-height:0;font-size:inherit;text-align:start;text-decoration:underline;text-underline-offset:4px;text-decoration-color:var(--fld)}

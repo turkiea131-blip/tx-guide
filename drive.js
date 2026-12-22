@@ -113,7 +113,7 @@ async function link(id){
   if(kind!=='gsheet')sniff(await dget(`files/${encodeURIComponent(id)}?alt=media&supportsAllDrives=true`,t,null,true,'bytes=0-4095'),kind);
   let email='';try{const a=await dget('about?fields=user(emailAddress)',t);email=(a.user&&a.user.emailAddress)||''}catch(e){}
   GL={fileId:m.id,name:m.name,mimeType:m.mimeType,email,auto:GL?GL.auto!==false:true,last:null,checked:0};
-  await save();await check(true);
+  await save();await H.linked();await check(true);
  }catch(e){fail(e)}
 }
 const fail=e=>{if(e&&e.auth)set('auth');else set('err',e&&e.message||String(e))};
@@ -146,10 +146,12 @@ async function check(manual){
   if(r&&r.error)throw r.error;
   set('idle');
   if(r&&r.same&&manual)H.note('لا يوجد تغيير في المعاملات.');
- }catch(e){fail(e)}finally{busy=false}
+ }catch(e){fail(e)}finally{busy=false;H.synced()}
 }
 return{
- init(h){H=h},grab,cfgOK,pick,link,check,
+ init(h){H=h},grab,signIn,token:tok,expired:tokClear,
+ /* يلغي الربط على هذا الجهاز فقط، عند الانتقال إلى سجل مشترك */
+ async drop(){tokClear();GL=null;await Store.set({glink:null});set('idle')},cfgOK,pick,link,check,
  get link_(){return GL},get sync(){return sync},get busy(){return busy},get preset(){return preset},get conf(){return GC},hasToken:()=>!!tok(),
  async boot(){
   const c=window.TX_CONFIG||{},saved=await Store.get('gconf');
@@ -164,6 +166,7 @@ return{
   if(r&&r.failed)return;
   if(r&&r.next==='pick')return pick();
   if(r&&r.next==='link'&&r.pend)return link(r.pend);
+  if(r&&(r.next==='share'||r.next==='unshare'))H.resume(r.next);
   if(GL&&(r||GL.auto!==false))return check(!!(r&&!r.silent));
  },
  poke(gap){if(GL&&GL.auto!==false&&tok()&&Date.now()-(GL.checked||0)>gap)check(false)},

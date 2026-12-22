@@ -1,10 +1,10 @@
 'use strict';
 {
-const APP_VER='13',{norm,nf,count}=TX;
+const APP_VER='14',{norm,nf,count}=TX;
 const $=s=>document.querySelector(s),M=$('main'),NAV=$('nav'),dlg=$('#dlg');
 const wideQ=matchMedia('(min-width:960px)'),wide=()=>wideQ.matches;
 const P={home:'M3 10.5 12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z',search:'M11 4a7 7 0 1 0 0 14 7 7 0 0 0 0-14zM20.5 20.5 16 16',stats:'M4 20V11M10 20V4M16 20v-7M21 20H3',flag:'M5 21V4M5 4h13l-3 4.5L18 13H5',gear:'M4 7h9M19 7h1M4 17h1M11 17h9M16 4.5a2.500 2.500 0 1 0 0 5 2.500 2.500 0 0 0 0-5zM8 14.500a2.500 2.500 0 1 0 0 5 2.500 2.500 0 0 0 0-5z',copy:'M9 9h11v11H9zM15 9V4H4v11h5',star:'M12 3.500l2.600 5.400 5.900.8-4.300 4.100 1 5.900L12 16.900l-5.200 2.800 1-5.900L3.500 9.700l5.900-.8z',back:'M9 5l7 7-7 7',x:'M6 6l12 12M18 6 6 18',ok:'M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zM8 12.200l2.800 2.800L16 9.500',warn:'M12 4 2.800 20h18.400zM12 10v4.500M12 17.300v.1',sync:'M20 11a8 8 0 0 0-14.500-3.500L4 9M4 4v5h5M4 13a8 8 0 0 0 14.500 3.500L20 15M20 20v-5h-5',cloud:'M7 19a4.500 4.500 0 0 1-.5-9A6 6 0 0 1 18 11.200 4 4 0 0 1 17.500 19z',off:'M7 19a4.500 4.500 0 0 1-.5-9M9.500 6A6 6 0 0 1 18 11.200a4 4 0 0 1 1.800 6.300M4 4l16 16',up:'M12 16V4M7 9l5-5 5 5M4 17v3h16v-3',undo:'M4 9h11a5 5 0 0 1 0 10H9M8 5 4 9l4 4',phone:'M8 2.500h8a1 1 0 0 1 1 1v17a1 1 0 0 1-1 1H8a1 1 0 0 1-1-1v-17a1 1 0 0 1 1-1zM11 18.500h2',lock:'M6 11h12v9H6zM8.500 11V8a3.500 3.500 0 0 1 7 0v3',trash:'M4 7h16M9 7V4h6v3M6.500 7l1 13h9l1-13',shield:'M12 3l8 3v6c0 4.500-3.200 7.700-8 9-4.800-1.300-8-4.500-8-9V6z',files:'M8 3h7l4 4v10H8zM15 3v4h4M5 7v14h11',route:'M5 12h13M13 7l5 5-5 5M5 6v12',note:'M5 4h14v11l-5 5H5zM14 20v-5h5M8.500 8.500h7M8.500 12h4',cols:'M4 5h16v14H4zM9.500 5v14M15 5v14'};
-P.doc='M12 3.500a3.700 3.700 0 1 0 0 7.400 3.700 3.700 0 0 0 0-7.400zM4.500 20.500v-1a5.500 5.500 0 0 1 5.500-5.500h4a5.500 5.500 0 0 1 5.500 5.500v1M12 15.500v4.500M9.750 17.750h4.500';P.call='M6.500 3.500h3l1.500 4.500-2 1.500a12 12 0 0 0 5.500 5.500l1.500-2 4.500 1.500v3a2 2 0 0 1-2.200 2A17 17 0 0 1 4.500 5.700a2 2 0 0 1 2-2.200z';P.mail='M3.500 5.500h17v13h-17zM4 6l8 7 8-7';P.plus='M12 5v14M5 12h14';P.moon='M20 14.500A8 8 0 0 1 9.500 4a8 8 0 1 0 10.500 10.500z';P.route='M19 12H6M11 7l-5 5 5 5M19 6v12';
+P.doc='M12 3.500a3.700 3.700 0 1 0 0 7.400 3.700 3.700 0 0 0 0-7.400zM4.500 20.500v-1a5.500 5.500 0 0 1 5.500-5.500h4a5.500 5.500 0 0 1 5.500 5.500v1M12 15.500v4.500M9.750 17.750h4.500';P.call='M6.500 3.500h3l1.500 4.500-2 1.500a12 12 0 0 0 5.500 5.500l1.500-2 4.500 1.500v3a2 2 0 0 1-2.200 2A17 17 0 0 1 4.500 5.700a2 2 0 0 1 2-2.200z';P.mail='M3.500 5.500h17v13h-17zM4 6l8 7 8-7';P.plus='M12 5v14M5 12h14';P.link='M10 14a4 4 0 0 0 5.700 0l3.200-3.200a4 4 0 0 0-5.700-5.700L12 6.300M14 10a4 4 0 0 0-5.700 0l-3.200 3.200a4 4 0 0 0 5.700 5.700l1.200-1.200';P.send='M12 15V3.500M7.500 8 12 3.500 16.500 8M6 11.500H5v9h14v-9h-1';P.moon='M20 14.500A8 8 0 0 1 9.500 4a8 8 0 1 0 10.500 10.500z';P.route='M19 12H6M11 7l-5 5 5 5M19 6v12';
 const I=(n,c='')=>`<svg class="i ${c}" viewBox="0 0 24 24" aria-hidden="true"><path d="${P[n]}"/></svg>`;
 const E=s=>String(s??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
 const J=o=>E(JSON.stringify(o));
@@ -44,11 +44,11 @@ const pct=(a,b)=>b?`${Math.round(a/b*100)}% من الإجمالي`:'';
 
 /* حالة المزامنة: سطر واحد يعكس الوضع الفعلي الآن */
 function syncState(){
- const L=Drive.link_,y=Drive.sync,on=navigator.onLine,last=S.at?`آخر تحديث ناجح: <b>${live('ago',S.at)}</b>`:'لم تُستورد معاملات بعد';
+ const sh=!Drive.link_&&Share.active,L=sh?Share.from||{}:Drive.link_,y=sh?Share.sync:Drive.sync,src=sh?'السجل المشترك':'Google Drive',on=navigator.onLine,last=S.at?`آخر تحديث ناجح: <b>${live('ago',S.at)}</b>`:'لم تُستورد معاملات بعد';
  if(sample)return{i:'note',t:'بيانات وهمية للتجربة، لا تُحفظ على الجهاز'};
  if(!L)return{i:on?'ok':'off',t:last+(on?'':'. دون اتصال'),b:'تحديث الملف',a:'file'};
- if(y.k==='check')return{i:'sync',c:'run',t:'جارٍ التحقق من Google Drive'};
- if(y.k==='down')return{i:'sync',c:'run',t:'جارٍ التنزيل من Google Drive '+E(y.m)};
+ if(y.k==='check')return{i:'sync',c:'run',t:'جارٍ التحقق من '+src};
+ if(y.k==='down')return{i:'sync',c:'run',t:`جارٍ التنزيل من ${src} `+E(y.m)};
  if(!on)return{i:'off',c:'bad',t:last+'. دون اتصال بالإنترنت'};
  if(y.k==='auth')return{i:'warn',c:'bad',t:last+'. سجّل الدخول بحساب Google للتحقق من التحديثات',b:'تسجيل الدخول',a:'sync'};
  if(y.k==='err')return{i:'warn',c:'bad',t:`تعذر التحديث: ${E(y.m)} ${S.at?'بياناتك المحفوظة باقية.':''}`,b:'إعادة المحاولة',a:'sync'};
@@ -64,7 +64,7 @@ home(){
  const k=(go,ic,lb,v,sub,c='')=>`<button class="kpi ${c}" data-go='${J(go)}'><span class="l">${lb}</span><span class="ic">${I(ic)}</span><b>${nf(v)}</b><small>${sub}</small></button>`;
  return`<header class="hero">${ID}<div class="now"><span>${live('date')}</span><span>${live('time')}</span></div><form data-qs role="search"><label class="sbox">${I('search')}<input type="search" name="q" enterkeyhint="search" autocomplete="off" aria-label="بحث سريع" placeholder="رقم المعاملة أو الموضوع أو اسم الشخص"></label></form></header>
 <section class="kpis" aria-label="ملخص السجل">${k({},'files','إجمالي المعاملات',n,mo?count(mo)+' هذا الشهر':'لا جديد هذا الشهر')}${k({directed:true},'route','معاملات موجهة',dir,pct(dir,n))}${k({follow:true},'flag','تحتاج متابعة',fu.length,pct(fu.length,n),'w')}${k({noted:true},'note','عليها ملاحظات',nt,pct(nt,n))}</section>
-${syncLine()}<div class="hm2"><section><div class="sec"><h2>أحدث المعاملات</h2><button class="lnk" data-go="{}">عرض الكل</button></div><div class="panel">${list(l.slice(0,6))}</div></section><section class="dk"><div class="sec"><h2>تحتاج متابعة</h2><button class="lnk" data-v="follow">عرض الكل</button></div><div class="panel">${fu.length?list(TX.sortBy(fu,'new').slice(0,5),{},{ago:1}):'<div class="empty"><b>لا توجد معاملات تحتاج متابعة</b></div>'}</div></section></div>`;
+${Share.install?`<section class="panel tipb">${I('phone')}<div><b>احفظ المعاملات على جوالك</b><p>من Safari اضغط زر المشاركة، ثم «إضافة إلى الشاشة الرئيسية». وافتحها بعد ذلك من الأيقونة.</p></div></section>`:''}${syncLine()}<div class="hm2"><section><div class="sec"><h2>أحدث المعاملات</h2><button class="lnk" data-go="{}">عرض الكل</button></div><div class="panel">${list(l.slice(0,6))}</div></section><section class="dk"><div class="sec"><h2>تحتاج متابعة</h2><button class="lnk" data-v="follow">عرض الكل</button></div><div class="panel">${fu.length?list(TX.sortBy(fu,'new').slice(0,5),{},{ago:1}):'<div class="empty"><b>لا توجد معاملات تحتاج متابعة</b></div>'}</div></section></div>`;
 },
 search(){
  const opt=(a,s)=>a.map(g=>`<option value="${E(g.label)}" ${s&&s!=='-'&&s!=='*'&&TX.key(s)===g.k?'selected':''}>${E(g.label)} (${nf(g.n)})</option>`).join('');
@@ -93,7 +93,7 @@ function detail(r){
 }
 function first(){
  if(storeErr)return`<div class="nar start"><header style="padding:20px 0 0">${ID}</header><section class="panel"><h2>التخزين المحلي غير متاح</h2><p>${E(storeErr)}</p><p>جرّب فتح التطبيق خارج وضع التصفح الخاص، ومن عنوان آمن (https).</p><div class="c1"><button class="btn" data-do="demo">تجربة ببيانات وهمية</button></div></section></div>`;
- return`<div class="nar start"><header style="padding:calc(20px + env(safe-area-inset-top)) 0 0">${ID}</header>${OLD&&OLD.cur?`<section class="panel"><h2>انقل بياناتك من الإصدار السابق</h2><p>على هذا الجهاز ${E(count(OLD.cur.rows.length))} لم يكتمل نقلها. بياناتك القديمة باقية كما هي.</p><div class="c1"><button class="btn p" data-do="migrate">${I('undo')}إعادة المحاولة</button></div></section>`:''}${V10?`<section class="panel"><h2>انقل بياناتك من النسخة 10</h2><p>على هذا الجهاز بيانات مشفّرة من النسخة 10. أدخل رمزها مرة واحدة لنقلها مع المفضلة والنسخة السابقة، وبعدها يفتح التطبيق دون رمز.</p><div class="c1"><button class="btn p" data-do="v10">${I('undo')}نقل البيانات</button></div></section>`:''}<section class="panel"><h2>أضف سجل المعاملات للبدء</h2><p>تُحفظ البيانات على هذا الجهاز فقط، وتعمل دون إنترنت. ولا يتغير ملف Excel الأصلي.</p><div class="c1"><button class="btn ${OLD&&OLD.cur||V10?'':'p'}" data-do="file">${I('up')}اختيار ملف Excel</button><button class="btn" data-do="pick">${I('cloud')}${Drive.link_?'اختيار الملف من Google Drive':'تسجيل الدخول بحساب Google'}</button><button class="btn" data-do="demo">تجربة ببيانات وهمية</button></div></section>${Drive.link_||Drive.sync.k!=='idle'?syncLine():''}<p class="chips"><a class="lnk" href="privacy.html">سياسة الخصوصية</a><a class="lnk" href="terms.html">شروط الاستخدام</a></p></div>`;
+ return`<div class="nar start"><header style="padding:calc(20px + env(safe-area-inset-top)) 0 0">${ID}</header>${OLD&&OLD.cur?`<section class="panel"><h2>انقل بياناتك من الإصدار السابق</h2><p>على هذا الجهاز ${E(count(OLD.cur.rows.length))} لم يكتمل نقلها. بياناتك القديمة باقية كما هي.</p><div class="c1"><button class="btn p" data-do="migrate">${I('undo')}إعادة المحاولة</button></div></section>`:''}${V10?`<section class="panel"><h2>انقل بياناتك من النسخة 10</h2><p>على هذا الجهاز بيانات مشفّرة من النسخة 10. أدخل رمزها مرة واحدة لنقلها مع المفضلة والنسخة السابقة، وبعدها يفتح التطبيق دون رمز.</p><div class="c1"><button class="btn p" data-do="v10">${I('undo')}نقل البيانات</button></div></section>`:''}<section class="panel"><h2>أضف سجل المعاملات للبدء</h2><p>تُحفظ البيانات على هذا الجهاز فقط، وتعمل دون إنترنت. ولا يتغير ملف Excel الأصلي.</p><div class="c1"><button class="btn ${OLD&&OLD.cur||V10?'':'p'}" data-do="file">${I('up')}اختيار ملف Excel</button><button class="btn" data-do="pick">${I('cloud')}${Drive.link_?'اختيار الملف من Google Drive':'تسجيل الدخول بحساب Google'}</button><button class="btn" data-do="join">${I('link')}لدي رابط مشاركة</button><button class="btn" data-do="demo">تجربة ببيانات وهمية</button></div></section>${Drive.link_||Drive.sync.k!=='idle'||Share.active?syncLine():''}<p class="chips"><a class="lnk" href="privacy.html">سياسة الخصوصية</a><a class="lnk" href="terms.html">شروط الاستخدام</a></p></div>`;
 }
 
 /* ---------- الإحصاءات ---------- */
@@ -129,6 +129,10 @@ ${SS.cmp==='custom'?`<div class="rng"><div class="cust">${di('ca',SS.ca,'قار�
 }
 
 /* ---------- الإعدادات ---------- */
+function shareBox(li,b){
+ if(sample)return'';const m=Share.me,x=Share.from;
+ return`<h2 class="sec">المشاركة مع جوال آخر</h2><div class="panel"><ul class="set">${x?li('link','سجل مشترك من رابط',`يتحدث تلقائيًا دون حساب Google. آخر نسخة من صاحب السجل ${E(stamp(x.at))}، وآخر تحقق ${E(stamp(x.checked))}`):m?li('link','المشاركة مفعّلة',Share.pushErr?E(Share.pushErr):Share.stale?'يوجد تحديث لم يُرسل بعد. يُرسل بعد تسجيل الدخول بحساب Google':`آخر نسخة أُرسلت ${E(stamp(m.at))}. كل من لديه الرابط يرى جميع المعاملات`):li('link','رابط يعرض المعاملات',has()?'يفتح على أي جوال دون تسجيل دخول، ويتحدث تلقائيًا بعد كل تحديث هنا':'أضف سجل المعاملات أولًا لإنشاء رابط',has()?b('إنشاء رابط','share','p'):'')}</ul>${x?`<div class="bts">${b('تحديث الآن','sync')}${b('إيقاف التحديث من الرابط','leave','red')}</div>`:m?`<div class="bts">${navigator.share?b('إرسال الرابط','sendlink','p'):''}${b('نسخ الرابط','copylink',navigator.share?'':'p')}${Share.stale||Share.pushErr?b('إرسال التحديث','pushnow'):''}${b('إيقاف المشاركة','unshare','red')}</div>`:''}${m?'':`<div class="bts" style="padding-top:${x?0:14}px">${b('فتح رابط مشاركة','join')}</div>`}</div>`;
+}
 function settings(){
  const L=Drive.link_,li=(i,t,p,x='')=>`<li>${I(i)}<div><b>${t}</b><p>${p}</p></div>${x}</li>`,b=(l,a,c='')=>`<button class="btn s ${c}" data-do="${a}">${l}</button>`,sw=(k,on,l)=>`<input type="checkbox" role="switch" class="sw" data-sw="${E(k)}" aria-label="${E(l)}" ${on?'checked':''}>`;
  const fg=TX.group(S.recs.filter(r=>TX.fuValue(r)),TX.fuValue),real=has()&&!sample;
@@ -137,6 +141,7 @@ function settings(){
 <div class="panel"><ul class="set">${li('files',real?E(S.file):sample?'بيانات وهمية':'لا يوجد ملف بعد',real?`ورقة «${E(S.sheet)}»، ${E(count(S.rows.length))}. آخر تحديث ناجح ${E(stamp(S.at))}${S.mod>946684800000?'، وتعديل الملف '+E(stamp(S.mod)):''}`:sample?'للتجربة فقط، لا تُحفظ على الجهاز':'اختر ملف Excel أو اربط Google Drive')}
 ${li('up','استيراد ملف Excel','XLSX أو XLSM أو XLS أو CSV. لا يتغير الملف الأصلي',b('اختيار ملف','file'))}${has()?li('cols','مطابقة الأعمدة','تحديد العمود المقابل لكل حقل',b('مراجعة','map')):''}${prevInfo&&!sample?li('undo','النسخة السابقة',`${E(count(prevInfo.n))}، محفوظة ${E(stamp(prevInfo.at))}`,b('استرجاع','undo')):''}</ul></div>
 <h2 class="sec">Google Drive</h2><div class="panel"><ul class="set">${L?li('cloud',E(L.name),`${L.email?'<bdi dir="ltr">'+E(L.email)+'</bdi>. ':''}للقراءة فقط. ${L.checked?'آخر تحقق '+E(stamp(L.checked)):'لم يُتحقق بعد'}`):li('cloud','غير مرتبط','يصل التطبيق للملف الذي تختاره فقط، ويقرؤه دون تعديل',Drive.cfgOK()?b('ربط','pick','p'):'')}</ul>${L?`<div class="bts">${b('تحديث الآن','sync')}${b('تغيير الملف','pick')}${b('تسجيل الخروج وإلغاء الربط','goff','red')}</div><ul class="set" style="border-top:1px solid var(--ln2)">${li('sync','التحقق التلقائي','عند فتح التطبيق وأثناء استخدامه مع توفر الإنترنت',sw('auto',L.auto!==false,'التحقق التلقائي'))}</ul>`:''}${Drive.cfgOK()?`<div class="bts" style="padding-top:${L?14:0}px">${b('ربط برابط ملف سبق اختياره','url')}</div>`:`<form class="adv" data-gc style="margin:0"><p class="hint w2">أدخل المعرّفات العامة لمشروعك في Google Cloud.</p>${[['clientId','معرّف العميل (Client ID)'],['apiKey','مفتاح المنتقي (API key)'],['appId','رقم المشروع']].map(([k,l])=>`<label class="w2">${l}<input class="fld" name="${k}" dir="ltr" autocomplete="off" value="${E((Drive.conf||{})[k])}"></label>`).join('')}<button class="btn p w2">حفظ</button></form>`}</div>
+${shareBox(li,b)}
 ${fg.length?`<h2 class="sec">قيم المتابعة</h2><div class="panel"><p class="hint pad">القيم الموجودة في ملفك. فعّل ما يعني أن المعاملة ما زالت تحتاج متابعة.</p><ul class="set">${fg.map(g=>{const p=prefs.fu[g.k];return`<li><div><b>${E(g.label)}</b><p>${E(count(g.n))}</p></div>${sw('fu:'+g.k,p==null?TX.fuDefault(g.label):p,g.label)}</li>`}).join('')}</ul></div>`:has()?`<h2 class="sec">قيم المتابعة</h2><div class="panel"><p class="hint pad" style="padding-bottom:14px">${S.map.fu<0?'لا يوجد عمود «المتابعة» في الملف الحالي. أضفه في Excel، أو حدده من «مطابقة الأعمدة».':'عمود المتابعة فارغ في الملف الحالي.'}</p></div>`:''}
 ${Docs.settings(li,b)}
 <h2 class="sec">الخصوصية</h2><ul class="panel set">${li('files','البيانات على هذا الجهاز','محفوظة محليًا دون رمز دخول أو تشفير إضافي. من يفتح جهازك يستطيع فتح التطبيق، فاحرص على قفل الجهاز نفسه')}${V10?li('lock','بيانات مشفّرة من النسخة 10','لم تُنقل بعد. تحتاج رمزها مرة واحدة',b('نقل','v10','p')+b('حذف','v10drop','red')):''}
@@ -189,7 +194,7 @@ function nav(){
  const bd=NAV.querySelector('.bd');bd.hidden=!c;bd.textContent=nf(c);
  NAV.querySelector('.ft').innerHTML=`<b>${live('date')}</b>${live('hij')}<br>${live('time')}${y&&has()?`<br><span id="fsync">${syncShort()}</span>`:''}`;
 }
-const syncShort=()=>sample?'بيانات وهمية':!navigator.onLine?'دون اتصال':({check:'جارٍ التحقق من Google Drive',down:'جارٍ التنزيل',auth:'يلزم تسجيل الدخول للتحديث',err:'تعذر آخر تحديث'})[Drive.sync.k]||`آخر تحديث ${live('ago',S.at)}`;
+const syncShort=()=>sample?'بيانات وهمية':!navigator.onLine?'دون اتصال':({check:'جارٍ التحقق من التحديثات',down:'جارٍ التنزيل',auth:'يلزم تسجيل الدخول للتحديث',err:'تعذر آخر تحديث'})[(Drive.link_?Drive:Share).sync.k]||`آخر تحديث ${live('ago',S.at)}`;
 function strip(){const e=$('#strip');e.hidden=!sample;if(sample)e.innerHTML='<span>بيانات وهمية للتجربة</span><button data-do="demoend">إنهاء التجربة</button>'}
 function syncUI(){const e=$('#sync');if(e)e.outerHTML=syncLine();const s=$('#fsync');if(s)s.innerHTML=syncShort();if(st.v==='settings'&&phase==='open'&&!document.activeElement?.closest?.('input,select'))draw(false,true)}
 function results(){
@@ -255,12 +260,12 @@ const canStore=()=>{if(storeErr)toast(storeErr);return!storeErr};
 /* ---------- الفتح والعودة ---------- */
 let hold=0,acted=false;
 async function load(){
- const [c,pi,pr]=[await Store.get('cur'),await Store.get('prevInfo'),await Store.get('prefs')];
+ await Share.boot();const [c,pi,pr]=[await Store.get('cur'),await Store.get('prevInfo'),await Store.get('prefs')];
  S=c&&Array.isArray(c.rows)?build(c):blank();prevInfo=pi||null;prefs={...structuredClone(PREF),...(pr||{})};await Docs.load();
 }
 async function enter(){await load();V10=await Store.hasV10();await Drive.boot();phase='open';history.replaceState({n:0},'');draw(true);if(has()||Docs.has())persist()}
 const veil=()=>{if(prefs.veil&&phase==='open'&&(has()||Docs.has())&&!sample&&Date.now()>hold)$('#veil').classList.add('on')},unveil=()=>$('#veil').classList.remove('on');
-document.addEventListener('visibilitychange',()=>{if(document.hidden)return veil();unveil();tick();Drive.poke(120000)});
+document.addEventListener('visibilitychange',()=>{if(document.hidden)return veil();unveil();tick();Drive.poke(120000);Share.poke(120000)});
 addEventListener('pagehide',veil);addEventListener('pageshow',unveil);
 /* الآيفون يلتقط صورة مبدّل التطبيقات قبل إخفاء الصفحة، لذلك نغطي المحتوى عند فقدان التركيز على أجهزة اللمس */
 if(matchMedia('(pointer:coarse)').matches){addEventListener('blur',()=>{if(!document.hasFocus())veil()});addEventListener('focus',unveil)}
@@ -271,7 +276,7 @@ function tick(){
  for(const e of document.querySelectorAll('[data-live]')){const t=liveText(e.dataset.live,e.dataset.t);if(e.innerHTML!==t)e.innerHTML=t}
  if(phase==='open'&&day!==today()){day=today();if(st.v!=='review'&&st.v!=='docrev'&&!dlg.open)draw(false,true)}
 }
-setInterval(tick,5000);setInterval(()=>{if(!document.hidden&&phase==='open')Drive.poke(290000)},60000);
+setInterval(tick,5000);setInterval(()=>{if(!document.hidden&&phase==='open'){Drive.poke(290000);Share.poke(290000)}},60000);
 
 /* ---------- الاستيراد ---------- */
 function readFile(x){return new Promise((ok,no)=>{const r=new FileReader();r.onprogress=e=>{if(e.lengthComputable)prog(30*e.loaded/e.total,'قراءة الملف')};r.onload=()=>ok(r.result);r.onerror=()=>no(new Error('تعذر فتح الملف من الجهاز.'));r.readAsArrayBuffer(x)})}
@@ -313,6 +318,13 @@ async function importBuf(get,info,quiet){
   toast(errText(x)+(has()?'\nبياناتك السابقة باقية كما هي.':''));return null;
  }finally{importing=false}
 }
+/* نسخة من رابط مشاركة: بيانات جاهزة بمطابقتها، فتمر على الحفظ والتحقق نفسه دون شاشة مراجعة */
+async function adopt(p,joining){
+ if(importing)return{error:new Error('انتظر اكتمال العملية الجارية.')};if(sample)await endDemo();
+ D={file:String(p.file||'سجل مشترك'),mod:+p.mod||0,src:null,sheets:[{name:String(p.sheet||'سجل المعاملات'),cols:p.cols.map(String),rows:p.rows.map(r=>r.map(v=>String(v??'')))}],si:0,map:Object.fromEntries(TX.FIELDS.map(k=>[k,Number.isInteger(p.map[k])&&p.map[k]<p.cols.length?p.map[k]:-1])),ignored:[]};
+ if(p.fu&&(joining||Share.from)){const fu={};for(const k in p.fu)fu[k]=!!p.fu[k];if(joining){prefs.fu={...fu,...prefs.fu};await Store.set({prefs})}}
+ const r=await apply();D=null;return r;
+}
 function pickSheet(i){const s=D.sheets[i];D.si=i;D.map=S.sheet===s.name&&sameCols(S.cols,s.cols)?{...S.map}:TX.mapCols(s.cols,s.rows)}
 async function apply(){
  if(!D||importing)return null;
@@ -326,7 +338,7 @@ async function apply(){
   const sq=d.map.seq,body=r=>r.filter((v,i)=>i!==sq).join(J1),om=new Map(old.map(r=>[r.id,body(S.rows[r.i])])),same=sameCols(s.cols,S.cols);let add=0,chg=0;
   for(const r of recs){const o=om.get(r.id);if(o==null)add++;else{if(!same||o!==body(s.rows[r.i]))chg++;om.delete(r.id)}}
   const rem=om.size;
-  if(had&&same&&!add&&!chg&&!rem&&s.rows.every((r,i)=>sameCols(r,S.rows[i]))){D=null;if(d.src)await Drive.applied(d.src);prog(null);if(!d.src)toast(`الملف لم يتغير منذ آخر تحديث (${stamp(S.at)}).`);if(st.v==='review')back();return{same:true}}
+  if(had&&same&&!add&&!chg&&!rem&&TX.FIELDS.every(k=>d.map[k]===S.map[k])&&s.rows.every((r,i)=>sameCols(r,S.rows[i]))){D=null;if(d.src)await Drive.applied(d.src);prog(null);if(!d.src)toast(`الملف لم يتغير منذ آخر تحديث (${stamp(S.at)}).`);if(st.v==='review')back();return{same:true}}
   const rec={v:Date.now().toString(36)+Math.random().toString(36).slice(2,6),file:d.file,mod:d.mod,sheet:s.name,at:Date.now(),cols:s.cols,rows:s.rows,map:{...d.map},ids:recs.map(r=>r.id)};
   prog(96,'حفظ البيانات والتحقق منها');
   const pi=had?{file:S.file,sheet:S.sheet,at:S.at,n:S.rows.length}:prevInfo;
@@ -334,10 +346,10 @@ async function apply(){
   const c=await Store.get('cur');
   if(!c||c.v!==rec.v||c.rows.length!==rec.rows.length)throw new Error('تمت الكتابة لكن التحقق من البيانات المحفوظة فشل.');
   if(d.src)await Drive.applied(d.src);
-  S=build(rec);prevInfo=pi;D=null;chan('data');prog(null);persist();
+  S=build(rec);prevInfo=pi;D=null;chan('data');prog(null);persist();setTimeout(Share.push,300);
   if(st.v==='review'){st={v:'home'};stack=[];history.replaceState({n:0},'')}draw(true,st.v!=='home');
   const p=[];if(add)p.push('جديدة '+nf(add));if(chg)p.push('معدّلة '+nf(chg));if(rem)p.push('محذوفة '+nf(rem));
-  toast(had?`اكتمل التحديث: ${count(rec.rows.length)}. ${p.join('، ')||'تغيّر الترتيب فقط'}`:`اكتمل الحفظ والتحقق: ${count(rec.rows.length)}`);
+  toast(had?`اكتمل التحديث: ${count(rec.rows.length)}. ${p.join('، ')||'تغيّر الترتيب أو مطابقة الأعمدة فقط'}`:`اكتمل الحفظ والتحقق: ${count(rec.rows.length)}`);
   return{applied:true,had,add,chg,rem};
  }catch(x){prog(null);toast('لم يُحفظ الملف الجديد، وبقيت النسخة السابقة كما هي.\n'+errText(x));return{error:x}}
  finally{importing=false}
@@ -346,12 +358,12 @@ async function undo(){
  try{
   const p=await Store.get('prev');if(!p)return;
   const info={file:S.file,sheet:S.sheet,at:S.at,n:S.rows.length};
-  await Store.set({cur:p,prev:slim(S),prevInfo:info});S=build(p);prevInfo=info;if(Drive.link_)Drive.link_.last=null;chan('data');draw(false,true);toast(`استُرجعت النسخة السابقة: ${count(S.rows.length)}`);
+  await Store.set({cur:p,prev:slim(S),prevInfo:info});S=build(p);prevInfo=info;if(Drive.link_)Drive.link_.last=null;chan('data');draw(false,true);Share.push();toast(`استُرجعت النسخة السابقة: ${count(S.rows.length)}`);
  }catch(x){toast('تعذر الاسترجاع. '+errText(x))}
 }
 async function saveMap(){
  const n=build({...slim(S),map:{...st.map}});
- try{if(!sample)await Store.set({cur:slim(n)});S=n;chan('data');back();toast('حُفظت مطابقة الأعمدة')}catch(x){toast('تعذر الحفظ. '+errText(x))}
+ try{if(!sample)await Store.set({cur:slim(n)});S=n;chan('data');back();if(!sample)Share.push();toast('حُفظت مطابقة الأعمدة')}catch(x){toast('تعذر الحفظ. '+errText(x))}
 }
 async function migrate(){
  const o=OLD;if(!o||storeErr)return;
@@ -385,7 +397,7 @@ function moveV10(){
   }finally{importing=false}
  }}).then(async k=>{if(!k)return;chan('wiped');stack=[];st={v:'home'};await enter();toast(n?`اكتمل النقل والتحقق: ${count(n)}. يفتح التطبيق الآن دون رمز.`:'اكتمل النقل.');Drive.after()});
 }
-async function wipe(){await Store.destroy();await Store.dropOld();for(const k of['tx2-gsilent','tx2-gsfail','tx2-theme'])try{localStorage.removeItem(k)}catch(e){}chan('wiped');location.reload()}
+async function wipe(){Share.mark();history.replaceState(null,'',location.pathname);await Store.destroy();await Store.dropOld();for(const k of['tx2-gsilent','tx2-gsfail','tx2-theme'])try{localStorage.removeItem(k)}catch(e){}chan('wiped');location.reload()}
 async function demo(){
  if(!window.TX_DEMO)await new Promise((ok,no)=>{const s=document.createElement('script');s.src='demo.js';s.onload=ok;s.onerror=()=>no();document.head.append(s)});
  const o=window.TX_DEMO(),map=TX.mapCols(o.cols,o.rows),recs=TX.records(o.cols,o.rows,map);TX.assignIds(recs);sample=true;prefs=structuredClone(PREF);S=build({...o,map,ids:recs.map(r=>r.id),v:'demo',at:Date.now()});Docs.demo(window.TX_DEMO_DOCS());st={v:'home'};draw(true);
@@ -396,12 +408,19 @@ async function persist(){try{if(navigator.storage&&navigator.storage.persist){if
 
 /* ---------- الأحداث ---------- */
 function twice(b,fn){if(b.dataset.sure){fn();return}const l=b.textContent;b.dataset.sure='1';b.textContent='اضغط ثانية للتأكيد';setTimeout(()=>{if(b.isConnected){delete b.dataset.sure;b.textContent=l}},4000)}
+const shareNow=async()=>{if(await Share.create()){draw(false,true);toast('أُنشئ رابط المشاركة. أرسله الآن أو انسخه.')}},unshareNow=async()=>{if(await Share.stop()){draw(false,true);toast('توقفت المشاركة')}};
 const DO={
- file(){hold=Date.now()+300000;$('#file').click()},sync(){Drive.check(true)},pick(){Drive.pick()},demo,demoend:endDemo,migrate,v10:moveV10,apply,undo,savemap:saveMap,
+ file(){hold=Date.now()+300000;$('#file').click()},sync(){Drive.link_||!Share.active?Drive.check(true):Share.check(true)},pick(){Drive.pick()},demo,demoend:endDemo,migrate,v10:moveV10,apply,undo,savemap:saveMap,
  cancel(){D=null;back()},map(){go({v:'review',map:{...S.map}})},
  url(){ask({title:'ربط برابط ملف',text:'يعمل مع ملف سبق أن اخترته من منتقي Google بالحساب نفسه.',fields:[{n:'u',l:'رابط الملف في Google Drive',dir:'ltr'}],ok:'ربط الملف',run:async o=>{const id=Drive.parse(o.u.trim());if(!id)throw new Error('الرابط غير صحيح. انسخ رابط الملف من Google Drive.');setTimeout(()=>Drive.link(id))}})},
+ share(){ask({title:'إنشاء رابط مشاركة؟',text:'كل من يصله الرابط يرى جميع المعاملات في سجلك، ومنها السرية، دون تسجيل دخول. أرسله لمن تثق به فقط، وتستطيع إيقافه لاحقًا. لا يشمل المفضلة ولا دليل الأطباء، وملف Excel الأصلي يبقى خاصًا بك.',ok:'إنشاء الرابط',run:shareNow})},
+ copylink(){copy(Share.url(),'نُسخ رابط المشاركة')},sendlink(){navigator.share({title:'دليل المعاملات',url:Share.url()}).catch(e=>{if(e.name!=='AbortError')DO.copylink()})},
+ pushnow(){Drive.token()?Share.push():Drive.link_?Drive.check(true):Drive.signIn('sync')},
+ unshare(){ask({title:'إيقاف المشاركة؟',text:'يُحذف الملف المشفّر من Google Drive ويتوقف الرابط نهائيًا. من فتح الرابط سابقًا تبقى لديه آخر نسخة وصلته، دون تحديثات جديدة.',ok:'إيقاف المشاركة',danger:true,run:unshareNow})},
+ join(){ask({title:'فتح رابط مشاركة',text:'الصق الرابط الذي وصلك من صاحب السجل.',fields:[{n:'u',l:'رابط المشاركة',dir:'ltr'}],ok:'متابعة',run:async o=>{const u=o.u.trim();if(!Share.parse(u))throw new Error('الرابط غير صحيح. انسخه كاملًا من الرسالة.');setTimeout(()=>Share.join(u).catch(e=>toast(errText(e))),50)}})},
+ leave(){ask({title:'إيقاف التحديث من الرابط؟',text:'تبقى المعاملات الحالية على هذا الجهاز، ولا تصلها تحديثات صاحب السجل بعد ذلك.',ok:'إيقاف التحديث',danger:true,run:()=>Share.leave()}).then(k=>{if(k){draw(false,true);toast('توقف التحديث من الرابط')}})},
  goff(b){twice(b,async()=>{await Drive.signOut();draw(false,true);toast('سُجّل الخروج وأُلغي الربط. المعاملات المحفوظة باقية.')})},
- wipe(){ask({title:'حذف كل البيانات؟',text:'تُحذف من هذا الجهاز نهائيًا: المعاملات ودليل الأطباء ونسختاهما السابقتان والروابط والمفضلة والإعدادات وربط Google Drive. ملفات Excel الأصلية لا تتأثر.',ok:'حذف نهائي',danger:true,run:wipe})},
+ wipe(){ask({title:'حذف كل البيانات؟',text:'تُحذف من هذا الجهاز نهائيًا: المعاملات ودليل الأطباء ونسختاهما السابقتان والروابط والمفضلة والإعدادات وربط Google Drive. ملفات Excel الأصلية لا تتأثر.'+(Share.me?' رابط المشاركة يبقى يعمل عند من لديه، فأوقفه أولًا إذا أردت إبطاله.':''),ok:'حذف نهائي',danger:true,run:wipe})},
  v10drop(){ask({title:'حذف بيانات النسخة 10؟',text:'تُحذف البيانات المشفّرة القديمة ومفضلتها نهائيًا من هذا الجهاز. معاملاتك الحالية لا تتأثر.',ok:'حذف نهائي',danger:true,run:()=>Store.dropV10()}).then(k=>{if(k){V10=false;draw(false,true);toast('حُذفت بيانات النسخة 10')}})}
 };
 document.addEventListener('click',e=>{
@@ -458,13 +477,15 @@ document.addEventListener('pointerover',e=>{const b=e.target.closest&&e.target.c
 document.addEventListener('focusin',e=>{const b=e.target.closest&&e.target.closest('[data-tip]');if(b&&b.matches(':focus-visible'))showTip(b);else hideTip()});
 addEventListener('scroll',hideTip,{passive:true,capture:true});
 wideQ.addEventListener('change',()=>{if(st.v==='tx'&&wide()&&byId(st.id)){const id=st.id;st={v:'search'};f=TX.F0();sel=id}else if(st.v==='doc'&&wide()){const o=Docs.snap();o.sel=st.id;o.q=o.dep=o.spec='';st={v:'docs'};Docs.restore(o)}draw(false,true)});
-addEventListener('online',()=>{syncUI();Drive.poke(0)});addEventListener('offline',syncUI);
+addEventListener('online',()=>{syncUI();Drive.poke(0);Share.poke(0)});addEventListener('offline',syncUI);
 
 /* ---------- التشغيل ---------- */
 Docs.init({E,I,hl,stamp,wide,toast,prog,ask,copy,errText,chan,canStore,persist,readFile,inWorker,snap,go,draw,back,masked,row,endDemo,scr:()=>scr(),st:()=>st,recs:()=>S.recs,tx:byId,sample:()=>sample,busy:()=>importing,lock:v=>{importing=v},hold:t=>{hold=t===0?0:Date.now()+300000},
  home(){if(st.v==='docrev'){st={v:'docs'};stack=[];history.replaceState({n:0},'')}draw(true)},
  openIds(ids,lb){openSearch({ids:new Set(ids),lb})}});
-Drive.init({has:()=>has()&&!sample,importing:()=>importing||!!D||Docs.pending,canStore,importBuf,changed:syncUI,note:m=>toast(m),leaving(){hold=Date.now()+20000}});
+Share.init({has:()=>has()&&!sample,importing:()=>importing||!!D||Docs.pending,changed(){if(!has()&&st.v==='home'&&phase==='open')draw(false,true);else syncUI()},note:m=>toast(m),adopt,joined:()=>draw(false,true),data:()=>({...slim(S),fu:prefs.fu}),
+ confirm:()=>ask({title:'عرض السجل المشترك هنا؟',text:has()?'تحل المعاملات المشتركة محل السجل الحالي على هذا الجهاز، وتستطيع استرجاعه من «النسخة السابقة».'+(Drive.link_?' ويتوقف ربط Google Drive على هذا الجهاز.':''):'سبق أن أوقفت هذا الرابط أو حذفت بياناته من هذا الجهاز.',ok:'عرض السجل المشترك',run:()=>{}})});
+Drive.init({linked:()=>Share.leave(),synced:()=>{Share.push()},resume:k=>(k==='share'?shareNow:unshareNow)().catch(e=>toast(errText(e))),has:()=>has()&&!sample,importing:()=>importing||!!D||Docs.pending,canStore,importBuf,changed:syncUI,note:m=>toast(m),leaving(){hold=Date.now()+20000}});
 (async()=>{
  history.replaceState({n:0},'',location.pathname+location.search+location.hash);
  Drive.grab();
@@ -472,11 +493,11 @@ Drive.init({has:()=>has()&&!sample,importing:()=>importing||!!D||Docs.pending,ca
   if(!await Store.get('cur'))OLD=await Store.old();
   if(OLD)await migrate();
   if(phase!=='open')await enter();
-  Drive.after();
+  Drive.after().catch(()=>{}).then(()=>{if(!OLD)return Share.after()}).catch(x=>toast(errText(x)));
  }catch(x){storeErr=errText(x);phase='none';draw()}
  if('serviceWorker'in navigator&&location.protocol!=='file:'){
   const had=!!navigator.serviceWorker.controller;let re=false,pend=false,seen=Date.now();const offer=()=>toast('يتوفر إصدار أحدث من التطبيق.','تحديث',()=>location.reload());
-  navigator.serviceWorker.addEventListener('message',e=>{if(!e.data||!e.data.ver||re||e.data.ver==='tx2-v'+APP_VER)return;pend=true;if(importing||D||Docs.pending||Drive.busy)return;if(!acted||document.hidden){re=true;location.reload()}else offer()});
+  navigator.serviceWorker.addEventListener('message',e=>{if(!e.data||!e.data.ver||re||e.data.ver==='tx2-v'+APP_VER)return;pend=true;if(importing||D||Docs.pending||Drive.busy||Share.busy)return;if(!acted||document.hidden){re=true;location.reload()}else offer()});
   navigator.serviceWorker.addEventListener('controllerchange',()=>{if(had&&navigator.serviceWorker.controller)navigator.serviceWorker.controller.postMessage('ver')});
   navigator.serviceWorker.register('sw.js',{updateViaCache:'none'}).then(r=>{const ck=()=>r.update().catch(()=>{});ck();
    /* الآيفون يُبقي التطبيق مفتوحًا في الخلفية أيامًا: نبحث عن إصدار أحدث عند العودة إليه أيضًا */

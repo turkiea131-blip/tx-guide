@@ -22,9 +22,9 @@
 
 <div class="sum"><b>الخلاصة</b>
 <ul>
- <li>التطبيق يعمل بالكامل داخل متصفحك. ما عنده خادم، وما يرسل بياناتك لأي جهة.</li>
+ <li>التطبيق يعمل بالكامل داخل متصفحك. ما عنده خادم، وما يرسل بياناتك لأي جهة، إلا إذا أنشأت أنت رابط مشاركة.</li>
  <li>من Google Drive يصل فقط إلى ملف Excel الذي تختاره بنفسك، ويقرؤه بدون أي تعديل.</li>
- <li>البيانات تُحفظ على جهازك فقط، وتقدر تحذفها وتسحب صلاحية التطبيق في أي وقت.</li>
+ <li>البيانات تُحفظ على جهازك، وتقدر تحذفها وتسحب صلاحية التطبيق في أي وقت.</li>
 </ul></div>
 
 <h2>١. عن التطبيق</h2>
@@ -37,7 +37,8 @@
  <li><b>بيانات وصف الملف:</b> المعرّف والاسم والنوع وتاريخ آخر تعديل والحجم ورقم النسخة، لمعرفة هل تغيّر الملف قبل تنزيله من جديد.</li>
  <li><b>عنوان بريد حساب Google:</b> لعرض الحساب المربوط داخل التطبيق، ولتسهيل إعادة تسجيل الدخول بنفس الحساب.</li>
 </ul>
-<p>التطبيق يرسل لـ Google طلبات قراءة فقط. ما يعدّل ملفاتك، ولا يحذفها، ولا يرفع أي شيء إلى Google Drive. وما يطلب ولا يرى كلمة مرور حسابك، لأن تسجيل الدخول يتم في صفحة Google الرسمية.</p>
+<p>التطبيق يقرأ ملفك فقط، وما يعدّله ولا يحذفه ولا يغيّر صلاحياته. ولا يرفع أي شيء إلى Google Drive إلا إذا أنشأت رابط مشاركة (الفقرة التالية). وما يطلب ولا يرى كلمة مرور حسابك، لأن تسجيل الدخول يتم في صفحة Google الرسمية.</p>
+<p><b>رابط المشاركة (اختياري، ومتوقف حتى تنشئه بنفسك):</b> ينشئ التطبيق في Google Drive لديك ملفًا مستقلًا فيه نسخة من المعاملات مشفّرة على جهازك (AES-256)، ويتيح تنزيله لمن لديه الرابط، ويحدّثه عند تحديث سجلك. مفتاح فك التشفير موجود في الرابط نفسه ولا يُرسل إلى Google ولا إلى أي خادم. <b>كل من يصله الرابط يستطيع قراءة جميع المعاملات دون تسجيل دخول</b>، فأرسله لمن تثق به فقط. «إيقاف المشاركة» يحذف الملف المشفّر، لكن من فتح الرابط سابقًا تبقى لديه آخر نسخة وصلته.</p>
 
 <h2>٣. كيف نستخدم هذه البيانات</h2>
 <p>نستخدمها فقط لتقديم خدمة التطبيق الظاهرة لك: عرض معاملاتك والبحث فيها وتحديثها من ملفك. ولا نستخدمها لأي غرض آخر، ومن ذلك:</p>
@@ -45,7 +46,7 @@
  <li>لا نبيعها، ولا نؤجرها، ولا نشاركها مع أي طرف ثالث.</li>
  <li>لا نستخدمها للإعلانات، ولا لتحديد الجدارة الائتمانية أو الإقراض.</li>
  <li>لا نستخدمها لتطوير أو تدريب نماذج ذكاء اصطناعي أو تعلّم آلي عامة.</li>
- <li>لا يطّلع عليها أي شخص، لأنها لا تغادر جهازك أصلًا.</li>
+ <li>لا يطّلع عليها أحد منا، ولا تصل إلا إلى من ترسل له رابط المشاركة بنفسك.</li>
 </ul>
 <p>استخدام TX Guide للمعلومات المستلمة من واجهات Google البرمجية ونقلها إلى أي تطبيق آخر يلتزم بـ <a href="https://developers.google.com/terms/api-services-user-data-policy">سياسة بيانات مستخدمي خدمات Google API</a>، بما في ذلك متطلبات الاستخدام المحدود (Limited Use).</p>
 
@@ -91,10 +92,11 @@
  <li><b>That file's metadata</b> (ID, name, type, modified time, size, version), to download it again only when it has changed.</li>
  <li><b>Your Google account email address</b>, to show which account is connected and to pre-fill the same account when you sign in again.</li>
 </ul>
-<p>The app only reads. It never modifies, deletes or uploads anything to your Google Drive, and it never sees your password: sign-in happens on Google's own page.</p>
+<p>The app only reads your file. It never modifies it, deletes it or changes its permissions, and uploads nothing to your Google Drive unless you create a share link (below). It never sees your password: sign-in happens on Google's own page.</p>
+<p><b>Share link (optional, off until you create one):</b> the app creates a separate file in your own Google Drive holding a copy of the transactions encrypted on your device (AES-256), makes that file downloadable by anyone with the link, and updates it when your register is updated. The decryption key is part of the link and is never sent to Google or any server. <b>Anyone who has the link can read all transactions without signing in</b>, so send it only to people you trust. Stopping the share deletes the encrypted file; people who already opened the link keep the last copy they received.</p>
 
 <h3>3. How we use Google user data</h3>
-<p>Google user data is used only to provide the app's user-facing features: showing, searching and updating your transactions from your file. We do not sell, rent or share it with any third party; we do not use it for advertising, credit-worthiness or lending; we do not use it to develop, improve or train generalized AI or machine-learning models; and no person reads it, because it never leaves your device.</p>
+<p>Google user data is used only to provide the app's user-facing features: showing, searching and updating your transactions from your file. We do not sell, rent or share it with any third party; we do not use it for advertising, credit-worthiness or lending; we do not use it to develop, improve or train generalized AI or machine-learning models; and none of us can read it. It reaches only the people you send your own share link to.</p>
 <p>TX Guide's use and transfer to any other app of information received from Google APIs will adhere to the <a href="https://developers.google.com/terms/api-services-user-data-policy">Google API Services User Data Policy</a>, including the Limited Use requirements.</p>
 
 <h3>4. Storage and retention</h3>
