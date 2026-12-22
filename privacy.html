@@ -53,7 +53,7 @@
 <h2>٤. أين تُحفظ البيانات ومدة حفظها</h2>
 <ul>
  <li><b>المعاملات ومعرّف الملف ونسخة الاستيراد الأخيرة والسابقة:</b> في التخزين المحلي لمتصفحك على جهازك (IndexedDB)، لتعمل بدون إنترنت. لا يضيف التطبيق رمز دخول ولا تشفيرًا خاصًا به، فحمايتها تعتمد على قفل جهازك. تبقى حتى تحذفها.</li>
- <li><b>دليل الأطباء (اختياري):</b> يُقرأ من ملف تختاره من جهازك، ويُحفظ مع روابطه بالمعاملات في التخزين المحلي نفسه. لا يُرسل إلى Google Drive ولا إلى أي خادم.</li>
+ <li><b>دليل الأطباء (اختياري):</b> يُقرأ من ملف تختاره من جهازك، ويُحفظ مع روابطه بالمعاملات في التخزين المحلي نفسه <b>مشفّرًا (AES-256)</b>، ويمكنك إضافة رمز لا يُفتح الدليل دونه. لا يدخل في رابط مشاركة المعاملات، ولا يُرسل إلى Google Drive ولا إلى أي خادم.</li>
  <li><b>رمز الدخول من Google:</b> رمز مؤقت صلاحيته ساعة كحد أقصى، يُحفظ على جهازك حتى ينتهي ثم يُتجاهل. التطبيق لا يستخدم رموز تجديد (refresh tokens) ولا أي مفتاح سري.</li>
  <li><b>خادم الاستضافة (GitHub Pages):</b> يقدّم ملفات التطبيق فقط، ولا يستقبل ملفك ولا بياناتك. قد يسجّل GitHub بيانات تقنية عامة مثل عنوان IP عند تحميل الصفحة، وفق <a href="https://docs.github.com/site-policy/privacy-policies/github-general-privacy-statement">بيان الخصوصية الخاص بـ GitHub</a>.</li>
 </ul>
@@ -102,7 +102,7 @@
 <h3>4. Storage and retention</h3>
 <ul>
  <li><b>Your transactions, the selected file's ID, and the latest and previous imported versions</b> are stored only in your browser's local storage (IndexedDB) on your device, so the app works offline. The app adds no passcode or encryption of its own, so protection depends on your device lock. The data remains until you delete it.</li>
- <li><b>The doctors directory (optional)</b> is read from a file you pick on your device and kept, with its links to transactions, in the same local storage. It is never sent to Google Drive or any server.</li>
+ <li><b>The doctors directory (optional)</b> is read from a file you pick on your device and kept, with its links to transactions, in the same local storage, <b>encrypted (AES-256)</b>, with an optional passcode. It is never included in transaction share links and never sent to Google Drive or any server.</li>
  <li><b>The Google access token</b> is short-lived (one hour at most), stored on your device until it expires, then discarded. The app uses no refresh tokens and no client secret.</li>
  <li><b>The host (GitHub Pages)</b> serves the app's files only and never receives your file or data. GitHub may log standard technical data such as IP addresses when the page loads, under the <a href="https://docs.github.com/site-policy/privacy-policies/github-general-privacy-statement">GitHub General Privacy Statement</a>.</li>
 </ul>

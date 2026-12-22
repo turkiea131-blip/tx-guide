@@ -51,3 +51,10 @@ saveDocs('fake-docs.xlsx',docs);
 const du=docs.map(r=>[...r]);du[0][3]='قسم الأشعة';du.splice(10,1);du.push([0,'د. طبيب وهمي جديد أول',800001,'قسم الأشعة','الأشعة','استشاري',500009999,1,'n@example.com','على رأس العمل',null,'2026-01-05']);du.reverse();du.forEach((r,i)=>r[0]=i+1);
 saveDocs('fake-docs-updated.xlsx',du);
 saveDocs('fake-docs-other.xlsx',docs.slice(0,30).map(r=>[r[1],r[3]]),['المنسوب','جهة العمل']);
+/* دليل كبير بترتيب أعمدة نظام الموارد البشرية (17 عمودًا)، يُبنى من مولّد البيانات الوهمية نفسه في demo.js */
+globalThis.window=globalThis;globalThis.TX=require('../core.js');require('../demo.js');
+const hr=window.TX_DEMO_DOCS(),big3=Array.from({length:3000},(_,i)=>{const r=[...hr.rows[i%240]];r[0]=5001+i;r[1]=String(700100+i);if(i>=240){r[2]=r[2].replace(/ \S+$/,' الوهمي'+i);r[3]+=' '+i}return r});
+big3[2999][1]=big3[2998][1];big3[2999][2]=big3[2998][2];big3[2999][3]=big3[2998][3];big3[2990][15]='0';
+function saveHR(name,rows){const w=X.utils.book_new();X.utils.book_append_sheet(w,X.utils.aoa_to_sheet([hr.cols,...rows.map(r=>r.map((v,i)=>i===1?{t:'n',v:+v,z:'#,##0'}:v))]),'Sheet 1');X.utils.book_append_sheet(w,X.utils.aoa_to_sheet([['SQL Statement'],['select fake from fake']]),'SQL Statement');fs.writeFileSync(path.join(OUT,name),X.write(w,{type:'buffer',bookType:'xlsx'}));console.log(name,rows.length)}
+saveHR('fake-hr.xlsx',big3);
+const hu=big3.map(r=>[...r]);hu[0][16]='الأشعة';hu[1][1]='999999';hu.splice(5,1);hu.reverse();saveHR('fake-hr-updated.xlsx',hu);

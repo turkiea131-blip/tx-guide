@@ -1,6 +1,6 @@
 'use strict';
 {
-const APP_VER='14',{norm,nf,count}=TX;
+const APP_VER='15',{norm,nf,count}=TX;
 const $=s=>document.querySelector(s),M=$('main'),NAV=$('nav'),dlg=$('#dlg');
 const wideQ=matchMedia('(min-width:960px)'),wide=()=>wideQ.matches;
 const P={home:'M3 10.5 12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z',search:'M11 4a7 7 0 1 0 0 14 7 7 0 0 0 0-14zM20.5 20.5 16 16',stats:'M4 20V11M10 20V4M16 20v-7M21 20H3',flag:'M5 21V4M5 4h13l-3 4.5L18 13H5',gear:'M4 7h9M19 7h1M4 17h1M11 17h9M16 4.5a2.500 2.500 0 1 0 0 5 2.500 2.500 0 0 0 0-5zM8 14.500a2.500 2.500 0 1 0 0 5 2.500 2.500 0 0 0 0-5z',copy:'M9 9h11v11H9zM15 9V4H4v11h5',star:'M12 3.500l2.600 5.400 5.900.8-4.300 4.100 1 5.900L12 16.900l-5.200 2.800 1-5.900L3.500 9.700l5.900-.8z',back:'M9 5l7 7-7 7',x:'M6 6l12 12M18 6 6 18',ok:'M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zM8 12.200l2.800 2.800L16 9.500',warn:'M12 4 2.800 20h18.400zM12 10v4.500M12 17.300v.1',sync:'M20 11a8 8 0 0 0-14.500-3.500L4 9M4 4v5h5M4 13a8 8 0 0 0 14.500 3.500L20 15M20 20v-5h-5',cloud:'M7 19a4.500 4.500 0 0 1-.5-9A6 6 0 0 1 18 11.200 4 4 0 0 1 17.500 19z',off:'M7 19a4.500 4.500 0 0 1-.5-9M9.500 6A6 6 0 0 1 18 11.200a4 4 0 0 1 1.800 6.300M4 4l16 16',up:'M12 16V4M7 9l5-5 5 5M4 17v3h16v-3',undo:'M4 9h11a5 5 0 0 1 0 10H9M8 5 4 9l4 4',phone:'M8 2.500h8a1 1 0 0 1 1 1v17a1 1 0 0 1-1 1H8a1 1 0 0 1-1-1v-17a1 1 0 0 1 1-1zM11 18.500h2',lock:'M6 11h12v9H6zM8.500 11V8a3.500 3.500 0 0 1 7 0v3',trash:'M4 7h16M9 7V4h6v3M6.500 7l1 13h9l1-13',shield:'M12 3l8 3v6c0 4.500-3.200 7.700-8 9-4.800-1.300-8-4.500-8-9V6z',files:'M8 3h7l4 4v10H8zM15 3v4h4M5 7v14h11',route:'M5 12h13M13 7l5 5-5 5M5 6v12',note:'M5 4h14v11l-5 5H5zM14 20v-5h5M8.500 8.500h7M8.500 12h4',cols:'M4 5h16v14H4zM9.500 5v14M15 5v14'};
@@ -83,7 +83,7 @@ tx(){const r=byId(st.id);return r?`<div class="nar"><div class="bar"><button cla
 stats(){return stats()},
 settings(){return settings()},
 review(){return review()},
-docs(){return Docs.view()},doc(){return Docs.page(st.id)},docrev(){return Docs.review()}
+docs(){return Docs.view()},doc(){return Docs.page(st.id)},docrev(){return Docs.review()},docstat(){return Docs.stats()}
 };
 const split=(top,body)=>`<div class="mdg"><section class="lp" aria-label="القائمة"><div class="top">${top}</div><div class="scr">${body}</div></section><aside class="dp dk" id="det" aria-label="تفاصيل المعاملة" tabindex="-1"></aside></div>`;
 const favBtn=r=>`<button class="ib ${isFav(r)?'on':''}" data-fav="${E(r.id)}" aria-pressed="${isFav(r)}" aria-label="المفضلة" title="${isFav(r)?'إزالة من المفضلة':'إضافة إلى المفضلة'}">${I('star')}</button>`;
@@ -138,13 +138,13 @@ function settings(){
  const fg=TX.group(S.recs.filter(r=>TX.fuValue(r)),TX.fuValue),real=has()&&!sample;
  return`<div class="nar"><div class="bar"><h1>الإعدادات</h1></div><h2 class="sec" style="margin-top:4px">المظهر</h2><ul class="panel set"><li class="wr">${I('moon')}<div><b>وضع العرض</b><p>التلقائي يتبع إعداد الجهاز. ويبقى اختيارك بعد إغلاق التطبيق</p></div><div class="seg" role="group" aria-label="وضع العرض">${[['light','فاتح'],['dark','داكن'],['auto','تلقائي']].map(([k,l])=>`<button data-th="${k}" class="${Theme.value===k?'on':''}" aria-pressed="${Theme.value===k}">${l}</button>`).join('')}</div></li></ul>
 <h2 class="sec">مصدر البيانات</h2>
-<div class="panel"><ul class="set">${li('files',real?E(S.file):sample?'بيانات وهمية':'لا يوجد ملف بعد',real?`ورقة «${E(S.sheet)}»، ${E(count(S.rows.length))}. آخر تحديث ناجح ${E(stamp(S.at))}${S.mod>946684800000?'، وتعديل الملف '+E(stamp(S.mod)):''}`:sample?'للتجربة فقط، لا تُحفظ على الجهاز':'اختر ملف Excel أو اربط Google Drive')}
+<div class="panel"><ul class="set">${li('files',real?E(S.file):sample?'بيانات وهمية':'لا يوجد ملف بعد',real?`ورقة <bdi>«${E(S.sheet)}»</bdi>، ${E(count(S.rows.length))}. آخر تحديث ناجح ${E(stamp(S.at))}${S.mod>946684800000?'، وتعديل الملف '+E(stamp(S.mod)):''}`:sample?'للتجربة فقط، لا تُحفظ على الجهاز':'اختر ملف Excel أو اربط Google Drive')}
 ${li('up','استيراد ملف Excel','XLSX أو XLSM أو XLS أو CSV. لا يتغير الملف الأصلي',b('اختيار ملف','file'))}${has()?li('cols','مطابقة الأعمدة','تحديد العمود المقابل لكل حقل',b('مراجعة','map')):''}${prevInfo&&!sample?li('undo','النسخة السابقة',`${E(count(prevInfo.n))}، محفوظة ${E(stamp(prevInfo.at))}`,b('استرجاع','undo')):''}</ul></div>
 <h2 class="sec">Google Drive</h2><div class="panel"><ul class="set">${L?li('cloud',E(L.name),`${L.email?'<bdi dir="ltr">'+E(L.email)+'</bdi>. ':''}للقراءة فقط. ${L.checked?'آخر تحقق '+E(stamp(L.checked)):'لم يُتحقق بعد'}`):li('cloud','غير مرتبط','يصل التطبيق للملف الذي تختاره فقط، ويقرؤه دون تعديل',Drive.cfgOK()?b('ربط','pick','p'):'')}</ul>${L?`<div class="bts">${b('تحديث الآن','sync')}${b('تغيير الملف','pick')}${b('تسجيل الخروج وإلغاء الربط','goff','red')}</div><ul class="set" style="border-top:1px solid var(--ln2)">${li('sync','التحقق التلقائي','عند فتح التطبيق وأثناء استخدامه مع توفر الإنترنت',sw('auto',L.auto!==false,'التحقق التلقائي'))}</ul>`:''}${Drive.cfgOK()?`<div class="bts" style="padding-top:${L?14:0}px">${b('ربط برابط ملف سبق اختياره','url')}</div>`:`<form class="adv" data-gc style="margin:0"><p class="hint w2">أدخل المعرّفات العامة لمشروعك في Google Cloud.</p>${[['clientId','معرّف العميل (Client ID)'],['apiKey','مفتاح المنتقي (API key)'],['appId','رقم المشروع']].map(([k,l])=>`<label class="w2">${l}<input class="fld" name="${k}" dir="ltr" autocomplete="off" value="${E((Drive.conf||{})[k])}"></label>`).join('')}<button class="btn p w2">حفظ</button></form>`}</div>
 ${shareBox(li,b)}
 ${fg.length?`<h2 class="sec">قيم المتابعة</h2><div class="panel"><p class="hint pad">القيم الموجودة في ملفك. فعّل ما يعني أن المعاملة ما زالت تحتاج متابعة.</p><ul class="set">${fg.map(g=>{const p=prefs.fu[g.k];return`<li><div><b>${E(g.label)}</b><p>${E(count(g.n))}</p></div>${sw('fu:'+g.k,p==null?TX.fuDefault(g.label):p,g.label)}</li>`}).join('')}</ul></div>`:has()?`<h2 class="sec">قيم المتابعة</h2><div class="panel"><p class="hint pad" style="padding-bottom:14px">${S.map.fu<0?'لا يوجد عمود «المتابعة» في الملف الحالي. أضفه في Excel، أو حدده من «مطابقة الأعمدة».':'عمود المتابعة فارغ في الملف الحالي.'}</p></div>`:''}
 ${Docs.settings(li,b)}
-<h2 class="sec">الخصوصية</h2><ul class="panel set">${li('files','البيانات على هذا الجهاز','محفوظة محليًا دون رمز دخول أو تشفير إضافي. من يفتح جهازك يستطيع فتح التطبيق، فاحرص على قفل الجهاز نفسه')}${V10?li('lock','بيانات مشفّرة من النسخة 10','لم تُنقل بعد. تحتاج رمزها مرة واحدة',b('نقل','v10','p')+b('حذف','v10drop','red')):''}
+<h2 class="sec">الخصوصية</h2><ul class="panel set">${li('files','البيانات على هذا الجهاز','المعاملات محفوظة محليًا دون رمز دخول أو تشفير إضافي، ودليل الأطباء محفوظ مشفّرًا. من يفتح جهازك يستطيع فتح التطبيق، فاحرص على قفل الجهاز نفسه')}${V10?li('lock','بيانات مشفّرة من النسخة 10','لم تُنقل بعد. تحتاج رمزها مرة واحدة',b('نقل','v10','p')+b('حذف','v10drop','red')):''}
 ${li('shield','إخفاء مواضيع المعاملات السرية','التي جهتها أو توجيهها «سري» أو «سري للغاية»، حتى تضغط لعرضها',sw('secret',prefs.secret,'إخفاء مواضيع المعاملات السرية'))}${li('phone','إخفاء المحتوى عند مغادرة التطبيق','حتى لا تظهر المعاملات في مبدّل التطبيقات',sw('veil',prefs.veil,'إخفاء المحتوى عند مغادرة التطبيق'))}${real||V10||Drive.link_||Docs.real?li('trash','حذف كل البيانات','المعاملات ودليل الأطباء والمفضلة والإعدادات وربط Google Drive من هذا الجهاز',b('حذف','wipe','red')):''}</ul>
 <h2 class="sec">التطبيق</h2><ul class="panel set">${li(offline?'ok':'off',offline?'جاهز للعمل دون إنترنت':'العمل دون إنترنت غير جاهز بعد',(persisted?'التخزين الدائم مفعّل. ':'')+'الإصدار '+APP_VER)}${matchMedia('(display-mode: standalone)').matches||navigator.standalone?'':li('phone','التثبيت على iPhone','من Safari: مشاركة، ثم إضافة إلى الشاشة الرئيسية')}</ul><p class="chips"><a class="btn s" href="privacy.html">سياسة الخصوصية</a><a class="btn s" href="terms.html">شروط الاستخدام</a></p></div>`;
 }
@@ -187,7 +187,7 @@ function draw(anim,keep){
  const s=scr();if(s)s.scrollTop=keep===true?y:0;
 }
 function nav(){
- const c=S.recs.filter(needs).length,root=v=>v==='review'?'settings':v==='doc'||v==='docrev'?'docs':v,from=st.v==='tx'?[...stack].reverse().find(h=>h.st.v!=='tx'):null,tab=root(st.v==='tx'?from?from.st.v:'search':st.v),y=syncState();
+ const c=S.recs.filter(needs).length,root=v=>v==='review'?'settings':/^doc/.test(v)?'docs':v,from=st.v==='tx'?[...stack].reverse().find(h=>h.st.v!=='tx'):null,tab=root(st.v==='tx'?from?from.st.v:'search':st.v),y=syncState();
 /* تُبنى الأزرار مرة واحدة ثم تتغير حالتها فقط، حتى تتحرك خلفية التحديد بنعومة ولا يضيع تركيز لوحة المفاتيح */
  if(!NAV.firstChild)NAV.innerHTML=`<div class="id">${LOGO}<div><b>دليل المعاملات</b><span class="o">الإدارة الطبية</span></div></div><i class="pl" aria-hidden="true"></i>`+[['home','الرئيسية','home'],['search','البحث','search'],['stats','الإحصاءات','stats'],['follow','المتابعة','flag'],['docs','الأطباء','doc'],['settings','الإعدادات','gear']].map(([v,l,i])=>`<button data-v="${v}"><span class="ic">${I(i)}</span><span>${l}</span>${v==='follow'?'<span class="bd" hidden></span>':''}</button>`).join('')+'<div class="ft"></div>';
  NAV.querySelectorAll('[data-v]').forEach((b,i)=>{const v=b.dataset.v,on=tab===v;b.classList.toggle('on',on);if(on){b.setAttribute('aria-current','page');NAV.style.setProperty('--i',i)}else b.removeAttribute('aria-current');b.disabled=!has()&&!['home','settings','docs'].includes(v)});
@@ -390,7 +390,7 @@ function moveV10(){
     const was=S.recs.map(r=>r.id),a=TX.records(S.cols,S.rows,S.map);TX.assignIds(a,build(x.cur).recs);
     const mv=Object.fromEntries(was.map((id,i)=>[id,a[i].id])),fv={};for(const id in prefs.favs)fv[mv[id]||id]=prefs.favs[id];
     const p=x.prefs||{};x.prefs={...prefs,favs:{...p.favs,...fv},fu:{...p.fu,...prefs.fu}};
-    x.prev=x.cur;x.prevInfo={file:x.cur.file,sheet:x.cur.sheet,at:x.cur.at,n:x.cur.rows.length};x.cur={...slim(S),ids:a.map(r=>r.id)};x.docLinks=Docs.remap(mv);
+    x.prev=x.cur;x.prevInfo={file:x.cur.file,sheet:x.cur.sheet,at:x.cur.at,n:x.cur.rows.length};x.cur={...slim(S),ids:a.map(r=>r.id)};const dl=await Docs.remap(mv);if(dl)x.docLinks=dl;
    }else if(cur){delete x.cur;delete x.prev;delete x.prevInfo;delete x.prefs}
    if(Drive.link_){delete x.glink;delete x.gtok;delete x.gconf}
    await Store.moveV10(x);n=x.cur?x.cur.rows.length:0;
@@ -427,7 +427,7 @@ document.addEventListener('click',e=>{
  const b=e.target.closest('button');if(!b||b.disabled)return;const d=b.dataset;
  if(d.do)return DO[d.do](b);if(Docs.click(b))return;
  if(d.th){Theme.set(d.th);draw(false,true);$(`[data-th=${d.th}]`)?.focus();return}
- if(d.v){if(d.v===st.v){const s=scr();if(s)s.scrollTo({top:0});return}const o=snap();if(d.v==='search'){f=TX.F0();sort='auto';adv=false}lim=30;sel=null;if(d.v==='docs')Docs.restore();return go({v:d.v},o)}
+ if(d.v){if(d.v===st.v){const s=scr();if(s)s.scrollTo({top:0});return}const o=snap();if(d.v==='search'){f=TX.F0();sort='auto';adv=false}lim=30;sel=null;if(d.v==='docs'&&!/^doc/.test(st.v))Docs.restore();return go({v:d.v},o)}
  if(d.go)return openSearch(JSON.parse(d.go));if(d.tx)return openTx(d.tx);if('back'in d)return back();
  if('adv'in d){adv=!adv;return draw(false,true)}
  if(d.tg){f[d.tg]=!f[d.tg];lim=30;return draw(false,true)}
@@ -446,7 +446,7 @@ document.addEventListener('click',e=>{
  if(d.cd)return copy([['رقم المعاملة',r.noNum?'بدون':r.num],['التاريخ',r.day||r.date],['الموضوع',r.subj],['الجهة المرسلة',r.from],['التوجيه',r.route],['الملاحظات',r.note],['المتابعة',r.fu],...r.x].map(([k,v])=>`${k}: ${v||'لا يوجد'}`).join('\n'),'نُسخت تفاصيل المعاملة');
  if(d.fav){if(isFav(r))delete prefs.favs[r.id];else prefs.favs[r.id]=Date.now();savePrefs();if(MD()){const s=scr(),y=s.scrollTop;if(st.v==='follow')draw(false,true);else{results();s.scrollTop=y}}else draw(false,true);toast(isFav(r)?'أُضيفت إلى المفضلة':'أُزيلت من المفضلة')}
 });
-document.addEventListener('submit',e=>{const x=e.target;if(x.closest('dialog'))return;e.preventDefault();
+document.addEventListener('submit',e=>{const x=e.target;if(x.closest('dialog'))return;e.preventDefault();if('dunlock'in x.dataset)return Docs.submit(x);
  if('qs'in x.dataset)openSearch({q:x.q.value});
  else if('gc'in x.dataset)Drive.config({clientId:x.clientId.value.trim(),apiKey:x.apiKey.value.trim(),appId:x.appId.value.trim()}).then(k=>{if(k){draw(false,true);toast('حُفظت إعدادات Google')}},z=>toast(z.message));
  else{adv=false;draw()}
@@ -476,11 +476,12 @@ document.addEventListener('keydown',e=>{
 document.addEventListener('pointerover',e=>{const b=e.target.closest&&e.target.closest('[data-tip]');if(b)showTip(b);else hideTip()});
 document.addEventListener('focusin',e=>{const b=e.target.closest&&e.target.closest('[data-tip]');if(b&&b.matches(':focus-visible'))showTip(b);else hideTip()});
 addEventListener('scroll',hideTip,{passive:true,capture:true});
-wideQ.addEventListener('change',()=>{if(st.v==='tx'&&wide()&&byId(st.id)){const id=st.id;st={v:'search'};f=TX.F0();sel=id}else if(st.v==='doc'&&wide()){const o=Docs.snap();o.sel=st.id;o.q=o.dep=o.spec='';st={v:'docs'};Docs.restore(o)}draw(false,true)});
+wideQ.addEventListener('change',()=>{if(st.v==='tx'&&wide()&&byId(st.id)){const id=st.id;st={v:'search'};f=TX.F0();sel=id}else if(st.v==='doc'&&wide()){const id=st.id;st={v:'docs'};Docs.only(id)}draw(false,true)});
 addEventListener('online',()=>{syncUI();Drive.poke(0);Share.poke(0)});addEventListener('offline',syncUI);
 
 /* ---------- التشغيل ---------- */
 Docs.init({E,I,hl,stamp,wide,toast,prog,ask,copy,errText,chan,canStore,persist,readFile,inWorker,snap,go,draw,back,masked,row,endDemo,scr:()=>scr(),st:()=>st,recs:()=>S.recs,tx:byId,sample:()=>sample,busy:()=>importing,lock:v=>{importing=v},hold:t=>{hold=t===0?0:Date.now()+300000},
+ home2(){st={v:'docs'};stack=stack.filter(h=>!/^doc/.test(h.st.v));history.replaceState({n:stack.length},'');draw(true)},swap(v){st={v};draw(true)},
  home(){if(st.v==='docrev'){st={v:'docs'};stack=[];history.replaceState({n:0},'')}draw(true)},
  openIds(ids,lb){openSearch({ids:new Set(ids),lb})}});
 Share.init({has:()=>has()&&!sample,importing:()=>importing||!!D||Docs.pending,changed(){if(!has()&&st.v==='home'&&phase==='open')draw(false,true);else syncUI()},note:m=>toast(m),adopt,joined:()=>draw(false,true),data:()=>({...slim(S),fu:prefs.fu}),
