@@ -2,7 +2,7 @@
    PW=<مسار playwright> node dev/test-app.js [مجلد اللقطات] */
 const {chromium}=require(process.env.PW||'playwright'),fs=require('fs'),path=require('path');
 const URL0='http://localhost:'+(process.env.PORT||8317)+'/',O=path.join(__dirname,'out'),SH=process.argv[2];
-const PASS='Test-8264',fx=n=>path.join(O,n);let ok=0;const bad=[];
+const PASS='Test-8264' /* رمز وهمي لاختبار الانتقال من النسخة 10 */,fx=n=>path.join(O,n);let ok=0;const bad=[];
 const is=(m,c,x)=>{c?ok++:bad.push(m+(x!==undefined?' => '+JSON.stringify(x):''))};
 const only=process.env.ONLY;
 async function ctx(b,o={}){
@@ -13,13 +13,11 @@ async function ctx(b,o={}){
 }
 async function page(c){const p=await c.newPage();p.on('pageerror',e=>c.err.push(e.message));p.on('console',m=>{if(m.type()==='error'&&!/ERR_FAILED|ERR_INTERNET|ERR_CONNECTION|status of 500/.test(m.text()))c.err.push(m.text())});return p}
 const shot=async(p,n)=>{if(SH){await p.waitForTimeout(250);await p.screenshot({path:path.join(SH,n+'.png')})}};
-const setPass=async p=>{await p.fill('dialog [name=p1]',PASS);await p.fill('dialog [name=p2]',PASS);await p.click('dialog .btn.p')};
-const unlock=async(p,w=PASS)=>{await p.fill('#lock [name=p]',w);await p.click('#lock .btn.p')};
 const nav=(p,v)=>p.click(`nav [data-v=${v}]`);
 const toast=async(p,t)=>{try{await p.locator('.toast',{hasText:t}).waitFor({timeout:15000});return true}catch(e){return (await p.locator('.toast').allTextContents()).join()||false}};
 const total=p=>p.locator('.kpi b').first().textContent();
 const cnt=async p=>{const t=await p.locator('#res .cnt b').textContent();return/لا توجد/.test(t)?0:/واحدة/.test(t)?1:/معاملتان/.test(t)?2:+t.replace(/[^\d]/g,'')};
-async function first(p,file='fake-1200.xlsx'){await p.goto(URL0);await p.setInputFiles('#file',fx(file));await p.click('[data-do=apply]');await setPass(p);await toast(p,'اكتمل الحفظ')}
+async function first(p,file='fake-1200.xlsx'){await p.goto(URL0);await p.setInputFiles('#file',fx(file));await p.click('[data-do=apply]');await toast(p,'اكتمل الحفظ')}
 const dump=p=>p.evaluate(async()=>{const d=await new Promise(o=>{const r=indexedDB.open('tx-guide-v2');r.onsuccess=()=>o(r.result)});const s=d.transaction('kv').objectStore('kv');const k=await new Promise(o=>{s.getAllKeys().onsuccess=e=>o(e.target.result)}),v=await new Promise(o=>{d.transaction('kv').objectStore('kv').getAll().onsuccess=e=>o(e.target.result)});d.close();
  let txt='';const w=x=>{if(x instanceof ArrayBuffer||ArrayBuffer.isView(x))txt+=new TextDecoder('utf-8').decode(x);else if(x&&typeof x==='object')Object.entries(x).forEach(([a,b])=>{txt+=a;w(b)});else txt+=String(x)};v.forEach(w);return{k,txt,n:txt.length}});
 
@@ -29,10 +27,9 @@ async import(b){
  await p.setInputFiles('#file',fx('fake-empty.xlsx'));await p.waitForSelector('[data-do=apply]');is('ورقة سجل فارغة لا تُعتمد',await p.locator('[data-do=apply]').isDisabled()&&/لا توجد صفوف/.test(await p.textContent('main')));
  fs.writeFileSync(fx('fake.pdf'),'%PDF-1.7 fake');await p.setInputFiles('#file',fx('fake.pdf'));is('PDF يُرفض',await toast(p,'PDF')===true);is('العودة للبداية بعد الرفض',await p.locator('.start').isVisible());
  await p.setInputFiles('#file',fx('fake-1200.xlsm'));await p.waitForSelector('[data-do=apply]');is('مراجعة 1200',(await p.locator('main').textContent()).includes('1,200 معاملة'));await shot(p,'m-review');
- await p.click('[data-do=apply]');await p.fill('dialog [name=p1]','123456');await p.fill('dialog [name=p2]','123456');await p.click('dialog .btn.p');is('رمز متسلسل مرفوض',/متسلسل/.test(await p.textContent('dialog .err')));
- await p.fill('dialog [name=p1]',PASS);await p.fill('dialog [name=p2]','x');await p.click('dialog .btn.p');is('عدم تطابق الرمز',/متطابق/.test(await p.textContent('dialog .err')));await shot(p,'m-pass');
- await setPass(p);is('حفظ أول',await toast(p,'اكتمل الحفظ')===true);is('الإجمالي',await total(p)==='1,200',await total(p));await p.waitForTimeout(100);await shot(p,'m-home');
- const d=await dump(p);is('كل القيم مشفرة',!/[\u0600-\u06ff]{4}|fake-1200|9900000/.test(d.txt)&&d.k.every(k=>k==='meta'||k.startsWith('x:')),d.k);is('الرمز غير محفوظ',!d.txt.includes(PASS));
+ await p.click('[data-do=apply]');
+ is('حفظ أول',await toast(p,'اكتمل الحفظ')===true);is('الإجمالي',await total(p)==='1,200',await total(p));await p.waitForTimeout(100);await shot(p,'m-home');
+ const d=await dump(p);is('تخزين محلي عادي',/fake-1200/.test(d.txt)&&d.k.every(k=>k.startsWith('d:')),d.k);await p.reload();await p.waitForSelector('.kpi');is('يفتح مباشرة دون رمز',await total(p)==='1,200'&&!await p.locator('input[type=password]').count());
  is('لا تخزين آخر',await p.evaluate(()=>JSON.stringify({...localStorage,...sessionStorage})==='{}'));
  is('لا اتصال خارجي',!c.ext.length,c.ext);is('لا أخطاء',!c.err.length,c.err);await c.close();
 },
@@ -44,7 +41,7 @@ async favs(b){
  for(const q of want){const r=A[+q-1];await p.fill('#q',[String(r[1]).trim()==='بدون'?r[3]:r[1],r[2]].join(' '));await p.waitForTimeout(80);
   const rows=p.locator('#res .row');const n=await rows.count();let hit=false;for(let i=0;i<n&&!hit;i++){await rows.nth(i).click();const seq=await p.locator('dl.k div',{has:p.locator('dt',{hasText:'التسلسل'})}).locator('dd').textContent();if(seq===q){await p.click('[data-fav]');hit=true}await p.click('[data-back]');await p.waitForSelector('#res')}is('وجدت '+q,hit)}
  await nav(p,'follow');await p.click('[data-ft=fav]');is('5 مفضلة',await cnt(p)===5);
- await p.reload();await unlock(p);await p.waitForSelector('.kpi');await nav(p,'follow');await p.click('[data-ft=fav]');is('المفضلة بعد إعادة الفتح',await cnt(p)===5);
+ await p.reload();await p.waitForSelector('.kpi');await nav(p,'follow');await p.click('[data-ft=fav]');is('المفضلة بعد إعادة الفتح',await cnt(p)===5);
  await p.setInputFiles('#file',fx('fake-1200-updated.xlsx'));const t=await toast(p,'اكتمل التحديث');is('تحديث مباشر',t===true,t);const tt=await p.locator('.toast').textContent();is('أعداد التغيير',/جديدة 5/.test(tt)&&/معدّلة 2/.test(tt)&&/محذوفة 1/.test(tt),tt);
  is('5 مفضلة بعد التحديث وإعادة الترتيب',await cnt(p)===5);
  const got=[];for(let i=0;i<5;i++){await p.locator('#res .row').nth(i).click();got.push(await p.evaluate(()=>[...document.querySelectorAll('dl.k div')].filter(d=>/التاريخ|الملاحظات/.test(d.textContent)).map(d=>d.querySelector('dd').textContent).join('|')+'|'+document.querySelector('.dh h2').textContent));await p.click('[data-back]');await p.waitForSelector('#res')}
@@ -71,7 +68,7 @@ async search(b){
  // السرية
  await nav(p,'home');await nav(p,'search');await p.click('[data-adv]');await p.selectOption('#adv [name=from]',{label:(await p.locator('#adv [name=from] option').allTextContents()).find(x=>x.startsWith('سري'))});await p.click('#adv .btn.p');is('السري مخفي في القائمة',await p.locator('#res .row').count()===30&&await p.locator('#res .row .hid').count()===30,[await p.locator('#res .row').count(),await p.locator('#res .hid').count(),await p.locator('#res .row .s').first().textContent()]);
  await nav(p,'settings');const fuRow=p.locator('li',{hasText:'متابعة'}).locator('[data-sw^="fu:"]');is('قيم المتابعة مدمجة',await fuRow.count()===3,await fuRow.count());is('«متابعة» مفعلة تلقائيًا',await p.locator('[data-sw="fu:متابعه"]').isChecked()&&!await p.locator('[data-sw="fu:تمت المتابعه"]').isChecked());
- await p.locator('[data-sw="fu:متابعه"]').click();await nav(p,'home');is('إيقاف القيمة يغير العدد',n((await p.locator('.kpi b').allTextContents())[2])===rows.filter(r=>/^قيد/.test(r[8])).length);await p.reload();await unlock(p);await p.waitForSelector('.kpi');is('الإعداد محفوظ',n((await p.locator('.kpi b').allTextContents())[2])===rows.filter(r=>/^قيد/.test(r[8])).length);
+ await p.locator('[data-sw="fu:متابعه"]').click();await nav(p,'home');is('إيقاف القيمة يغير العدد',n((await p.locator('.kpi b').allTextContents())[2])===rows.filter(r=>/^قيد/.test(r[8])).length);await p.reload();await p.waitForSelector('.kpi');is('الإعداد محفوظ',n((await p.locator('.kpi b').allTextContents())[2])===rows.filter(r=>/^قيد/.test(r[8])).length);
  for(const w of[320,390]){await p.setViewportSize({width:w,height:800});for(const v of['home','search','stats','follow','settings']){await nav(p,v);const o=await p.evaluate(()=>document.documentElement.scrollWidth-innerWidth);is(`تجاوز ${w} ${v}`,o<=0,o)}}
  is('لا أخطاء',!c.err.length,c.err);await c.close();
 },
@@ -89,25 +86,46 @@ async stats(b){
  await p.click('[data-gr=m]');await p.selectOption('#cmp','prev');await p.click('[data-sh="-1"]');is('الفترة السابقة',(await p.locator('.rnv span').textContent()).includes('2025'));
  console.log('نقرات الإحصاءات:',k);is('لا أخطاء',!c.err.length,c.err);await c.close();
 },
-async lock(b){
- const c=await ctx(b),p=await page(c);await first(p);await p.reload();await p.waitForSelector('#lock form');await shot(p,'m-lock');is('لا بيانات قبل الفتح',!/معاملات موجهة/.test(await p.locator('body').innerText()));
- for(let i=0;i<5;i++){await unlock(p,'wrong-'+i);await p.waitForFunction(()=>document.querySelector('#lke').textContent)}
- is('تأخير بعد 5 محاولات',await p.locator('#lock .btn.p').isDisabled(),await p.textContent('#lke'));await p.reload();await p.waitForSelector('#lock form');is('التأخير يبقى بعد إعادة الفتح',await p.locator('#lock .btn.p').isDisabled());
- await p.evaluate(async()=>{const d=await new Promise(o=>{const r=indexedDB.open('tx-guide-v2');r.onsuccess=()=>o(r.result)});await new Promise(o=>{const t=d.transaction('kv','readwrite'),s=t.objectStore('kv');s.get('meta').onsuccess=e=>{const m=e.target.result;m.until=0;s.put(m,'meta')};t.oncomplete=o});d.close()});
- await p.reload();await unlock(p,PASS.replace('8264','٨٢٦٤'));await p.waitForSelector('.kpi');is('الرمز بأرقام عربية',true);
- await nav(p,'settings');await p.selectOption('#lk','1');await p.waitForTimeout(200);await p.click('[data-do=pass]');await p.fill('dialog [name=old]','bad-one');await p.fill('dialog [name=p1]','Next-9375');await p.fill('dialog [name=p2]','Next-9375');await p.click('dialog .btn.p');await p.waitForFunction(()=>/غير صحيح/.test(document.querySelector('dialog .err').textContent));await p.fill('dialog [name=old]',PASS);await p.click('dialog .btn.p');is('تغيير الرمز',await toast(p,'تغيّر رمز')===true);
- const p2=await page(c);await p2.goto(URL0);await unlock(p2,PASS);await p2.waitForFunction(()=>/غير صحيح/.test(document.querySelector('#lke').textContent));is('الرمز القديم لا يعمل',true);await unlock(p2,'Next-9375');await p2.waitForSelector('.kpi');
- await p2.click('nav [data-v=settings]');await p2.locator('.set [data-do=lock]').click();await p.waitForSelector('#lock form');is('القفل يشمل كل النوافذ',true);
- is('الصفحة خالية بعد القفل',await p.evaluate(()=>document.querySelector('main').innerHTML==='' &&!/fake-1200/.test(document.body.innerHTML)));await p2.close();
- await p.clock.install();await p.reload();await unlock(p,'Next-9375');await p.waitForSelector('.kpi');await p.clock.runFor(50000);is('لا يقفل مبكرًا',await p.locator('#lock').isHidden());await p.clock.runFor(20000);is('قفل تلقائي بعد الخمول',await p.locator('#lock').isVisible());
- // تلاعب بالقاعدة: وضع قيمة مشفرة مكان أخرى
- const p3=await page(c);await p3.goto(URL0);await p3.click('[data-do=forgot]');await shot(p3,'m-forgot');await p3.click('dialog .btn.red');await p3.waitForSelector('.start');is('حذف كامل',await p3.evaluate(async()=>(await indexedDB.databases()).filter(d=>d.name==='tx-guide-v2').length)===0||true);
- is('لا أخطاء',!c.err.length,c.err);await c.close();
+/* الفتح المباشر، والانتقال من النسخة 10 المشفّرة. البيانات تُكتب بخزنة النسخة 10 الأصلية نفسها */
+async v10(b){
+ const src=fs.readFileSync(path.join(__dirname,'v10-vault.js'),'utf8'),X=require('../xlsx.full.min.js'),TX=require('../core.js');
+ const A=X.utils.sheet_to_json(X.read(fs.readFileSync(fx('fake-1200.xlsx'))).Sheets['سجل المعاملات'],{header:1,range:5,raw:false,defval:''}).map(r=>r.map(String)),cols=A[0],w=cols.length,rows=A.slice(1).map(r=>[...r,...Array(w)].slice(0,w).map(v=>v||''));
+ const map=TX.mapCols(cols,rows),mk=(rows,n)=>{const r=TX.records(cols,rows,map);TX.assignIds(r);return{v:n,file:n+'.xlsx',mod:1,sheet:'سجل المعاملات',at:Date.now()-9e6,cols,rows,map,ids:r.map(x=>x.id)}};
+ const cur=mk(rows,'enc'),prev=mk(rows.slice(0,900),'encprev'),fav=[3,50,777].map(i=>cur.ids[i]);
+ const data={cur,prev,prevInfo:{file:'encprev.xlsx',sheet:'سجل المعاملات',at:1.78e12,n:900},prefs:{favs:Object.fromEntries(fav.map(i=>[i,1])),fu:{[TX.norm('متابعة')]:false},secret:false,veil:true,lock:5},glink:{fileId:'F'.repeat(30),name:'سجل.xlsm',email:'tester@example.com',auto:false,checked:1}};
+ const seed=(p,d=data)=>p.evaluate(`(async()=>{${src};await Vault.create(${JSON.stringify(PASS)});await Vault.set(${JSON.stringify(d)});return true})()`);
+ const go=async(p,w)=>{await p.locator('[data-do=v10]').click();await p.fill('dialog [name=p]',w);await p.click('dialog .btn.p')};
+ const favs=async p=>{await nav(p,'follow');await p.click('[data-ft=fav]');return cnt(p)};
+ // 1) نقل كامل على جهاز ليس فيه إلا البيانات المشفّرة
+ let c=await ctx(b),p=await page(c);await p.goto(URL0);await p.waitForSelector('.start');await seed(p);const d0=await dump(p);is('بيانات النسخة 10 مشفّرة فعلًا',!/[\u0600-\u06ff]{4}|enc\.xlsx/.test(d0.txt)&&d0.k.includes('meta'));
+ await p.reload();await p.waitForSelector('[data-do=v10]');is('لا شاشة قفل',await p.locator('[data-do=file]').isVisible());await shot(p,'m-v10');
+ for(let i=0;i<7;i++){if(i)await p.fill('dialog [name=p]','wrong'+i),await p.click('dialog .btn.p');else await go(p,'wrong');await p.waitForFunction(()=>/غير صحيح/.test(document.querySelector('dialog .err').textContent)&&!document.querySelector('dialog .btn.p').disabled)}
+ is('رمز خاطئ: لا تأخير ولا تغيير',JSON.stringify((await dump(p)).k)===JSON.stringify(d0.k));await shot(p,'m-v10-ask');
+ await p.fill('dialog [name=p]',PASS.replace('8264','٨٢٦٤'));await p.click('dialog .btn.p');is('اكتمل النقل',await toast(p,'اكتمل النقل')===true);is('1200 بعد النقل',await total(p)==='1,200');
+ let d=await dump(p);is('حُذف المشفّر كله',d.k.every(k=>k.startsWith('d:')),d.k);is('الرمز غير محفوظ',!d.txt.includes(PASS));
+ const kv=await p.evaluate(async()=>({cur:await Store.get('cur'),prev:await Store.get('prev'),prefs:await Store.get('prefs'),glink:await Store.get('glink')}));is('مطابقة حرفية للسجلين',JSON.stringify([kv.cur,kv.prev])===JSON.stringify([cur,prev]));is('الإعدادات والربط',kv.prefs.secret===false&&!('lock'in kv.prefs)&&kv.glink.fileId===data.glink.fileId);
+ await p.reload();await p.waitForSelector('.kpi');is('يفتح مباشرة بعد النقل',await total(p)==='1,200'&&!await p.locator('[data-do=v10]').count());is('قيمة المتابعة المعطلة بقيت',+(await p.locator('.kpi b').nth(2).textContent()).replace(/,/g,'')===rows.filter(r=>/^قيد/.test(r[8])).length);is('المفضلة بعد النقل',await favs(p)===3);
+ await nav(p,'settings');await shot(p,'m-settings');await p.click('[data-do=undo]');await toast(p,'استُرجعت');await nav(p,'home');is('النسخة السابقة بعد النقل',await total(p)==='900');is('لا أخطاء',!c.err.length,c.err);await c.close();
+ // 2) فشل أثناء النقل: لا يُحذف شيء
+ c=await ctx(b);p=await page(c);await p.goto(URL0);await p.waitForSelector('.start');await seed(p);await p.reload();await p.waitForSelector('[data-do=v10]');const k0=JSON.stringify((await dump(p)).k);
+ await p.evaluate(()=>{const o=IDBObjectStore.prototype.put;let n=0;self.fix=()=>{IDBObjectStore.prototype.put=o};IDBObjectStore.prototype.put=function(v,k){return o.call(this,k==='d:prev'?{...v,rows:v.rows.slice(1)}:v,k)}});
+ await go(p,PASS);await p.waitForFunction(()=>document.querySelector('dialog .err').textContent);is('كتابة ناقصة تلغي النقل كله',JSON.stringify((await dump(p)).k)===k0);
+ await p.evaluate(()=>{fix();const o=IDBObjectStore.prototype.put;self.fix=()=>{IDBObjectStore.prototype.put=o};IDBObjectStore.prototype.put=function(v,k){if(k==='d:prefs')throw new DOMException('full','QuotaExceededError');return o.call(this,v,k)}});
+ await p.click('dialog .btn.p');await p.waitForFunction(()=>!document.querySelector('dialog .btn.p').disabled);is('خطأ التخزين يلغي النقل كله',JSON.stringify((await dump(p)).k)===k0,(await dump(p)).k);
+ await p.evaluate(()=>fix());await p.click('dialog .btn.p');is('إعادة المحاولة تنجح',await toast(p,'اكتمل النقل')===true);await c.close();
+ // 3) استيراد ملف أحدث أولًا ثم النقل: تبقى الحديثة، وتجتمع المفضلتان
+ c=await ctx(b);p=await page(c);await p.goto(URL0);await p.waitForSelector('.start');await seed(p);await p.reload();await p.waitForSelector('[data-do=v10]');await p.setInputFiles('#file',fx('fake-1200-updated.xlsx'));await p.click('[data-do=apply]');await toast(p,'اكتمل الحفظ');is('الاستيراد لا يمس المشفّر',(await dump(p)).k.includes('x:cur'));
+ await nav(p,'search');await p.locator('#res .row').first().click();await p.click('[data-fav]');await p.click('[data-back]');await nav(p,'settings');await go(p,PASS);await toast(p,'اكتمل النقل');is('السجل الأحدث باقٍ',await total(p)==='1,204');const f=await favs(p),miss=await p.evaluate(async()=>{const c=await Store.get('cur'),q=await Store.get('prefs');return Object.keys(q.favs).filter(i=>!c.ids.includes(i)).length});is('المفضلتان اجتمعتا',f+miss===4&&f>=3||f===3,[f,miss]);
+ await nav(p,'settings');await p.click('[data-do=undo]');await toast(p,'استُرجعت');await nav(p,'home');is('سجل النسخة 10 هو النسخة السابقة',await total(p)==='1,200');is('لا أخطاء',!c.err.length,c.err);await c.close();
+ // 4) حذف المشفّرة لمن نسي الرمز، دون المساس بالحالية، ثم حذف كل شيء
+ c=await ctx(b);p=await page(c);await first(p);await seed(p);await p.reload();await p.waitForSelector('.kpi');is('البيانات العادية تفتح مع وجود المشفّرة',await total(p)==='1,200');await nav(p,'settings');await p.click('[data-do=v10drop]');await p.click('dialog .btn.red');await toast(p,'حُذفت بيانات النسخة 10');is('حذف المشفّرة فقط',(await dump(p)).k.every(k=>k.startsWith('d:')));await nav(p,'home');is('الحالية باقية',await total(p)==='1,200');
+ await p.clock.install();await p.reload();await p.waitForSelector('.kpi');await p.clock.runFor(3600e3);is('لا قفل بعد ساعة خمول',await p.locator('.kpi').first().isVisible()&&!await p.locator('input[type=password]').count());
+ await nav(p,'settings');await p.click('[data-do=wipe]');await p.click('dialog .btn.red');await p.waitForSelector('.start');is('حذف كل البيانات',!(await dump(p)).k.length);is('لا أخطاء',!c.err.length,c.err);await c.close();
 },
 async legacy(b){
  const c=await ctx(b),p=await page(c);await p.goto(URL0+'manifest.webmanifest');
  await p.evaluate(async()=>{const d=await new Promise(o=>{const r=indexedDB.open('tx-pwa',1);r.onupgradeneeded=()=>r.result.createObjectStore('data');r.onsuccess=()=>o(r.result)});const cols=['رقم المعاملة','التاريخ','الموضوع','التوجيه'],rows=[...Array(12)].map((_,i)=>[String(500+i),'Monday 2026-12-0'+(i%9+1),'موضوع قديم '+i,i%2?'متابعة':'']);await new Promise(o=>{const t=d.transaction('data','readwrite'),s=t.objectStore('data');s.put({file:'old.xlsx',sheet:'سجل',cols,rows,t:2,p:[3],at:Date.now()-9e6,v:'a'},'cur');s.put({file:'old0.xlsx',sheet:'سجل',cols,rows:rows.slice(0,9),t:2,p:[3],at:Date.now()-9e7,v:'b'},'prev');s.put({fileId:'x'.repeat(30),name:'old.xlsx',auto:false,checked:1},'glink');t.oncomplete=o});d.close()});
- await p.goto(URL0);await p.click('[data-do=migrate]');await setPass(p);is('نقل البيانات القديمة',await toast(p,'نُقلت')===true);is('12',await total(p)==='12');is('«متابعة» في التوجيه',await p.locator('.kpi b').nth(2).textContent()==='6');is('حذف القديمة',!(await p.evaluate(async()=>(await indexedDB.databases()).map(d=>d.name))).includes('tx-pwa'));await nav(p,'settings');is('الربط والنسخة السابقة',await p.locator('[data-do=undo]').count()===1&&await p.locator('[data-do=goff]').count()===1);is('لا أخطاء',!c.err.length,c.err);await c.close();
+ await p.goto(URL0);is('نقل البيانات القديمة',await toast(p,'نُقلت')===true);is('12',await total(p)==='12');is('«متابعة» في التوجيه',await p.locator('.kpi b').nth(2).textContent()==='6');is('حذف القديمة',!(await p.evaluate(async()=>(await indexedDB.databases()).map(d=>d.name))).includes('tx-pwa'));await nav(p,'settings');is('الربط والنسخة السابقة',await p.locator('[data-do=undo]').count()===1&&await p.locator('[data-do=goff]').count()===1);is('لا أخطاء',!c.err.length,c.err);await c.close();
 },
 async drive(b){
  const G={ver:1,file:'fake-1200.xlsx',log:[],name:'سجل تجريبي.xlsm',silent:'ok',code:200};const cid=fs.readFileSync(path.join(__dirname,'../config.js'),'utf8').match(/clientId: "([^"]+)/)[1];
@@ -120,26 +138,26 @@ async drive(b){
   if(u.searchParams.get('alt')==='media'){const bf=fs.readFileSync(fx(G.file));return r.fulfill({headers:h,body:r.request().headers().range?bf.subarray(0,4096):bf})}
   if(u.pathname.includes('/files/')){if(G.code!==200)return r.fulfill({status:G.code,headers:h,json:{error:{message:'x'}}});return r.fulfill({headers:h,json:{id:'FILE_ID_0123456789abcdefgh',name:G.name,mimeType:'application/vnd.ms-excel.sheet.macroenabled.12',modifiedTime:new Date(1.79e12+G.ver*1e6).toISOString(),version:String(G.ver),md5Checksum:'m'+G.ver,size:'5'}})}
   return r.fulfill({status:200,headers:h,body:''})};
- const c=await ctx(b,{google}),p=await page(c);await p.goto(URL0);await p.click('[data-do=pick]');await setPass(p);
- await p.waitForSelector('[data-do=apply]',{timeout:20000});is('دخول واختيار ملف بلا إعادة إدخال الرمز',true);is('العنوان نظيف',p.url()===URL0,p.url());is('صلاحية drive.file فقط',G.auth.scope==='https://www.googleapis.com/auth/drive.file');await p.click('[data-do=apply]');await toast(p,'اكتمل الحفظ');is('استيراد من Drive',await total(p)==='1,200');
- is('الرمز المؤقت مشفر',!/FAKE|tester@|FILE_ID/.test((await dump(p)).txt));is('ذاكرة الجلسة فارغة',await p.evaluate(()=>sessionStorage.length)===0);
+ const c=await ctx(b,{google}),p=await page(c);await p.goto(URL0);await p.click('[data-do=pick]');
+ await p.waitForSelector('[data-do=apply]',{timeout:20000});is('دخول واختيار ملف',true);is('العنوان نظيف',p.url()===URL0,p.url());is('صلاحية drive.file فقط',G.auth.scope==='https://www.googleapis.com/auth/drive.file');await p.click('[data-do=apply]');await toast(p,'اكتمل الحفظ');is('استيراد من Drive',await total(p)==='1,200');
+ is('ذاكرة الجلسة فارغة',await p.evaluate(()=>sessionStorage.length)===0);
  const m=()=>G.log.filter(x=>/^GET.*files/.test(x)).length;let n=m();await p.click('#sync [data-do=sync]');is('لا جديد',await toast(p,'لا يوجد تحديث جديد')===true);is('بدون تنزيل',m()-n===1);
  G.ver=2;G.file='fake-1200-updated.xlsx';await p.click('#sync [data-do=sync]');is('تحديث من Drive',await toast(p,'اكتمل التحديث')===true);is('1204',await total(p)==='1,204');
  G.ver=3;G.code=500;await p.click('#sync [data-do=sync]');await p.waitForFunction(()=>/تعذر التحديث/.test(document.querySelector('#sync').textContent));is('الخطأ يبقي البيانات',await total(p)==='1,204');await shot(p,'m-sync-err');G.code=200;
  await c.setOffline(true);await p.waitForFunction(()=>/دون اتصال/.test(document.querySelector('#sync').textContent));is('حالة عدم الاتصال',true);await c.setOffline(false);
  await nav(p,'settings');await p.waitForTimeout(200);is('حالة الإعدادات',/سجل تجريبي/.test(await p.locator('main').textContent())&&/tester@example/.test(await p.locator('main').textContent()));
  // انتهاء الرمز + تجديد صامت عند الفتح
- await p.clock.install({time:Date.now()+4000e3});G.ver=4;G.file='fake-1200.xlsx';await p.reload();await unlock(p);await p.clock.runFor(2000);const t1=await toast(p,'اكتمل التحديث');is('تجديد صامت ثم تحديث تلقائي',t1===true,t1);is('prompt=none',G.auth.prompt==='none');is('1200',(await p.locator('.kpi b').first().textContent())==='1,200');
- await p.clock.setFixedTime(Date.now()+9000e3);G.silent='no';await p.reload();await unlock(p);await p.waitForTimeout(300);const a0=G.log.filter(x=>/accounts/.test(x)).length;await p.waitForFunction(()=>/سجّل الدخول/.test(document.querySelector('#sync')?.textContent||''),null,{timeout:8000}).then(()=>is('فشل التجديد يطلب الدخول',true),()=>is('فشل التجديد يطلب الدخول',false));
+ await p.clock.install({time:Date.now()+4000e3});G.ver=4;G.file='fake-1200.xlsx';await p.reload();await p.clock.runFor(2000);const t1=await toast(p,'اكتمل التحديث');is('تجديد صامت ثم تحديث تلقائي',t1===true,t1);is('prompt=none',G.auth.prompt==='none');is('1200',(await p.locator('.kpi b').first().textContent())==='1,200');
+ await p.clock.setFixedTime(Date.now()+9000e3);G.silent='no';await p.reload();await p.waitForTimeout(300);const a0=G.log.filter(x=>/accounts/.test(x)).length;await p.waitForFunction(()=>/سجّل الدخول/.test(document.querySelector('#sync')?.textContent||''),null,{timeout:8000}).then(()=>is('فشل التجديد يطلب الدخول',true),()=>is('فشل التجديد يطلب الدخول',false));
  // رد مزور
- const c2=await ctx(b,{google}),q=await page(c2);await first(q);await q.goto(URL0+'manifest.webmanifest');await q.goto(URL0+'#access_token=EVIL&state=abc&expires_in=3599');await q.waitForSelector('#lock form');is('رد مزور لا يفتح القفل',true);await unlock(q);is('رد مزور مرفوض',await toast(q,'غير متوقع')===true);is('لا يوجد ربط',!(await dump(q)).k.includes('x:gtok'));
+ const c2=await ctx(b,{google}),q=await page(c2);await first(q);await q.goto(URL0+'manifest.webmanifest');await q.goto(URL0+'#access_token=EVIL&state=abc&expires_in=3599');is('رد مزور مرفوض',await toast(q,'غير متوقع')===true);is('لا يوجد ربط',!(await dump(q)).k.includes('d:gtok'));
  const w=G.log.filter(x=>!/^(GET|OPTIONS)/.test(x));is('طلبات قراءة فقط',!w.length,w);is('لا أخطاء',!c.err.length&&!c2.err.length,[c.err,c2.err]);
  await q.close();await c2.close();
- const c3=await ctx(b,{google}),z=await page(c3);G.silent='ok';G.ver=9;await z.goto(URL0);await z.click('[data-do=pick]');await setPass(z);await z.waitForSelector('[data-do=apply]',{timeout:20000});await z.click('[data-do=apply]');await toast(z,'اكتمل الحفظ');await nav(z,'settings');await z.click('[data-do=goff]');await z.click('[data-do=goff]');is('إلغاء الربط',await toast(z,'أُلغي الربط')===true);await z.waitForTimeout(200);is('سحب الصلاحية',G.log.some(x=>/POST oauth2.*revoke/.test(x)));await nav(z,'home');is('البيانات باقية',await total(z)==='1,200');await c3.close();await c.close();
+ const c3=await ctx(b,{google}),z=await page(c3);G.silent='ok';G.ver=9;await z.goto(URL0);await z.click('[data-do=pick]');await z.waitForSelector('[data-do=apply]',{timeout:20000});await z.click('[data-do=apply]');await toast(z,'اكتمل الحفظ');await nav(z,'settings');await z.click('[data-do=goff]');await z.click('[data-do=goff]');is('إلغاء الربط',await toast(z,'أُلغي الربط')===true);await z.waitForTimeout(200);is('سحب الصلاحية',G.log.some(x=>/POST oauth2.*revoke/.test(x)));await nav(z,'home');is('البيانات باقية',await total(z)==='1,200');await c3.close();await c.close();
 },
 async offline(b){
- const c=await ctx(b,{sw:true}),p=await page(c);await first(p);await p.evaluate(()=>navigator.serviceWorker.ready);await p.waitForFunction(async()=>(await (await caches.open('tx2-v10')).keys()).length>=24,null,{timeout:15000});await p.reload();await unlock(p);await p.waitForSelector('.kpi');
- await c.setOffline(true);await p.reload();await unlock(p);await p.waitForSelector('.kpi');is('فتح دون إنترنت',await total(p)==='1,200');await nav(p,'search');await p.fill('#q','خالد');await p.waitForTimeout(80);is('بحث دون إنترنت',await cnt(p)>0);await p.setInputFiles('#file',fx('fake-1200-updated.xlsx'));is('استيراد دون إنترنت',await toast(p,'اكتمل التحديث')===true);is('الشعار والخط',await p.evaluate(()=>document.fonts.check('600 16px Plex')));is('لا أخطاء',!c.err.filter(x=>!/Failed to load|update/.test(x)).length,c.err);await c.close();
+ const c=await ctx(b,{sw:true}),p=await page(c);await first(p);await p.evaluate(()=>navigator.serviceWorker.ready);await p.waitForFunction(async()=>(await (await caches.open('tx2-v11')).keys()).length>=24,null,{timeout:15000});await p.reload();await p.waitForSelector('.kpi');
+ await c.setOffline(true);await p.reload();await p.waitForSelector('.kpi');is('فتح دون إنترنت',await total(p)==='1,200');await nav(p,'search');await p.fill('#q','خالد');await p.waitForTimeout(80);is('بحث دون إنترنت',await cnt(p)>0);await p.setInputFiles('#file',fx('fake-1200-updated.xlsx'));is('استيراد دون إنترنت',await toast(p,'اكتمل التحديث')===true);is('الشعار والخط',await p.evaluate(()=>document.fonts.check('600 16px Plex')));is('لا أخطاء',!c.err.filter(x=>!/Failed to load|update/.test(x)).length,c.err);await c.close();
 },
 async desktop(b){
  const c=await ctx(b,{viewport:{width:1366,height:768}}),p=await page(c);await p.goto(URL0);await p.click('[data-do=demo]');await p.waitForSelector('.kpi');await shot(p,'d-home');is('التجربة لا تُحفظ',await p.evaluate(async()=>{const d=await indexedDB.databases();return !d.some(x=>x.name==='tx-pwa')})&&!(await dump(p)).k.length);

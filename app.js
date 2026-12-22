@@ -1,9 +1,9 @@
 'use strict';
 {
-const APP_VER='10',{norm,nf,count}=TX;
+const APP_VER='11',{norm,nf,count}=TX;
 const $=s=>document.querySelector(s),M=$('main'),NAV=$('nav'),dlg=$('#dlg');
 const wideQ=matchMedia('(min-width:960px)'),wide=()=>wideQ.matches;
-const P={home:'M3 10.5 12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z',search:'M11 4a7 7 0 1 0 0 14 7 7 0 0 0 0-14zM20.5 20.5 16 16',stats:'M4 20V11M10 20V4M16 20v-7M21 20H3',flag:'M5 21V4M5 4h13l-3 4.5L18 13H5',gear:'M4 7h9M19 7h1M4 17h1M11 17h9M16 4.5a2.500 2.500 0 1 0 0 5 2.500 2.500 0 0 0 0-5zM8 14.500a2.500 2.500 0 1 0 0 5 2.500 2.500 0 0 0 0-5z',copy:'M9 9h11v11H9zM15 9V4H4v11h5',star:'M12 3.500l2.600 5.400 5.900.8-4.300 4.100 1 5.900L12 16.900l-5.200 2.800 1-5.900L3.500 9.700l5.900-.8z',back:'M9 5l7 7-7 7',x:'M6 6l12 12M18 6 6 18',ok:'M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zM8 12.200l2.800 2.800L16 9.500',warn:'M12 4 2.800 20h18.400zM12 10v4.500M12 17.300v.1',sync:'M20 11a8 8 0 0 0-14.500-3.500L4 9M4 4v5h5M4 13a8 8 0 0 0 14.500 3.500L20 15M20 20v-5h-5',cloud:'M7 19a4.500 4.500 0 0 1-.5-9A6 6 0 0 1 18 11.200 4 4 0 0 1 17.500 19z',off:'M7 19a4.500 4.500 0 0 1-.5-9M9.500 6A6 6 0 0 1 18 11.200a4 4 0 0 1 1.800 6.300M4 4l16 16',up:'M12 16V4M7 9l5-5 5 5M4 17v3h16v-3',undo:'M4 9h11a5 5 0 0 1 0 10H9M8 5 4 9l4 4',phone:'M8 2.500h8a1 1 0 0 1 1 1v17a1 1 0 0 1-1 1H8a1 1 0 0 1-1-1v-17a1 1 0 0 1 1-1zM11 18.500h2',lock:'M6 11h12v9H6zM8.500 11V8a3.500 3.500 0 0 1 7 0v3',trash:'M4 7h16M9 7V4h6v3M6.500 7l1 13h9l1-13',shield:'M12 3l8 3v6c0 4.500-3.200 7.700-8 9-4.800-1.300-8-4.500-8-9V6z',clock:'M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zM12 7.500V12l3 2',files:'M8 3h7l4 4v10H8zM15 3v4h4M5 7v14h11',route:'M5 12h13M13 7l5 5-5 5M5 6v12',note:'M5 4h14v11l-5 5H5zM14 20v-5h5M8.500 8.500h7M8.500 12h4',cols:'M4 5h16v14H4zM9.500 5v14M15 5v14',key:'M15 9a4 4 0 1 1-4 4M11.500 12.500 4 20M6 18l2 2M15 9h.1'};
+const P={home:'M3 10.5 12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z',search:'M11 4a7 7 0 1 0 0 14 7 7 0 0 0 0-14zM20.5 20.5 16 16',stats:'M4 20V11M10 20V4M16 20v-7M21 20H3',flag:'M5 21V4M5 4h13l-3 4.5L18 13H5',gear:'M4 7h9M19 7h1M4 17h1M11 17h9M16 4.5a2.500 2.500 0 1 0 0 5 2.500 2.500 0 0 0 0-5zM8 14.500a2.500 2.500 0 1 0 0 5 2.500 2.500 0 0 0 0-5z',copy:'M9 9h11v11H9zM15 9V4H4v11h5',star:'M12 3.500l2.600 5.400 5.900.8-4.300 4.100 1 5.900L12 16.900l-5.200 2.800 1-5.900L3.500 9.700l5.900-.8z',back:'M9 5l7 7-7 7',x:'M6 6l12 12M18 6 6 18',ok:'M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zM8 12.200l2.800 2.800L16 9.500',warn:'M12 4 2.800 20h18.400zM12 10v4.500M12 17.300v.1',sync:'M20 11a8 8 0 0 0-14.500-3.500L4 9M4 4v5h5M4 13a8 8 0 0 0 14.500 3.500L20 15M20 20v-5h-5',cloud:'M7 19a4.500 4.500 0 0 1-.5-9A6 6 0 0 1 18 11.200 4 4 0 0 1 17.500 19z',off:'M7 19a4.500 4.500 0 0 1-.5-9M9.500 6A6 6 0 0 1 18 11.200a4 4 0 0 1 1.800 6.300M4 4l16 16',up:'M12 16V4M7 9l5-5 5 5M4 17v3h16v-3',undo:'M4 9h11a5 5 0 0 1 0 10H9M8 5 4 9l4 4',phone:'M8 2.500h8a1 1 0 0 1 1 1v17a1 1 0 0 1-1 1H8a1 1 0 0 1-1-1v-17a1 1 0 0 1 1-1zM11 18.500h2',lock:'M6 11h12v9H6zM8.500 11V8a3.500 3.500 0 0 1 7 0v3',trash:'M4 7h16M9 7V4h6v3M6.500 7l1 13h9l1-13',shield:'M12 3l8 3v6c0 4.500-3.200 7.700-8 9-4.800-1.300-8-4.500-8-9V6z',files:'M8 3h7l4 4v10H8zM15 3v4h4M5 7v14h11',route:'M5 12h13M13 7l5 5-5 5M5 6v12',note:'M5 4h14v11l-5 5H5zM14 20v-5h5M8.500 8.500h7M8.500 12h4',cols:'M4 5h16v14H4zM9.500 5v14M15 5v14'};
 P.route='M19 12H6M11 7l-5 5 5 5M19 6v12';
 const I=(n,c='')=>`<svg class="i ${c}" viewBox="0 0 24 24" aria-hidden="true"><path d="${P[n]}"/></svg>`;
 const E=s=>String(s??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
@@ -12,9 +12,9 @@ const hl=(t,q)=>{const s=[...String(t??'')],m=q?TX.matches(t,q):[];if(!m.length)
 const time=t=>new Date(t).toLocaleTimeString('ar-u-nu-latn',{hour:'numeric',minute:'2-digit'}),stamp=t=>TX.midDate(TX.iso(new Date(t)))+' '+time(t);
 const hijri=s=>{try{return new Intl.DateTimeFormat('ar-SA-u-ca-islamic-umalqura-nu-latn',{day:'numeric',month:'long',year:'numeric'}).format(TX.fromIso(s))}catch(e){return''}};
 const today=()=>TX.iso(new Date());
-const PREF={favs:{},fu:{},secret:true,veil:true,lock:5};
+const PREF={favs:{},fu:{},secret:true,veil:true};
 const blank=()=>({v:'',file:'',mod:0,sheet:'',at:0,cols:[],rows:[],ids:[],map:{},recs:[]});
-let S=blank(),prefs=structuredClone(PREF),prevInfo=null,sample=false,D=null,OLD=null;
+let S=blank(),prefs=structuredClone(PREF),prevInfo=null,sample=false,D=null,OLD=null,V10=false;
 let phase='boot',storeErr='',persisted=false,offline=false,importing=false,day=today();
 let st={v:'home'},f=TX.F0(),adv=false,lim=30,sort='auto',sel=null,auto=false,shown=new Set(),res=[],stack=[],ftab='need',fuv='',fsort='new';
 const SS0=()=>({mode:'d',anchor:'',a:'',b:'',cmp:'none',ca:'',cb:'',tbl:false});let SS=SS0();
@@ -25,7 +25,7 @@ function build(c){const recs=TX.records(c.cols,c.rows,c.map);recs.forEach((r,i)=
 const slim=c=>{const{recs,...o}=c;return o};
 const needs=r=>TX.needs(r,prefs.fu),isFav=r=>!!prefs.favs[r.id],byId=id=>S.recs.find(r=>r.id===id);
 const ctx=()=>({prefs:prefs.fu,favs:prefs.favs});
-const savePrefs=()=>sample||!Vault.isOpen?Promise.resolve():Vault.set({prefs}).then(()=>chan('data'),e=>toast('تعذر حفظ الإعداد: '+errText(e)));
+const savePrefs=()=>sample||storeErr?Promise.resolve():Store.set({prefs}).then(()=>chan('data'),e=>toast('تعذر حفظ الإعداد: '+errText(e)));
 const errText=e=>{const m=String(e&&(e.message||e.name)||e);return/quota/i.test(m+(e&&e.name))?'مساحة التخزين في الجهاز لا تكفي.':m};
 const latest=()=>S.recs.reduce((a,r)=>r.day>a?r.day:a,'');
 
@@ -92,7 +92,7 @@ function detail(r){
 }
 function first(){
  if(storeErr)return`<div class="nar start"><header style="padding:20px 0 0">${ID}</header><section class="panel"><h2>التخزين المحلي غير متاح</h2><p>${E(storeErr)}</p><p>جرّب فتح التطبيق خارج وضع التصفح الخاص، ومن عنوان آمن (https).</p><div class="c1"><button class="btn" data-do="demo">تجربة ببيانات وهمية</button></div></section></div>`;
- return`<div class="nar start"><header style="padding:calc(20px + env(safe-area-inset-top)) 0 0">${ID}</header>${OLD&&OLD.cur?`<section class="panel"><h2>انقل بياناتك من الإصدار السابق</h2><p>على هذا الجهاز ${E(count(OLD.cur.rows.length))} محفوظة دون تشفير. تُنقل إلى التخزين المشفّر، ثم تُحذف النسخة غير المشفّرة.</p><div class="c1"><button class="btn p" data-do="migrate">${I('lock')}نقل البيانات وتشفيرها</button></div></section>`:''}<section class="panel"><h2>أضف سجل المعاملات للبدء</h2><p>تُحفظ البيانات مشفّرة على هذا الجهاز فقط، وتعمل دون إنترنت. ولا يتغير ملف Excel الأصلي.</p><div class="c1"><button class="btn ${OLD&&OLD.cur?'':'p'}" data-do="file">${I('up')}اختيار ملف Excel</button><button class="btn" data-do="pick">${I('cloud')}${Drive.link_?'اختيار الملف من Google Drive':'تسجيل الدخول بحساب Google'}</button><button class="btn" data-do="demo">تجربة ببيانات وهمية</button></div></section>${Drive.link_||Drive.sync.k!=='idle'?syncLine():''}<p class="chips"><a class="lnk" href="privacy.html">سياسة الخصوصية</a><a class="lnk" href="terms.html">شروط الاستخدام</a></p></div>`;
+ return`<div class="nar start"><header style="padding:calc(20px + env(safe-area-inset-top)) 0 0">${ID}</header>${OLD&&OLD.cur?`<section class="panel"><h2>انقل بياناتك من الإصدار السابق</h2><p>على هذا الجهاز ${E(count(OLD.cur.rows.length))} لم يكتمل نقلها. بياناتك القديمة باقية كما هي.</p><div class="c1"><button class="btn p" data-do="migrate">${I('undo')}إعادة المحاولة</button></div></section>`:''}${V10?`<section class="panel"><h2>انقل بياناتك من النسخة 10</h2><p>على هذا الجهاز بيانات مشفّرة من النسخة 10. أدخل رمزها مرة واحدة لنقلها مع المفضلة والنسخة السابقة، وبعدها يفتح التطبيق دون رمز.</p><div class="c1"><button class="btn p" data-do="v10">${I('undo')}نقل البيانات</button></div></section>`:''}<section class="panel"><h2>أضف سجل المعاملات للبدء</h2><p>تُحفظ البيانات على هذا الجهاز فقط، وتعمل دون إنترنت. ولا يتغير ملف Excel الأصلي.</p><div class="c1"><button class="btn ${OLD&&OLD.cur||V10?'':'p'}" data-do="file">${I('up')}اختيار ملف Excel</button><button class="btn" data-do="pick">${I('cloud')}${Drive.link_?'اختيار الملف من Google Drive':'تسجيل الدخول بحساب Google'}</button><button class="btn" data-do="demo">تجربة ببيانات وهمية</button></div></section>${Drive.link_||Drive.sync.k!=='idle'?syncLine():''}<p class="chips"><a class="lnk" href="privacy.html">سياسة الخصوصية</a><a class="lnk" href="terms.html">شروط الاستخدام</a></p></div>`;
 }
 
 /* ---------- الإحصاءات ---------- */
@@ -128,7 +128,6 @@ ${SS.cmp==='custom'?`<div class="rng"><div class="cust">${di('ca',SS.ca,'قار�
 }
 
 /* ---------- الإعدادات ---------- */
-const LOCKS=[[0,'فور المغادرة'],[1,'بعد دقيقة'],[5,'بعد 5 دقائق'],[15,'بعد 15 دقيقة'],[30,'بعد 30 دقيقة']];
 function settings(){
  const L=Drive.link_,li=(i,t,p,x='')=>`<li>${I(i)}<div><b>${t}</b><p>${p}</p></div>${x}</li>`,b=(l,a,c='')=>`<button class="btn s ${c}" data-do="${a}">${l}</button>`,sw=(k,on,l)=>`<input type="checkbox" role="switch" class="sw" data-sw="${E(k)}" aria-label="${E(l)}" ${on?'checked':''}>`;
  const fg=TX.group(S.recs.filter(r=>TX.fuValue(r)),TX.fuValue),real=has()&&!sample;
@@ -137,8 +136,8 @@ function settings(){
 ${li('up','استيراد ملف Excel','XLSX أو XLSM أو XLS أو CSV. لا يتغير الملف الأصلي',b('اختيار ملف','file'))}${has()?li('cols','مطابقة الأعمدة','تحديد العمود المقابل لكل حقل',b('مراجعة','map')):''}${prevInfo&&!sample?li('undo','النسخة السابقة',`${E(count(prevInfo.n))}، محفوظة ${E(stamp(prevInfo.at))}`,b('استرجاع','undo')):''}</ul></div>
 <h2 class="sec">Google Drive</h2><div class="panel"><ul class="set">${L?li('cloud',E(L.name),`${L.email?'<bdi dir="ltr">'+E(L.email)+'</bdi>. ':''}للقراءة فقط. ${L.checked?'آخر تحقق '+E(stamp(L.checked)):'لم يُتحقق بعد'}`):li('cloud','غير مرتبط','يصل التطبيق للملف الذي تختاره فقط، ويقرؤه دون تعديل',Drive.cfgOK()?b('ربط','pick','p'):'')}</ul>${L?`<div class="bts">${b('تحديث الآن','sync')}${b('تغيير الملف','pick')}${b('تسجيل الخروج وإلغاء الربط','goff','red')}</div><ul class="set" style="border-top:1px solid var(--ln2)">${li('sync','التحقق التلقائي','عند فتح التطبيق وأثناء استخدامه مع توفر الإنترنت',sw('auto',L.auto!==false,'التحقق التلقائي'))}</ul>`:''}${Drive.cfgOK()?`<div class="bts" style="padding-top:${L?14:0}px">${b('ربط برابط ملف سبق اختياره','url')}</div>`:`<form class="adv" data-gc style="margin:0"><p class="hint w2">أدخل المعرّفات العامة لمشروعك في Google Cloud.</p>${[['clientId','معرّف العميل (Client ID)'],['apiKey','مفتاح المنتقي (API key)'],['appId','رقم المشروع']].map(([k,l])=>`<label class="w2">${l}<input class="fld" name="${k}" dir="ltr" autocomplete="off" value="${E((Drive.conf||{})[k])}"></label>`).join('')}<button class="btn p w2">حفظ</button></form>`}</div>
 ${fg.length?`<h2 class="sec">قيم المتابعة</h2><div class="panel"><p class="hint pad">القيم الموجودة في ملفك. فعّل ما يعني أن المعاملة ما زالت تحتاج متابعة.</p><ul class="set">${fg.map(g=>{const p=prefs.fu[g.k];return`<li><div><b>${E(g.label)}</b><p>${E(count(g.n))}</p></div>${sw('fu:'+g.k,p==null?TX.fuDefault(g.label):p,g.label)}</li>`}).join('')}</ul></div>`:has()?`<h2 class="sec">قيم المتابعة</h2><div class="panel"><p class="hint pad" style="padding-bottom:14px">${S.map.fu<0?'لا يوجد عمود «المتابعة» في الملف الحالي. أضفه في Excel، أو حدده من «مطابقة الأعمدة».':'عمود المتابعة فارغ في الملف الحالي.'}</p></div>`:''}
-<h2 class="sec">الأمان والخصوصية</h2><ul class="panel set">${Vault.isOpen?li('lock','البيانات مشفّرة','AES-256، ولا تُفتح إلا برمز الدخول',b('قفل الآن','lock'))+`<li>${I('clock')}<div><b>القفل التلقائي</b><p>عند مغادرة التطبيق أو تركه دون استخدام</p></div><select id="lk" aria-label="القفل التلقائي">${LOCKS.map(([v,l])=>`<option value="${v}" ${prefs.lock===v?'selected':''}>${l}</option>`).join('')}</select></li>`+li('key','رمز الدخول','لا يُحفظ ولا يمكن استرجاعه إذا نُسي',b('تغيير','pass')):li('lock','التشفير','يُنشأ رمز الدخول عند حفظ أول ملف، وتُشفّر البيانات قبل حفظها')}
-${li('shield','إخفاء مواضيع المعاملات السرية','التي جهتها أو توجيهها «سري» أو «سري للغاية»، حتى تضغط لعرضها',sw('secret',prefs.secret,'إخفاء مواضيع المعاملات السرية'))}${li('phone','إخفاء المحتوى عند مغادرة التطبيق','حتى لا تظهر المعاملات في مبدّل التطبيقات',sw('veil',prefs.veil,'إخفاء المحتوى عند مغادرة التطبيق'))}${Vault.exists?li('trash','حذف كل البيانات','المعاملات والنسخة السابقة والمفضلة ورمز الدخول وربط Google Drive من هذا الجهاز',b('حذف','wipe','red')):''}</ul>
+<h2 class="sec">الخصوصية</h2><ul class="panel set">${li('files','البيانات على هذا الجهاز','محفوظة محليًا دون رمز دخول أو تشفير إضافي. من يفتح جهازك يستطيع فتح التطبيق، فاحرص على قفل الجهاز نفسه')}${V10?li('lock','بيانات مشفّرة من النسخة 10','لم تُنقل بعد. تحتاج رمزها مرة واحدة',b('نقل','v10','p')+b('حذف','v10drop','red')):''}
+${li('shield','إخفاء مواضيع المعاملات السرية','التي جهتها أو توجيهها «سري» أو «سري للغاية»، حتى تضغط لعرضها',sw('secret',prefs.secret,'إخفاء مواضيع المعاملات السرية'))}${li('phone','إخفاء المحتوى عند مغادرة التطبيق','حتى لا تظهر المعاملات في مبدّل التطبيقات',sw('veil',prefs.veil,'إخفاء المحتوى عند مغادرة التطبيق'))}${real||V10||Drive.link_?li('trash','حذف كل البيانات','المعاملات والنسخة السابقة والمفضلة والإعدادات وربط Google Drive من هذا الجهاز',b('حذف','wipe','red')):''}</ul>
 <h2 class="sec">التطبيق</h2><ul class="panel set">${li(offline?'ok':'off',offline?'جاهز للعمل دون إنترنت':'العمل دون إنترنت غير جاهز بعد',(persisted?'التخزين الدائم مفعّل. ':'')+'الإصدار '+APP_VER+' التجريبي')}${matchMedia('(display-mode: standalone)').matches||navigator.standalone?'':li('phone','التثبيت على iPhone','من Safari: مشاركة، ثم إضافة إلى الشاشة الرئيسية')}</ul><p class="chips"><a class="btn s" href="privacy.html">سياسة الخصوصية</a><a class="btn s" href="terms.html">شروط الاستخدام</a></p></div>`;
 }
 
@@ -153,7 +152,7 @@ function review(){
   if(z.dups)add(`أرقام معاملات مكررة: ${nf(z.dups)}`,`عدد المعاملات التي تحملها ${nf(z.dupRows)}. تبقى كل معاملة مستقلة، وتظهر مترابطة في التفاصيل`);
   if(z.dateNum.length)add('رقم معاملة مسجل كتاريخ',`التسلسل ${E(z.dateNum.slice(0,5).join('، '))}. صحّحه في ملف Excel ثم أعد الاستيراد`);
   if(z.noDate)add(E(count(z.noDate))+' بلا تاريخ واضح','تظهر في البحث ولا تدخل في الإحصاءات');
-  if(z.secret)add(E(count(z.secret))+' سرية','تأكد أن حفظها على هذا الجهاز مسموح به لدى جهتك');
+  if(z.secret)add(E(count(z.secret))+' سرية','تُحفظ على هذا الجهاز دون رمز دخول. تأكد أن ذلك مسموح به لدى جهتك');
   if(z.empty.length)add('أعمدة فارغة: '+z.empty.map(E).join('، '),'لن تظهر في التطبيق');
  }
  return`<div class="nar"><div class="bar"><button class="ib" data-do="cancel" aria-label="رجوع">${I('back')}</button><h1>${o.edit?'مطابقة الأعمدة':'مراجعة الاستيراد'}</h1></div>
@@ -179,7 +178,7 @@ function draw(anim,keep){
 }
 function nav(){
  const c=S.recs.filter(needs).length,tab=st.v==='tx'?(stack.length?stack[stack.length-1].st.v:'search'):st.v==='review'?'settings':st.v,y=syncState();
- NAV.innerHTML=`<div class="id">${LOGO}<div><b>دليل المعاملات</b><span class="o">الإدارة الطبية</span></div></div>`+[['home','الرئيسية','home'],['search','البحث','search'],['stats','الإحصاءات','stats'],['follow','المتابعة','flag'],['settings','الإعدادات','gear']].map(([v,l,i])=>`<button data-v="${v}" class="${tab===v?'on':''}" ${tab===v?'aria-current="page"':''} ${!has()&&v!=='home'&&v!=='settings'?'disabled style="opacity:.45"':''}>${I(i)}${l}${v==='follow'&&c?`<span class="bd">${nf(c)}</span>`:''}</button>`).join('')+`<div class="ft"><b>${live('date')}</b>${live('hij')}<br>${live('time')}${y&&has()?`<br><span id="fsync">${syncShort()}</span>`:''}${Vault.isOpen?`<button data-do="lock">${I('lock')}قفل التطبيق</button>`:''}</div>`;
+ NAV.innerHTML=`<div class="id">${LOGO}<div><b>دليل المعاملات</b><span class="o">الإدارة الطبية</span></div></div>`+[['home','الرئيسية','home'],['search','البحث','search'],['stats','الإحصاءات','stats'],['follow','المتابعة','flag'],['settings','الإعدادات','gear']].map(([v,l,i])=>`<button data-v="${v}" class="${tab===v?'on':''}" ${tab===v?'aria-current="page"':''} ${!has()&&v!=='home'&&v!=='settings'?'disabled style="opacity:.45"':''}>${I(i)}${l}${v==='follow'&&c?`<span class="bd">${nf(c)}</span>`:''}</button>`).join('')+`<div class="ft"><b>${live('date')}</b>${live('hij')}<br>${live('time')}${y&&has()?`<br><span id="fsync">${syncShort()}</span>`:''}</div>`;
 }
 const syncShort=()=>sample?'بيانات وهمية':!navigator.onLine?'دون اتصال':({check:'جارٍ التحقق من Google Drive',down:'جارٍ التنزيل',auth:'يلزم تسجيل الدخول للتحديث',err:'تعذر آخر تحديث'})[Drive.sync.k]||`آخر تحديث ${live('ago',S.at)}`;
 function strip(){const e=$('#strip');e.hidden=!sample;if(sample)e.innerHTML='<span>بيانات وهمية للتجربة</span><button data-do="demoend">إنهاء التجربة</button>'}
@@ -236,59 +235,32 @@ function ask({title,text='',fields=[],ok,run,danger}){
   let val=false;
   dlg.innerHTML=`<form><h2 id="dlgt">${title}</h2>${text?`<p class="hint" style="font-size:14px">${text}</p>`:''}${fields.map(x=>`<label>${x.l}<input class="fld" name="${x.n}" type="${x.t||'text'}" ${x.dir?`dir="${x.dir}"`:''} autocomplete="${x.ac||'off'}" autocapitalize="off" spellcheck="false" required></label>`).join('')}<p class="err" role="alert"></p><div class="go"><button type="button" class="btn f" data-x>إلغاء</button><button class="btn f ${danger?'red':'p'}">${ok}</button></div></form>`;
   const fm=dlg.querySelector('form'),er=fm.querySelector('.err'),bt=fm.querySelector('.btn:last-child');
-  fm.onsubmit=async e=>{e.preventDefault();er.textContent='';bt.disabled=true;try{await run(Object.fromEntries(new FormData(fm)));val=true;dlg.close()}catch(x){er.textContent=waitMsg(x)}finally{bt.disabled=false}};
+  fm.onsubmit=async e=>{e.preventDefault();er.textContent='';bt.disabled=true;try{await run(Object.fromEntries(new FormData(fm)));val=true;dlg.close()}catch(x){er.textContent=errText(x)}finally{bt.disabled=false}};
   fm.querySelector('[data-x]').onclick=()=>dlg.close();
   dlg.onclose=()=>{dlg.innerHTML='';done(val)};
   if(!dlg.open)dlg.showModal();fm.querySelector('input,button.p')?.focus();
  });
 }
-const waitMsg=x=>x&&x.wait>0?`محاولات خاطئة متكررة. أعد المحاولة بعد ${x.wait>6e4?Math.ceil(x.wait/6e4)+' دقيقة':Math.ceil(x.wait/1000)+' ثانية'}.`:errText(x);
-const P2=[{n:'p1',l:'رمز الدخول الجديد',t:'password',ac:'new-password'},{n:'p2',l:'أعد كتابة الرمز',t:'password',ac:'new-password'}];
-const check2=o=>{const w=Vault.weak(o.p1);if(w)throw new Error(w);if(o.p1!==o.p2)throw new Error('الرمزان غير متطابقين.')};
-const PTX=`${Vault.MIN} خانات على الأقل، أرقام أو حروف، والأطول أقوى. لا يُحفظ الرمز في أي مكان: إذا نسيته تُحذف البيانات وتستورد الملف من جديد.`;
-async function ensureVault(){
- if(Vault.isOpen)return true;if(storeErr){toast(storeErr);return false}
- const ok=await ask({title:'أنشئ رمز دخول لتشفير البيانات',text:PTX,fields:P2,ok:'إنشاء الرمز',run:async o=>{check2(o);await Vault.create(o.p1)}});
- if(ok){phase='open';await Vault.set({prefs:sample?PREF:prefs}).catch(()=>{});persist();touch();nav()}
- return ok;
-}
+const canStore=()=>{if(storeErr)toast(storeErr);return!storeErr};
 
-/* ---------- القفل ---------- */
-let act=Date.now(),hidAt=0,hold=0,lockT=0;
-const touch=()=>{act=Date.now()};
-function lock(why){
- if(!Vault.isOpen)return;if(importing||Drive.busy){setTimeout(()=>lock(why),1500);return}
- Vault.lock();Drive.forget();S=blank();prefs=structuredClone(PREF);prevInfo=null;D=null;sample=false;res=[];sel=null;shown.clear();f=TX.F0();SS=SS0();fuv='';stack=[];st={v:'home'};adv=false;
- history.replaceState({n:0},'');M.innerHTML='';NAV.innerHTML='';$('#strip').hidden=true;$('.toast')?.remove();hideTip();if(dlg.open)dlg.close();
- showLock();if(!why)chan('lock');
-}
-function showLock(){
- phase='locked';$('#app').inert=true;const e=$('#lock');e.hidden=false;
- e.innerHTML=`<form>${LOGO}<h1>دليل المعاملات</h1><p class="sub">أدخل رمز الدخول لفتح البيانات المشفّرة</p><label><span class="vh">رمز الدخول</span><input class="fld" name="p" type="password" autocomplete="current-password" autocapitalize="off" required aria-describedby="lke"></label><p class="err" id="lke" role="alert"></p><button class="btn p">فتح</button><button type="button" class="lnk" data-do="forgot">نسيت الرمز؟</button></form>`;
- const fm=e.querySelector('form'),b=fm.querySelector('.btn'),er=fm.querySelector('.err');let tm;
- const cd=()=>{const w=Vault.wait();b.disabled=w>0;er.textContent=w>0?waitMsg({wait:w}):er.textContent.startsWith('محاولات')?'':er.textContent;clearTimeout(tm);if(w>0&&!e.hidden)tm=setTimeout(cd,1000)};cd();
- fm.onsubmit=async x=>{x.preventDefault();b.disabled=true;b.textContent='جارٍ الفتح';er.textContent='';try{await Vault.unlock(fm.p.value);fm.p.value='';await enter()}catch(z){er.textContent=waitMsg(z);fm.p.select()}finally{b.textContent='فتح';b.disabled=false;cd()}};
- if(!matchMedia('(pointer:coarse)').matches)fm.p.focus();
-}
-async function enter(){
- const [c,pi,pr]=[await Vault.get('cur'),await Vault.get('prevInfo'),await Vault.get('prefs')];
+/* ---------- الفتح والعودة ---------- */
+let hold=0,acted=false;
+async function load(){
+ const [c,pi,pr]=[await Store.get('cur'),await Store.get('prevInfo'),await Store.get('prefs')];
  S=c&&Array.isArray(c.rows)?build(c):blank();prevInfo=pi||null;prefs={...structuredClone(PREF),...(pr||{})};
- await Drive.boot();phase='open';$('#lock').hidden=true;$('#lock').innerHTML='';$('#app').inert=false;touch();history.replaceState({n:0},'');draw(true);persist();Drive.after();
 }
-function leave(){hidAt=hidAt||Date.now();clearTimeout(lockT);if(Vault.isOpen&&Date.now()>hold)lockT=setTimeout(()=>document.hidden&&lock(),Math.max(50,prefs.lock*6e4))}
-function comeBack(){clearTimeout(lockT);$('#veil').classList.remove('on');const a=hidAt;hidAt=0;if(a&&Vault.isOpen&&Date.now()>hold&&Date.now()-a>=prefs.lock*6e4)return lock();touch();tick();Drive.poke(120000)}
-const veil=()=>{if(prefs.veil&&phase==='open'&&has()&&!sample&&Date.now()>hold)$('#veil').classList.add('on')};
-document.addEventListener('visibilitychange',()=>{if(document.hidden){veil();leave()}else comeBack()});
-addEventListener('pagehide',veil);addEventListener('pageshow',()=>$('#veil').classList.remove('on'));
+async function enter(){await load();V10=await Store.hasV10();await Drive.boot();phase='open';history.replaceState({n:0},'');draw(true);if(has())persist()}
+const veil=()=>{if(prefs.veil&&phase==='open'&&has()&&!sample&&Date.now()>hold)$('#veil').classList.add('on')},unveil=()=>$('#veil').classList.remove('on');
+document.addEventListener('visibilitychange',()=>{if(document.hidden)return veil();unveil();tick();Drive.poke(120000)});
+addEventListener('pagehide',veil);addEventListener('pageshow',unveil);
 /* الآيفون يلتقط صورة مبدّل التطبيقات قبل إخفاء الصفحة، لذلك نغطي المحتوى عند فقدان التركيز على أجهزة اللمس */
-if(matchMedia('(pointer:coarse)').matches){addEventListener('blur',()=>{if(!document.hasFocus())veil()});addEventListener('focus',()=>$('#veil').classList.remove('on'))}
-for(const e of['pointerdown','keydown','wheel','touchmove'])addEventListener(e,touch,{passive:true});
+if(matchMedia('(pointer:coarse)').matches){addEventListener('blur',()=>{if(!document.hasFocus())veil()});addEventListener('focus',unveil)}
+for(const e of['pointerdown','keydown'])addEventListener(e,()=>{acted=true},{passive:true});
 const bc='BroadcastChannel'in self?new BroadcastChannel('tx-guide-v2'):null,chan=m=>bc&&bc.postMessage(m);
-if(bc)bc.onmessage=async e=>{if(e.data==='lock')lock('other');else if(e.data==='wiped')location.reload();else if(e.data==='data'&&Vault.isOpen&&!sample&&!importing&&!D){const[c,pi,pr]=[await Vault.get('cur'),await Vault.get('prevInfo'),await Vault.get('prefs')];if(!Vault.isOpen)return;S=c?build(c):blank();prevInfo=pi;prefs={...structuredClone(PREF),...(pr||{})};draw(false,true)}};
+if(bc)bc.onmessage=async e=>{if(e.data==='wiped')location.reload();else if(e.data==='data'&&phase==='open'&&!sample&&!importing&&!D){await load();draw(false,true)}};
 function tick(){
  for(const e of document.querySelectorAll('[data-live]')){const t=liveText(e.dataset.live,e.dataset.t);if(e.innerHTML!==t)e.innerHTML=t}
  if(phase==='open'&&day!==today()){day=today();if(st.v!=='review'&&!dlg.open)draw(false,true)}
- if(Vault.isOpen&&!document.hidden&&Date.now()>hold&&Date.now()-act>=Math.max(1,prefs.lock)*6e4)lock();
 }
 setInterval(tick,5000);setInterval(()=>{if(!document.hidden&&phase==='open')Drive.poke(290000)},60000);
 
@@ -303,11 +275,11 @@ function inWorker(buf){
  });
 }
 $('#file').addEventListener('change',async e=>{
- hold=0;touch();const x=e.target.files[0];e.target.value='';if(!x||importing)return;
+ hold=0;const x=e.target.files[0];e.target.value='';if(!x||importing)return;
  if(x.size>60e6)return toast(`حجم الملف ${(x.size/1e6).toFixed(1)} ميجابايت، والحد 60. احفظ نسخة فيها ورقة السجل فقط.`);
  await importBuf(()=>readFile(x),{file:x.name,mod:x.lastModified||0});
 });
-$('#file').addEventListener('cancel',()=>{hold=0;touch()});
+$('#file').addEventListener('cancel',()=>{hold=0});
 const J1='\u0001',sameCols=(a,b)=>a.join(J1)===b.join(J1);
 async function importBuf(get,info,quiet){
  if(importing)return null;importing=true;D=null;if(sample)endDemo();
@@ -336,7 +308,7 @@ function pickSheet(i){const s=D.sheets[i];D.si=i;D.map=S.sheet===s.name&&sameCol
 async function apply(){
  if(!D||importing)return null;
  const d=D,s=d.sheets[d.si];
- if(!await ensureVault())return null;
+ if(!canStore())return null;
  importing=true;
  try{
   prog(92,'مطابقة المعاملات مع النسخة السابقة');
@@ -347,10 +319,10 @@ async function apply(){
   const rem=om.size;
   if(had&&same&&!add&&!chg&&!rem&&s.rows.every((r,i)=>sameCols(r,S.rows[i]))){D=null;if(d.src)await Drive.applied(d.src);prog(null);if(!d.src)toast(`الملف لم يتغير منذ آخر تحديث (${stamp(S.at)}).`);if(st.v==='review')back();return{same:true}}
   const rec={v:Date.now().toString(36)+Math.random().toString(36).slice(2,6),file:d.file,mod:d.mod,sheet:s.name,at:Date.now(),cols:s.cols,rows:s.rows,map:{...d.map},ids:recs.map(r=>r.id)};
-  prog(96,'تشفير البيانات وحفظها');
+  prog(96,'حفظ البيانات والتحقق منها');
   const pi=had?{file:S.file,sheet:S.sheet,at:S.at,n:S.rows.length}:prevInfo;
-  await Vault.set(had?{cur:rec,prev:slim(S),prevInfo:pi}:{cur:rec});
-  const c=await Vault.get('cur');
+  await Store.set(had?{cur:rec,prev:slim(S),prevInfo:pi}:{cur:rec});
+  const c=await Store.get('cur');
   if(!c||c.v!==rec.v||c.rows.length!==rec.rows.length)throw new Error('تمت الكتابة لكن التحقق من البيانات المحفوظة فشل.');
   if(d.src)await Drive.applied(d.src);
   S=build(rec);prevInfo=pi;D=null;chan('data');prog(null);persist();
@@ -363,27 +335,48 @@ async function apply(){
 }
 async function undo(){
  try{
-  const p=await Vault.get('prev');if(!p)return;
+  const p=await Store.get('prev');if(!p)return;
   const info={file:S.file,sheet:S.sheet,at:S.at,n:S.rows.length};
-  await Vault.set({cur:p,prev:slim(S),prevInfo:info});S=build(p);prevInfo=info;if(Drive.link_)Drive.link_.last=null;chan('data');draw(false,true);toast(`استُرجعت النسخة السابقة: ${count(S.rows.length)}`);
+  await Store.set({cur:p,prev:slim(S),prevInfo:info});S=build(p);prevInfo=info;if(Drive.link_)Drive.link_.last=null;chan('data');draw(false,true);toast(`استُرجعت النسخة السابقة: ${count(S.rows.length)}`);
  }catch(x){toast('تعذر الاسترجاع. '+errText(x))}
 }
 async function saveMap(){
  const n=build({...slim(S),map:{...st.map}});
- try{if(!sample)await Vault.set({cur:slim(n)});S=n;chan('data');back();toast('حُفظت مطابقة الأعمدة')}catch(x){toast('تعذر الحفظ. '+errText(x))}
+ try{if(!sample)await Store.set({cur:slim(n)});S=n;chan('data');back();toast('حُفظت مطابقة الأعمدة')}catch(x){toast('تعذر الحفظ. '+errText(x))}
 }
 async function migrate(){
- const o=OLD;if(!o||!await ensureVault())return;
+ const o=OLD;if(!o||storeErr)return;
  try{
-  prog(40,'نقل البيانات وتشفيرها');
+  prog(40,'نقل البيانات من الإصدار السابق');
   const conv=(c,prev)=>{const map=TX.mapCols(c.cols,c.rows),recs=TX.records(c.cols,c.rows,map);TX.assignIds(recs,prev);return{r:{v:String(c.v||c.at),file:c.file,mod:c.mod||0,sheet:c.sheet,at:c.at,cols:c.cols,rows:c.rows,map,ids:recs.map(r=>r.id)},recs}};
-  const p=o.prev&&o.prev.rows?conv(o.prev):null,c=conv(o.cur,p&&p.recs),pi=p&&{file:p.r.file,sheet:p.r.sheet,at:p.r.at,n:p.r.rows.length};
-  await Vault.set({cur:c.r,prev:p&&p.r,prevInfo:pi,glink:o.glink?{...o.glink,last:null}:null,gconf:o.gconf||null});
-  const t=await Vault.get('cur');if(!t||t.rows.length!==o.cur.rows.length)throw new Error('التحقق من البيانات المنقولة فشل.');
-  await Vault.dropOld();OLD=null;prog(null);await enter();toast(`نُقلت ${count(t.rows.length)} وشُفّرت، وحُذفت النسخة غير المشفّرة`);
- }catch(x){prog(null);toast('تعذر النقل، وبقيت البيانات السابقة كما هي. '+errText(x))}
+  const p=o.prev&&o.prev.rows?conv(o.prev):null,c=o.cur&&o.cur.rows?conv(o.cur,p&&p.recs):null,pi=p&&{file:p.r.file,sheet:p.r.sheet,at:p.r.at,n:p.r.rows.length};
+  await Store.set({cur:c&&c.r,prev:p&&p.r,prevInfo:pi,glink:o.glink?{...o.glink,last:null}:null,gconf:o.gconf||null});
+  const t=await Store.get('cur');if(o.cur&&(!t||JSON.stringify(t.rows)!==JSON.stringify(o.cur.rows)))throw new Error('التحقق من البيانات المنقولة فشل.');
+  await Store.dropOld();OLD=null;prog(null);await enter();if(t)toast(`نُقلت بياناتك من الإصدار السابق: ${count(t.rows.length)}`);
+ }catch(x){await Store.set({cur:null,prev:null,prevInfo:null}).catch(()=>{});prog(null);toast('تعذر النقل، وبقيت البيانات السابقة كما هي. '+errText(x))}
 }
-async function wipe(){await Vault.destroy();if(OLD)await Vault.dropOld();chan('wiped');location.reload()}
+/* بيانات النسخة 10 المشفّرة: رمزها يُطلب هنا مرة واحدة فقط، لأنها لا تُقرأ بدونه */
+function moveV10(){
+ if(sample)endDemo();
+ const cur=has();let n=0;
+ ask({title:'نقل بيانات النسخة 10',text:cur?'تبقى معاملاتك الحالية، وتُضاف إليها مفضلتك وإعداداتك من النسخة 10، ويصبح سجلها هو النسخة السابقة.':'أدخل رمز الدخول الذي أنشأته في النسخة 10. يُطلب هذه المرة فقط، ثم يُلغى.',fields:[{n:'p',l:'رمز النسخة 10',t:'password',ac:'current-password'}],ok:'نقل البيانات',run:async o=>{
+  if(importing||Drive.busy)throw new Error('انتظر اكتمال التحديث الجاري ثم أعد المحاولة.');
+  importing=true;
+  try{
+   const x=await Store.readV10(o.p);delete x.gauth;if(x.prefs)delete x.prefs.lock;
+   if(cur&&x.cur){
+    /* توحيد المعرّفات بين السجلين حتى تبقى المفضلة القديمة والجديدة على معاملاتها */
+    const was=S.recs.map(r=>r.id),a=TX.records(S.cols,S.rows,S.map);TX.assignIds(a,build(x.cur).recs);
+    const mv=Object.fromEntries(was.map((id,i)=>[id,a[i].id])),fv={};for(const id in prefs.favs)fv[mv[id]||id]=prefs.favs[id];
+    const p=x.prefs||{};x.prefs={...prefs,favs:{...p.favs,...fv},fu:{...p.fu,...prefs.fu}};
+    x.prev=x.cur;x.prevInfo={file:x.cur.file,sheet:x.cur.sheet,at:x.cur.at,n:x.cur.rows.length};x.cur={...slim(S),ids:a.map(r=>r.id)};
+   }else if(cur){delete x.cur;delete x.prev;delete x.prevInfo;delete x.prefs}
+   if(Drive.link_){delete x.glink;delete x.gtok;delete x.gconf}
+   await Store.moveV10(x);n=x.cur?x.cur.rows.length:0;
+  }finally{importing=false}
+ }}).then(async k=>{if(!k)return;chan('wiped');stack=[];st={v:'home'};await enter();toast(n?`اكتمل النقل والتحقق: ${count(n)}. يفتح التطبيق الآن دون رمز.`:'اكتمل النقل.');Drive.after()});
+}
+async function wipe(){await Store.destroy();await Store.dropOld();for(const k of['tx2-gsilent','tx2-gsfail'])try{localStorage.removeItem(k)}catch(e){}chan('wiped');location.reload()}
 async function demo(){
  if(!window.TX_DEMO)await new Promise((ok,no)=>{const s=document.createElement('script');s.src='demo.js';s.onload=ok;s.onerror=()=>no();document.head.append(s)});
  const o=window.TX_DEMO(),map=TX.mapCols(o.cols,o.rows),recs=TX.records(o.cols,o.rows,map);TX.assignIds(recs);sample=true;prefs=structuredClone(PREF);S=build({...o,map,ids:recs.map(r=>r.id),v:'demo',at:Date.now()});st={v:'home'};draw(true);
@@ -394,13 +387,12 @@ async function persist(){try{if(navigator.storage&&navigator.storage.persist){if
 /* ---------- الأحداث ---------- */
 function twice(b,fn){if(b.dataset.sure){fn();return}const l=b.textContent;b.dataset.sure='1';b.textContent='اضغط ثانية للتأكيد';setTimeout(()=>{if(b.isConnected){delete b.dataset.sure;b.textContent=l}},4000)}
 const DO={
- file(){hold=Date.now()+300000;$('#file').click()},sync(){Drive.check(true)},pick(){Drive.pick()},demo,demoend:endDemo,migrate,apply,undo,savemap:saveMap,lock:()=>lock(),
+ file(){hold=Date.now()+300000;$('#file').click()},sync(){Drive.check(true)},pick(){Drive.pick()},demo,demoend:endDemo,migrate,v10:moveV10,apply,undo,savemap:saveMap,
  cancel(){D=null;back()},map(){go({v:'review',map:{...S.map}})},
  url(){ask({title:'ربط برابط ملف',text:'يعمل مع ملف سبق أن اخترته من منتقي Google بالحساب نفسه.',fields:[{n:'u',l:'رابط الملف في Google Drive',dir:'ltr'}],ok:'ربط الملف',run:async o=>{const id=Drive.parse(o.u.trim());if(!id)throw new Error('الرابط غير صحيح. انسخ رابط الملف من Google Drive.');setTimeout(()=>Drive.link(id))}})},
  goff(b){twice(b,async()=>{await Drive.signOut();draw(false,true);toast('سُجّل الخروج وأُلغي الربط. المعاملات المحفوظة باقية.')})},
- pass(){ask({title:'تغيير رمز الدخول',text:PTX,fields:[{n:'old',l:'الرمز الحالي',t:'password',ac:'current-password'},...P2],ok:'تغيير الرمز',run:async o=>{check2(o);await Vault.change(o.old,o.p1)}}).then(k=>k&&toast('تغيّر رمز الدخول'))},
- wipe(){ask({title:'حذف كل البيانات؟',text:'تُحذف من هذا الجهاز نهائيًا: المعاملات والنسخة السابقة والمفضلة ورمز الدخول وربط Google Drive. ملف Excel الأصلي لا يتأثر.',ok:'حذف نهائي',danger:true,run:wipe})},
- forgot(){ask({title:'نسيت رمز الدخول؟',text:'لا يمكن استرجاع الرمز ولا فتح البيانات بدونه. الحل حذف البيانات المشفّرة من هذا الجهاز، ثم استيراد ملف Excel من جديد. تُحذف المفضلة أيضًا، ولا يتأثر الملف الأصلي.',ok:'حذف والبدء من جديد',danger:true,run:wipe})}
+ wipe(){ask({title:'حذف كل البيانات؟',text:'تُحذف من هذا الجهاز نهائيًا: المعاملات والنسخة السابقة والمفضلة والإعدادات وربط Google Drive. ملف Excel الأصلي لا يتأثر.',ok:'حذف نهائي',danger:true,run:wipe})},
+ v10drop(){ask({title:'حذف بيانات النسخة 10؟',text:'تُحذف البيانات المشفّرة القديمة ومفضلتها نهائيًا من هذا الجهاز. معاملاتك الحالية لا تتأثر.',ok:'حذف نهائي',danger:true,run:()=>Store.dropV10()}).then(k=>{if(k){V10=false;draw(false,true);toast('حُذفت بيانات النسخة 10')}})}
 };
 document.addEventListener('click',e=>{
  const b=e.target.closest('button');if(!b||b.disabled)return;const d=b.dataset;
@@ -424,7 +416,7 @@ document.addEventListener('click',e=>{
  if(d.cd)return copy([['رقم المعاملة',r.noNum?'بدون':r.num],['التاريخ',r.day||r.date],['الموضوع',r.subj],['الجهة المرسلة',r.from],['التوجيه',r.route],['الملاحظات',r.note],['المتابعة',r.fu],...r.x].map(([k,v])=>`${k}: ${v||'لا يوجد'}`).join('\n'),'نُسخت تفاصيل المعاملة');
  if(d.fav){if(isFav(r))delete prefs.favs[r.id];else prefs.favs[r.id]=Date.now();savePrefs();if(MD()){const s=scr(),y=s.scrollTop;if(st.v==='follow')draw(false,true);else{results();s.scrollTop=y}}else draw(false,true);toast(isFav(r)?'أُضيفت إلى المفضلة':'أُزيلت من المفضلة')}
 });
-document.addEventListener('submit',e=>{const x=e.target;if(x.closest('dialog,#lock'))return;e.preventDefault();
+document.addEventListener('submit',e=>{const x=e.target;if(x.closest('dialog'))return;e.preventDefault();
  if('qs'in x.dataset)openSearch({q:x.q.value});
  else if('gc'in x.dataset)Drive.config({clientId:x.clientId.value.trim(),apiKey:x.apiKey.value.trim(),appId:x.appId.value.trim()}).then(k=>{if(k){draw(false,true);toast('حُفظت إعدادات Google')}},z=>toast(z.message));
  else{adv=false;draw()}
@@ -439,11 +431,10 @@ document.addEventListener('change',e=>{const x=e.target,d=x.dataset;
  else if(d.sd){if(x.value){SS[d.sd]=x.value;draw(false,true)}}
  else if(x.id==='sh'){pickSheet(+x.value);draw()}
  else if(d.map){const m=D?D.map:st.map;m[d.map]=+x.value;draw(false,true);$(`[data-map=${d.map}]`)?.focus()}
- else if(x.id==='lk'){prefs.lock=+x.value;savePrefs()}
  else if(d.sw){const k=d.sw;if(k==='auto')Drive.auto(x.checked);else{if(k.startsWith('fu:'))prefs.fu[k.slice(3)]=x.checked;else prefs[k]=x.checked;savePrefs();nav()}}
 });
 document.addEventListener('keydown',e=>{
- if(phase==='locked'||dlg.open)return;
+ if(dlg.open)return;
  if(e.key==='Enter'&&e.target.id==='q'){e.preventDefault();if(!wide())e.target.blur()}
  if(e.key==='Escape'&&st.v==='tx')back();
  if((e.key==='ArrowDown'||e.key==='ArrowUp')&&MD()&&wide()&&!/SELECT/.test(e.target.tagName)&&!(e.target.closest&&e.target.closest('#adv,#det'))){const i=res.findIndex(r=>r.id===sel)+(e.key==='ArrowDown'?1:-1);if(res[i]){e.preventDefault();select(res[i].id)}}
@@ -452,22 +443,23 @@ document.addEventListener('keydown',e=>{
 document.addEventListener('pointerover',e=>{const b=e.target.closest&&e.target.closest('[data-tip]');if(b)showTip(b);else hideTip()});
 document.addEventListener('focusin',e=>{const b=e.target.closest&&e.target.closest('[data-tip]');if(b&&b.matches(':focus-visible'))showTip(b);else hideTip()});
 addEventListener('scroll',hideTip,{passive:true,capture:true});
-wideQ.addEventListener('change',()=>{if(phase==='locked')return;if(st.v==='tx'&&wide()&&byId(st.id)){const id=st.id;st={v:'search'};f=TX.F0();sel=id}draw(false,true)});
+wideQ.addEventListener('change',()=>{if(st.v==='tx'&&wide()&&byId(st.id)){const id=st.id;st={v:'search'};f=TX.F0();sel=id}draw(false,true)});
 addEventListener('online',()=>{syncUI();Drive.poke(0)});addEventListener('offline',syncUI);
 
 /* ---------- التشغيل ---------- */
-Drive.init({has:()=>has()&&!sample,importing:()=>importing||!!D,ensureVault,importBuf,changed:syncUI,note:m=>toast(m),leaving(){hold=Date.now()+20000}});
+Drive.init({has:()=>has()&&!sample,importing:()=>importing||!!D,canStore,importBuf,changed:syncUI,note:m=>toast(m),leaving(){hold=Date.now()+20000}});
 (async()=>{
  history.replaceState({n:0},'',location.pathname+location.search+location.hash);
- const back=Drive.grab();
+ Drive.grab();
  try{
-  const s=await Vault.state();
-  if(s==='locked'){if(back&&await Vault.handIn(back))await enter();else showLock()}
-  else{OLD=await Vault.old();await Drive.boot();phase='none';draw()}
+  if(!await Store.get('cur'))OLD=await Store.old();
+  if(OLD)await migrate();
+  if(phase!=='open')await enter();
+  Drive.after();
  }catch(x){storeErr=errText(x);phase='none';draw()}
  if('serviceWorker'in navigator&&location.protocol!=='file:'){
   const had=!!navigator.serviceWorker.controller;let re=false;
-  navigator.serviceWorker.addEventListener('message',e=>{if(!e.data||!e.data.ver||re||e.data.ver==='tx2-v'+APP_VER||importing||D||Drive.busy||Vault.isOpen)return;re=true;location.reload()});
+  navigator.serviceWorker.addEventListener('message',e=>{if(!e.data||!e.data.ver||re||e.data.ver==='tx2-v'+APP_VER||importing||D||Drive.busy)return;re=true;if(!acted||document.hidden)location.reload();else toast('يتوفر إصدار أحدث من التطبيق.','تحديث',()=>location.reload())});
   navigator.serviceWorker.addEventListener('controllerchange',()=>{if(had&&navigator.serviceWorker.controller)navigator.serviceWorker.controller.postMessage('ver')});
   navigator.serviceWorker.register('sw.js',{updateViaCache:'none'}).then(r=>{r.update().catch(()=>{});return navigator.serviceWorker.ready}).then(()=>{offline=true;if(st.v==='settings')draw(false,true)}).catch(()=>{});
  }

@@ -1,6 +1,6 @@
 /* Google Drive: تسجيل دخول Google + منتقي الملفات + صلاحية drive.file (المحرك الأصلي للتطبيق)
    - يصل التطبيق فقط إلى الملف الذي تختاره من المنتقي، وبطلبات قراءة فقط.
-   - رمز الدخول مؤقت (ساعة كحد أقصى)، ويُحفظ داخل الخزنة المشفّرة. لا يوجد رمز تجديد ولا مفتاح سري. */
+   - رمز الدخول مؤقت (ساعة كحد أقصى)، ويُحفظ على الجهاز حتى ينتهي. لا يوجد رمز تجديد ولا مفتاح سري. */
 const Drive=(()=>{
 'use strict';
 const SCOPE='https://www.googleapis.com/auth/drive.file',API='https://www.googleapis.com/drive/v3/';
@@ -10,7 +10,7 @@ const GENERIC=['','application/octet-stream','application/zip','application/x-zi
 const PICK=[...new Set([...XL,'application/vnd.ms-excel.sheet.macroEnabled.12','application/octet-stream'])];
 const FIELDS='id,name,mimeType,modifiedTime,size,md5Checksum,version,trashed';
 const AUTH_TTL=600000,SILENT_GAP=1800000;
-/* H: وظائف التطبيق {has, importing, ensureVault, importBuf, changed, note} */
+/* H: وظائف التطبيق {has, importing, canStore, importBuf, changed, note} */
 let H=null,GL=null,GC=null,TK=null,preset=false,busy=false,sync={k:'idle',m:''},pickerP=null,ret=null;
 
 const mimeOf=m=>String(m||'').split(';')[0].trim().toLowerCase();
@@ -32,38 +32,36 @@ function sniff(buf,kind){
  throw new Error('محتوى الملف لا يطابق ملف Excel ولا CSV.');
 }
 const set=(k,m)=>{sync={k,m:m||''};H.changed()};
-const save=()=>Vault.set({glink:GL}).catch(()=>{});
+const save=()=>Store.set({glink:GL}).catch(()=>{});
 const kb=n=>n<1048576?TX.nf(Math.round(n/1024))+' كيلوبايت':(n/1048576).toFixed(1)+' ميجابايت';
 const appUrl=()=>location.origin+location.pathname.replace(/index\.html$/,'');
 const rnd=()=>Array.from(crypto.getRandomValues(new Uint8Array(16)),b=>b.toString(16).padStart(2,'0')).join('');
 const ls={get:k=>{try{return localStorage.getItem(k)}catch(e){return null}},set:(k,v)=>{try{localStorage.setItem(k,v)}catch(e){}}};
 const cfgOK=()=>!!(GC&&GC.clientId&&GC.apiKey&&GC.appId);
 const tok=()=>TK&&GC&&TK.aud===GC.clientId&&TK.exp>Date.now()+60000?TK.t:null;
-function tokClear(){TK=null;if(Vault.isOpen)Vault.set({gtok:null}).catch(()=>{})}
+function tokClear(){TK=null;Store.set({gtok:null}).catch(()=>{})}
 
 async function signIn(next,silent,pend){
  if(!cfgOK())return H.note('أكمل إعدادات Google من صفحة الإعدادات أولًا.');
  if(!navigator.onLine)return H.note('لا يوجد اتصال بالإنترنت.');
- if(!await H.ensureVault())return;
+ if(!H.canStore())return;
  const st=rnd();
- try{await Vault.set({gauth:{st,next,silent:!!silent,pend:pend||null,at:Date.now()}})}catch(e){return H.note('تعذر بدء تسجيل الدخول: '+e.message)}
- await Vault.handOut(st);
+ try{await Store.set({gauth:{st,next,silent:!!silent,pend:pend||null,at:Date.now()}})}catch(e){return H.note('تعذر بدء تسجيل الدخول: '+e.message)}
  if(silent)ls.set('tx2-gsilent',String(Date.now()));
  const q=new URLSearchParams({client_id:GC.clientId,redirect_uri:appUrl(),response_type:'token',scope:SCOPE,state:st,include_granted_scopes:'false'});
  if(silent)q.set('prompt','none');
  if(GL&&GL.email)q.set('login_hint',GL.email);
  H.leaving();location.assign('https://accounts.google.com/o/oauth2/v2/auth?'+q);
 }
-/* يلتقط رد Google من العنوان ويمسحه فورًا، قبل فتح الخزنة */
+/* يلتقط رد Google من العنوان ويمسحه من العنوان فورًا */
 function grab(){
  const h=location.hash.slice(1);
  if(/(^|&)(access_token|error)=/.test(h)){ret=new URLSearchParams(h);history.replaceState(null,'',appUrl())}
- return ret&&ret.get('state');
 }
 async function finish(){
  if(!ret)return null;
  const q=ret;ret=null;
- let p=null;try{p=await Vault.get('gauth');await Vault.set({gauth:null})}catch(e){}
+ let p=null;try{p=await Store.get('gauth');await Store.set({gauth:null})}catch(e){}
  if(p&&Date.now()-(p.at||0)>AUTH_TTL)p=null;
  if(!p||q.get('state')!==p.st){H.note('تم تجاهل رد تسجيل دخول غير متوقع.');return{failed:true}}
  const err=q.get('error');
@@ -77,7 +75,7 @@ async function finish(){
   if(!r.ok||j.aud!==GC.clientId)throw new Error('رمز الدخول لم يصدر لهذا التطبيق.');
   if(!String(j.scope||'').split(' ').includes(SCOPE))throw new Error('لم تتم الموافقة على صلاحية الوصول للملف المختار.');
   TK={t,aud:j.aud,exp:Date.now()+Math.min(+j.expires_in||3600,3600)*1000};
-  await Vault.set({gtok:TK});
+  await Store.set({gtok:TK});
  }catch(e){tokClear();H.note('تعذر التحقق من تسجيل الدخول. '+(e&&e.message||''));return{failed:true}}
  ls.set('tx2-gsfail','0');
  return{next:p.next,silent:p.silent,pend:p.pend};
@@ -124,7 +122,7 @@ function silent(){
  const now=Date.now();
  if(now-(GL.checked||0)<SILENT_GAP)return;
  if(+(ls.get('tx2-gsfail')||0)>0||now-(+(ls.get('tx2-gsilent')||0))<20000)return set('auth');
- set('check');setTimeout(()=>{if(Vault.isOpen)signIn('sync',true)},400);
+ set('check');setTimeout(()=>signIn('sync',true),400);
 }
 async function check(manual){
  if(!GL||busy||H.importing())return;
@@ -143,7 +141,6 @@ async function check(manual){
   set('down');
   const buf=await dget(kind==='gsheet'?`files/${id}/export?mimeType=${encodeURIComponent(XLSX_MIME)}`:`files/${id}?alt=media&supportsAllDrives=true`,t,n=>set('down',kb(n)),true);
   sniff(buf,kind==='gsheet'?'excel':kind);
-  if(!Vault.isOpen)return;
   const r=await H.importBuf(async()=>buf,{file:m.name,mod:ver.modified,src:ver},true);
   await save();
   if(r&&r.error)throw r.error;
@@ -155,11 +152,11 @@ return{
  init(h){H=h},grab,cfgOK,pick,link,check,
  get link_(){return GL},get sync(){return sync},get busy(){return busy},get preset(){return preset},get conf(){return GC},hasToken:()=>!!tok(),
  async boot(){
-  const c=window.TX_CONFIG||{},saved=Vault.isOpen?await Vault.get('gconf'):null;
-  if(Vault.isOpen){GL=await Vault.get('glink');TK=await Vault.get('gtok')}
+  const c=window.TX_CONFIG||{},saved=await Store.get('gconf');
+  GL=await Store.get('glink')||null;TK=await Store.get('gtok')||null;
   if(c.clientId&&c.apiKey&&c.appId){
    GC={clientId:String(c.clientId),apiKey:String(c.apiKey),appId:String(c.appId)};preset=true;
-   if(saved){if(saved.clientId!==GC.clientId){tokClear();GL=null;await Vault.set({glink:null})}await Vault.set({gconf:null})}
+   if(saved){if(saved.clientId!==GC.clientId){tokClear();GL=null;await Store.set({glink:null})}await Store.set({gconf:null})}
   }else GC=saved||null;
  },
  async after(){
@@ -176,15 +173,14 @@ return{
   if(!/^\d+-[a-z0-9]+\.apps\.googleusercontent\.com$/.test(c.clientId))throw new Error('معرّف العميل غير صحيح.');
   if(!/^AIza[\w-]{35}$/.test(c.apiKey))throw new Error('مفتاح API غير صحيح.');
   if(!/^\d{6,}$/.test(c.appId))throw new Error('رقم المشروع أرقام فقط.');
-  if(!await H.ensureVault())return false;
-  if(GC&&GC.clientId!==c.clientId){tokClear();GL=null;await Vault.set({glink:null})}
-  GC=c;await Vault.set({gconf:c});return true;
+  if(!H.canStore())return false;
+  if(GC&&GC.clientId!==c.clientId){tokClear();GL=null;await Store.set({glink:null})}
+  GC=c;await Store.set({gconf:c});return true;
  },
  parse(v){const m=v.match(/\/d\/([\w-]{20,})/)||v.match(/[?&]id=([\w-]{20,})/)||v.match(/^([\w-]{20,})$/);return m&&m[1]},
  async signOut(){
-  const t=TK;tokClear();ls.set('tx2-gsfail','0');GL=null;await Vault.set({glink:null}).catch(()=>{});set('idle');
+  const t=TK;tokClear();ls.set('tx2-gsfail','0');GL=null;await Store.set({glink:null}).catch(()=>{});set('idle');
   if(t&&navigator.onLine)fetch('https://oauth2.googleapis.com/revoke?token='+encodeURIComponent(t.t),{method:'POST',credentials:'omit'}).catch(()=>{});
- },
- forget(){GL=null;TK=null;sync={k:'idle',m:''}}
+ }
 };
 })();
