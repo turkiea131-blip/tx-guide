@@ -12,5 +12,11 @@ function apply(){
 apply();
 mq.addEventListener('change',apply);
 addEventListener('storage',e=>{if(e.key===K||e.key===null){cur=get();apply()}});
+/* في التطبيق المثبّت على الآيفون قد تكون مساحة الصفحة أقصر من الشاشة بمقدار شريط الساعة، فيظهر فراغ تحت شريط التنقل */
+function fit(){
+ const alone=navigator.standalone===true||matchMedia('(display-mode:standalone)').matches,g=alone&&innerHeight>innerWidth?screen.height-innerHeight:0,on=/iPhone|iPad|iPod/.test(navigator.userAgent)&&g>0&&g<=80;
+ root.classList.toggle('gapfix',on);root.style.setProperty('--gap',(on?g:0)+'px');
+}
+fit();addEventListener('resize',fit);addEventListener('pageshow',fit);
 return{get value(){return cur},set(v){cur=v;try{v==='auto'?localStorage.removeItem(K):localStorage.setItem(K,v)}catch(e){}apply()}};
 })();

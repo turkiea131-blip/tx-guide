@@ -131,7 +131,7 @@ ${SS.cmp==='custom'?`<div class="rng"><div class="cust">${di('ca',SS.ca,'قار�
 function settings(){
  const L=Drive.link_,li=(i,t,p,x='')=>`<li>${I(i)}<div><b>${t}</b><p>${p}</p></div>${x}</li>`,b=(l,a,c='')=>`<button class="btn s ${c}" data-do="${a}">${l}</button>`,sw=(k,on,l)=>`<input type="checkbox" role="switch" class="sw" data-sw="${E(k)}" aria-label="${E(l)}" ${on?'checked':''}>`;
  const fg=TX.group(S.recs.filter(r=>TX.fuValue(r)),TX.fuValue),real=has()&&!sample;
- return`<div class="nar"><div class="bar"><h1>الإعدادات</h1></div><h2 class="sec" style="margin-top:4px">المظهر</h2><ul class="panel set"><li class="wr">${I('moon')}<div><b>الخلفية</b><p>الداكنة بأخضر الهوية. ويُحفظ اختيارك على هذا الجهاز</p></div><div class="seg" role="group" aria-label="الخلفية">${[['light','فاتحة'],['dark','داكنة'],['auto','حسب الجهاز']].map(([k,l])=>`<button data-th="${k}" class="${Theme.value===k?'on':''}" aria-pressed="${Theme.value===k}">${l}</button>`).join('')}</div></li></ul>
+ return`<div class="nar"><div class="bar"><h1>الإعدادات</h1></div><h2 class="sec" style="margin-top:4px">المظهر</h2><ul class="panel set"><li class="wr">${I('moon')}<div><b>وضع العرض</b><p>التلقائي يتبع إعداد الجهاز. ويبقى اختيارك بعد إغلاق التطبيق</p></div><div class="seg" role="group" aria-label="وضع العرض">${[['light','فاتح'],['dark','داكن'],['auto','تلقائي']].map(([k,l])=>`<button data-th="${k}" class="${Theme.value===k?'on':''}" aria-pressed="${Theme.value===k}">${l}</button>`).join('')}</div></li></ul>
 <h2 class="sec">مصدر البيانات</h2>
 <div class="panel"><ul class="set">${li('files',real?E(S.file):sample?'بيانات وهمية':'لا يوجد ملف بعد',real?`ورقة «${E(S.sheet)}»، ${E(count(S.rows.length))}. آخر تحديث ناجح ${E(stamp(S.at))}${S.mod>946684800000?'، وتعديل الملف '+E(stamp(S.mod)):''}`:sample?'للتجربة فقط، لا تُحفظ على الجهاز':'اختر ملف Excel أو اربط Google Drive')}
 ${li('up','استيراد ملف Excel','XLSX أو XLSM أو XLS أو CSV. لا يتغير الملف الأصلي',b('اختيار ملف','file'))}${has()?li('cols','مطابقة الأعمدة','تحديد العمود المقابل لكل حقل',b('مراجعة','map')):''}${prevInfo&&!sample?li('undo','النسخة السابقة',`${E(count(prevInfo.n))}، محفوظة ${E(stamp(prevInfo.at))}`,b('استرجاع','undo')):''}</ul></div>
@@ -139,7 +139,7 @@ ${li('up','استيراد ملف Excel','XLSX أو XLSM أو XLS أو CSV. لا 
 ${fg.length?`<h2 class="sec">قيم المتابعة</h2><div class="panel"><p class="hint pad">القيم الموجودة في ملفك. فعّل ما يعني أن المعاملة ما زالت تحتاج متابعة.</p><ul class="set">${fg.map(g=>{const p=prefs.fu[g.k];return`<li><div><b>${E(g.label)}</b><p>${E(count(g.n))}</p></div>${sw('fu:'+g.k,p==null?TX.fuDefault(g.label):p,g.label)}</li>`}).join('')}</ul></div>`:has()?`<h2 class="sec">قيم المتابعة</h2><div class="panel"><p class="hint pad" style="padding-bottom:14px">${S.map.fu<0?'لا يوجد عمود «المتابعة» في الملف الحالي. أضفه في Excel، أو حدده من «مطابقة الأعمدة».':'عمود المتابعة فارغ في الملف الحالي.'}</p></div>`:''}
 <h2 class="sec">الخصوصية</h2><ul class="panel set">${li('files','البيانات على هذا الجهاز','محفوظة محليًا دون رمز دخول أو تشفير إضافي. من يفتح جهازك يستطيع فتح التطبيق، فاحرص على قفل الجهاز نفسه')}${V10?li('lock','بيانات مشفّرة من النسخة 10','لم تُنقل بعد. تحتاج رمزها مرة واحدة',b('نقل','v10','p')+b('حذف','v10drop','red')):''}
 ${li('shield','إخفاء مواضيع المعاملات السرية','التي جهتها أو توجيهها «سري» أو «سري للغاية»، حتى تضغط لعرضها',sw('secret',prefs.secret,'إخفاء مواضيع المعاملات السرية'))}${li('phone','إخفاء المحتوى عند مغادرة التطبيق','حتى لا تظهر المعاملات في مبدّل التطبيقات',sw('veil',prefs.veil,'إخفاء المحتوى عند مغادرة التطبيق'))}${real||V10||Drive.link_?li('trash','حذف كل البيانات','المعاملات والنسخة السابقة والمفضلة والإعدادات وربط Google Drive من هذا الجهاز',b('حذف','wipe','red')):''}</ul>
-<h2 class="sec">التطبيق</h2><ul class="panel set">${li(offline?'ok':'off',offline?'جاهز للعمل دون إنترنت':'العمل دون إنترنت غير جاهز بعد',(persisted?'التخزين الدائم مفعّل. ':'')+'الإصدار '+APP_VER+' التجريبي')}${matchMedia('(display-mode: standalone)').matches||navigator.standalone?'':li('phone','التثبيت على iPhone','من Safari: مشاركة، ثم إضافة إلى الشاشة الرئيسية')}</ul><p class="chips"><a class="btn s" href="privacy.html">سياسة الخصوصية</a><a class="btn s" href="terms.html">شروط الاستخدام</a></p></div>`;
+<h2 class="sec">التطبيق</h2><ul class="panel set">${li(offline?'ok':'off',offline?'جاهز للعمل دون إنترنت':'العمل دون إنترنت غير جاهز بعد',(persisted?'التخزين الدائم مفعّل. ':'')+'الإصدار '+APP_VER)}${matchMedia('(display-mode: standalone)').matches||navigator.standalone?'':li('phone','التثبيت على iPhone','من Safari: مشاركة، ثم إضافة إلى الشاشة الرئيسية')}</ul><p class="chips"><a class="btn s" href="privacy.html">سياسة الخصوصية</a><a class="btn s" href="terms.html">شروط الاستخدام</a></p></div>`;
 }
 
 /* ---------- مراجعة الاستيراد ومطابقة الأعمدة ---------- */
@@ -179,7 +179,11 @@ function draw(anim,keep){
 }
 function nav(){
  const c=S.recs.filter(needs).length,tab=st.v==='tx'?(stack.length?stack[stack.length-1].st.v:'search'):st.v==='review'?'settings':st.v,y=syncState();
- NAV.innerHTML=`<div class="id">${LOGO}<div><b>دليل المعاملات</b><span class="o">الإدارة الطبية</span></div></div>`+[['home','الرئيسية','home'],['search','البحث','search'],['stats','الإحصاءات','stats'],['follow','المتابعة','flag'],['settings','الإعدادات','gear']].map(([v,l,i])=>`<button data-v="${v}" class="${tab===v?'on':''}" ${tab===v?'aria-current="page"':''} ${!has()&&v!=='home'&&v!=='settings'?'disabled style="opacity:.45"':''}>${I(i)}${l}${v==='follow'&&c?`<span class="bd">${nf(c)}</span>`:''}</button>`).join('')+`<div class="ft"><b>${live('date')}</b>${live('hij')}<br>${live('time')}${y&&has()?`<br><span id="fsync">${syncShort()}</span>`:''}</div>`;
+/* تُبنى الأزرار مرة واحدة ثم تتغير حالتها فقط، حتى تتحرك خلفية التحديد بنعومة ولا يضيع تركيز لوحة المفاتيح */
+ if(!NAV.firstChild)NAV.innerHTML=`<div class="id">${LOGO}<div><b>دليل المعاملات</b><span class="o">الإدارة الطبية</span></div></div><i class="pl" aria-hidden="true"></i>`+[['home','الرئيسية','home'],['search','البحث','search'],['stats','الإحصاءات','stats'],['follow','المتابعة','flag'],['settings','الإعدادات','gear']].map(([v,l,i])=>`<button data-v="${v}"><span class="ic">${I(i)}</span><span>${l}</span>${v==='follow'?'<span class="bd" hidden></span>':''}</button>`).join('')+'<div class="ft"></div>';
+ NAV.querySelectorAll('[data-v]').forEach((b,i)=>{const v=b.dataset.v,on=tab===v;b.classList.toggle('on',on);if(on){b.setAttribute('aria-current','page');NAV.style.setProperty('--i',i)}else b.removeAttribute('aria-current');b.disabled=!has()&&v!=='home'&&v!=='settings'});
+ const bd=NAV.querySelector('.bd');bd.hidden=!c;bd.textContent=nf(c);
+ NAV.querySelector('.ft').innerHTML=`<b>${live('date')}</b>${live('hij')}<br>${live('time')}${y&&has()?`<br><span id="fsync">${syncShort()}</span>`:''}`;
 }
 const syncShort=()=>sample?'بيانات وهمية':!navigator.onLine?'دون اتصال':({check:'جارٍ التحقق من Google Drive',down:'جارٍ التنزيل',auth:'يلزم تسجيل الدخول للتحديث',err:'تعذر آخر تحديث'})[Drive.sync.k]||`آخر تحديث ${live('ago',S.at)}`;
 function strip(){const e=$('#strip');e.hidden=!sample;if(sample)e.innerHTML='<span>بيانات وهمية للتجربة</span><button data-do="demoend">إنهاء التجربة</button>'}
@@ -460,10 +464,12 @@ Drive.init({has:()=>has()&&!sample,importing:()=>importing||!!D,canStore,importB
   Drive.after();
  }catch(x){storeErr=errText(x);phase='none';draw()}
  if('serviceWorker'in navigator&&location.protocol!=='file:'){
-  const had=!!navigator.serviceWorker.controller;let re=false;
-  navigator.serviceWorker.addEventListener('message',e=>{if(!e.data||!e.data.ver||re||e.data.ver==='tx2-v'+APP_VER||importing||D||Drive.busy)return;re=true;if(!acted||document.hidden)location.reload();else toast('يتوفر إصدار أحدث من التطبيق.','تحديث',()=>location.reload())});
+  const had=!!navigator.serviceWorker.controller;let re=false,pend=false,seen=Date.now();const offer=()=>toast('يتوفر إصدار أحدث من التطبيق.','تحديث',()=>location.reload());
+  navigator.serviceWorker.addEventListener('message',e=>{if(!e.data||!e.data.ver||re||e.data.ver==='tx2-v'+APP_VER)return;pend=true;if(importing||D||Drive.busy)return;if(!acted||document.hidden){re=true;location.reload()}else offer()});
   navigator.serviceWorker.addEventListener('controllerchange',()=>{if(had&&navigator.serviceWorker.controller)navigator.serviceWorker.controller.postMessage('ver')});
-  navigator.serviceWorker.register('sw.js',{updateViaCache:'none'}).then(r=>{r.update().catch(()=>{});return navigator.serviceWorker.ready}).then(()=>{offline=true;if(st.v==='settings')draw(false,true)}).catch(()=>{});
+  navigator.serviceWorker.register('sw.js',{updateViaCache:'none'}).then(r=>{const ck=()=>r.update().catch(()=>{});ck();
+   /* الآيفون يُبقي التطبيق مفتوحًا في الخلفية أيامًا: نبحث عن إصدار أحدث عند العودة إليه أيضًا */
+   document.addEventListener('visibilitychange',()=>{if(document.hidden)return;if(pend&&!importing&&!D)return offer();if(navigator.onLine&&Date.now()-seen>6e5){seen=Date.now();ck()}});return navigator.serviceWorker.ready}).then(()=>{offline=true;if(st.v==='settings')draw(false,true)}).catch(()=>{});
  }
 })();
 }
