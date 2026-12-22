@@ -42,3 +42,12 @@ const other=COLS.map(c=>c==='الجهة المرسلة'?'جهة الإرسال':
 save('fake-1200.xlsm',big);
 save('fake-no-follow.xlsx',big.slice(0,60),COLS.slice(0,8));
 save('fake-empty.xlsx',[]);
+/* دليل أطباء وهمي بعناوين مختلفة عن أسماء الحقول، وجوال محفوظ كرقم (يفقد الصفر)، ونسخة محدّثة */
+const DC=['م','اسم الطبيب','الرقم الوظيفي','القسم','التخصص','المسمى الوظيفي','رقم الجوال','التحويلة','البريد الإلكتروني','الحالة','ملاحظات','تاريخ المباشرة'];
+const DN=['خالد سالم الافتراضي','نورة فهد التجريبية','ماجد علي النموذجي','سارة عمر الافتراضية'],DD=['قسم الطوارئ','إدارة شؤون المرضى','إدارة التموين','قسم الأشعة'];
+const docs=Array.from({length:120},(_,i)=>[i+1,'د. '+(DN[i]||`طبيب وهمي رقم${i} ${['الأول','الثاني','الثالث'][i%3]}`),700000+i,DD[i%4],['طب الطوارئ','الأشعة','الباطنية'][i%3],['استشاري','أخصائي'][i%2],500000000+i,4100+i,`doc${i}@example.com`,i%11?'على رأس العمل':'إجازة',null,'2020-01-05']);docs[50][1]=null;
+function saveDocs(name,rows,cols=DC){const w=X.utils.book_new();X.utils.book_append_sheet(w,X.utils.aoa_to_sheet([['غلاف وهمي']]),'الغلاف');X.utils.book_append_sheet(w,X.utils.aoa_to_sheet([['دليل الأطباء الوهمي'],[],cols,...rows]),'الأطباء');fs.writeFileSync(path.join(OUT,name),X.write(w,{type:'buffer',bookType:'xlsx'}));console.log(name,rows.length)}
+saveDocs('fake-docs.xlsx',docs);
+const du=docs.map(r=>[...r]);du[0][3]='قسم الأشعة';du.splice(10,1);du.push([0,'د. طبيب وهمي جديد أول',800001,'قسم الأشعة','الأشعة','استشاري',500009999,1,'n@example.com','على رأس العمل',null,'2026-01-05']);du.reverse();du.forEach((r,i)=>r[0]=i+1);
+saveDocs('fake-docs-updated.xlsx',du);
+saveDocs('fake-docs-other.xlsx',docs.slice(0,30).map(r=>[r[1],r[3]]),['المنسوب','جهة العمل']);

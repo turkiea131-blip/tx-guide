@@ -146,13 +146,13 @@ function assignIds(recs,old){
 }
 
 /* ---------- البحث ---------- */
-const F0=()=>({q:'',num:'',subj:'',person:'',from:'',route:'',d1:'',d2:'',note:'',fu:'',directed:false,noted:false,follow:false,fav:false,nodate:false});
+const F0=()=>({q:'',num:'',subj:'',person:'',from:'',route:'',d1:'',d2:'',note:'',fu:'',directed:false,noted:false,follow:false,fav:false,nodate:false,ids:null,lb:''});
 function prep(r){r.h=norm([r.num,r.subj,r.from,r.route,r.note,r.fu,r.date,r.day,r.seq,...r.x.map(e=>e[1])].join(' '));r.hs=norm(r.subj);r.dn=digits(r.num);return r}
 function has(h,q){for(const w of words(q))if(!h.includes(w))return false;return true}
 function numHit(r,q){const n=norm(q);if(!n)return true;if(norm(r.num).includes(n))return true;const d=digits(q);return d.length>3&&!/[^\d\s\/.\-]/.test(n)&&r.dn.includes(d)}
 function find(recs,f,ctx){
  ctx=ctx||{};
- return recs.filter(r=>(!f.q||has(r.h,f.q)||numHit(r,f.q)&&digits(f.q).length>3)
+ return recs.filter(r=>(!f.ids||f.ids.has(r.id))&&(!f.q||has(r.h,f.q)||numHit(r,f.q)&&digits(f.q).length>3)
   &&(!f.num||numHit(r,f.num))&&has(r.hs,f.subj)&&has(r.hs,f.person)
   &&(!f.from||(f.from==='*'?!(f.top||[]).includes(key(r.from)):f.from==='-'?!r.from:key(r.from)===key(f.from)))
   &&(!f.route||(f.route==='-'?!r.route:key(r.route)===key(f.route)))
