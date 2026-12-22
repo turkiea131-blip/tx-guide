@@ -1,10 +1,10 @@
 'use strict';
 {
-const APP_VER='11',{norm,nf,count}=TX;
+const APP_VER='12',{norm,nf,count}=TX;
 const $=s=>document.querySelector(s),M=$('main'),NAV=$('nav'),dlg=$('#dlg');
 const wideQ=matchMedia('(min-width:960px)'),wide=()=>wideQ.matches;
 const P={home:'M3 10.5 12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z',search:'M11 4a7 7 0 1 0 0 14 7 7 0 0 0 0-14zM20.5 20.5 16 16',stats:'M4 20V11M10 20V4M16 20v-7M21 20H3',flag:'M5 21V4M5 4h13l-3 4.5L18 13H5',gear:'M4 7h9M19 7h1M4 17h1M11 17h9M16 4.5a2.500 2.500 0 1 0 0 5 2.500 2.500 0 0 0 0-5zM8 14.500a2.500 2.500 0 1 0 0 5 2.500 2.500 0 0 0 0-5z',copy:'M9 9h11v11H9zM15 9V4H4v11h5',star:'M12 3.500l2.600 5.400 5.900.8-4.300 4.100 1 5.900L12 16.900l-5.200 2.800 1-5.900L3.500 9.700l5.900-.8z',back:'M9 5l7 7-7 7',x:'M6 6l12 12M18 6 6 18',ok:'M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zM8 12.200l2.800 2.800L16 9.500',warn:'M12 4 2.800 20h18.400zM12 10v4.500M12 17.300v.1',sync:'M20 11a8 8 0 0 0-14.500-3.500L4 9M4 4v5h5M4 13a8 8 0 0 0 14.500 3.500L20 15M20 20v-5h-5',cloud:'M7 19a4.500 4.500 0 0 1-.5-9A6 6 0 0 1 18 11.200 4 4 0 0 1 17.500 19z',off:'M7 19a4.500 4.500 0 0 1-.5-9M9.500 6A6 6 0 0 1 18 11.200a4 4 0 0 1 1.800 6.300M4 4l16 16',up:'M12 16V4M7 9l5-5 5 5M4 17v3h16v-3',undo:'M4 9h11a5 5 0 0 1 0 10H9M8 5 4 9l4 4',phone:'M8 2.500h8a1 1 0 0 1 1 1v17a1 1 0 0 1-1 1H8a1 1 0 0 1-1-1v-17a1 1 0 0 1 1-1zM11 18.500h2',lock:'M6 11h12v9H6zM8.500 11V8a3.500 3.500 0 0 1 7 0v3',trash:'M4 7h16M9 7V4h6v3M6.500 7l1 13h9l1-13',shield:'M12 3l8 3v6c0 4.500-3.200 7.700-8 9-4.800-1.300-8-4.500-8-9V6z',files:'M8 3h7l4 4v10H8zM15 3v4h4M5 7v14h11',route:'M5 12h13M13 7l5 5-5 5M5 6v12',note:'M5 4h14v11l-5 5H5zM14 20v-5h5M8.500 8.500h7M8.500 12h4',cols:'M4 5h16v14H4zM9.500 5v14M15 5v14'};
-P.route='M19 12H6M11 7l-5 5 5 5M19 6v12';
+P.moon='M20 14.500A8 8 0 0 1 9.500 4a8 8 0 1 0 10.500 10.500z';P.route='M19 12H6M11 7l-5 5 5 5M19 6v12';
 const I=(n,c='')=>`<svg class="i ${c}" viewBox="0 0 24 24" aria-hidden="true"><path d="${P[n]}"/></svg>`;
 const E=s=>String(s??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
 const J=o=>E(JSON.stringify(o));
@@ -131,7 +131,8 @@ ${SS.cmp==='custom'?`<div class="rng"><div class="cust">${di('ca',SS.ca,'قار�
 function settings(){
  const L=Drive.link_,li=(i,t,p,x='')=>`<li>${I(i)}<div><b>${t}</b><p>${p}</p></div>${x}</li>`,b=(l,a,c='')=>`<button class="btn s ${c}" data-do="${a}">${l}</button>`,sw=(k,on,l)=>`<input type="checkbox" role="switch" class="sw" data-sw="${E(k)}" aria-label="${E(l)}" ${on?'checked':''}>`;
  const fg=TX.group(S.recs.filter(r=>TX.fuValue(r)),TX.fuValue),real=has()&&!sample;
- return`<div class="nar"><div class="bar"><h1>الإعدادات</h1></div><h2 class="sec" style="margin-top:4px">مصدر البيانات</h2>
+ return`<div class="nar"><div class="bar"><h1>الإعدادات</h1></div><h2 class="sec" style="margin-top:4px">المظهر</h2><ul class="panel set"><li class="wr">${I('moon')}<div><b>الخلفية</b><p>الداكنة بأخضر الهوية. ويُحفظ اختيارك على هذا الجهاز</p></div><div class="seg" role="group" aria-label="الخلفية">${[['light','فاتحة'],['dark','داكنة'],['auto','حسب الجهاز']].map(([k,l])=>`<button data-th="${k}" class="${Theme.value===k?'on':''}" aria-pressed="${Theme.value===k}">${l}</button>`).join('')}</div></li></ul>
+<h2 class="sec">مصدر البيانات</h2>
 <div class="panel"><ul class="set">${li('files',real?E(S.file):sample?'بيانات وهمية':'لا يوجد ملف بعد',real?`ورقة «${E(S.sheet)}»، ${E(count(S.rows.length))}. آخر تحديث ناجح ${E(stamp(S.at))}${S.mod>946684800000?'، وتعديل الملف '+E(stamp(S.mod)):''}`:sample?'للتجربة فقط، لا تُحفظ على الجهاز':'اختر ملف Excel أو اربط Google Drive')}
 ${li('up','استيراد ملف Excel','XLSX أو XLSM أو XLS أو CSV. لا يتغير الملف الأصلي',b('اختيار ملف','file'))}${has()?li('cols','مطابقة الأعمدة','تحديد العمود المقابل لكل حقل',b('مراجعة','map')):''}${prevInfo&&!sample?li('undo','النسخة السابقة',`${E(count(prevInfo.n))}، محفوظة ${E(stamp(prevInfo.at))}`,b('استرجاع','undo')):''}</ul></div>
 <h2 class="sec">Google Drive</h2><div class="panel"><ul class="set">${L?li('cloud',E(L.name),`${L.email?'<bdi dir="ltr">'+E(L.email)+'</bdi>. ':''}للقراءة فقط. ${L.checked?'آخر تحقق '+E(stamp(L.checked)):'لم يُتحقق بعد'}`):li('cloud','غير مرتبط','يصل التطبيق للملف الذي تختاره فقط، ويقرؤه دون تعديل',Drive.cfgOK()?b('ربط','pick','p'):'')}</ul>${L?`<div class="bts">${b('تحديث الآن','sync')}${b('تغيير الملف','pick')}${b('تسجيل الخروج وإلغاء الربط','goff','red')}</div><ul class="set" style="border-top:1px solid var(--ln2)">${li('sync','التحقق التلقائي','عند فتح التطبيق وأثناء استخدامه مع توفر الإنترنت',sw('auto',L.auto!==false,'التحقق التلقائي'))}</ul>`:''}${Drive.cfgOK()?`<div class="bts" style="padding-top:${L?14:0}px">${b('ربط برابط ملف سبق اختياره','url')}</div>`:`<form class="adv" data-gc style="margin:0"><p class="hint w2">أدخل المعرّفات العامة لمشروعك في Google Cloud.</p>${[['clientId','معرّف العميل (Client ID)'],['apiKey','مفتاح المنتقي (API key)'],['appId','رقم المشروع']].map(([k,l])=>`<label class="w2">${l}<input class="fld" name="${k}" dir="ltr" autocomplete="off" value="${E((Drive.conf||{})[k])}"></label>`).join('')}<button class="btn p w2">حفظ</button></form>`}</div>
@@ -376,7 +377,7 @@ function moveV10(){
   }finally{importing=false}
  }}).then(async k=>{if(!k)return;chan('wiped');stack=[];st={v:'home'};await enter();toast(n?`اكتمل النقل والتحقق: ${count(n)}. يفتح التطبيق الآن دون رمز.`:'اكتمل النقل.');Drive.after()});
 }
-async function wipe(){await Store.destroy();await Store.dropOld();for(const k of['tx2-gsilent','tx2-gsfail'])try{localStorage.removeItem(k)}catch(e){}chan('wiped');location.reload()}
+async function wipe(){await Store.destroy();await Store.dropOld();for(const k of['tx2-gsilent','tx2-gsfail','tx2-theme'])try{localStorage.removeItem(k)}catch(e){}chan('wiped');location.reload()}
 async function demo(){
  if(!window.TX_DEMO)await new Promise((ok,no)=>{const s=document.createElement('script');s.src='demo.js';s.onload=ok;s.onerror=()=>no();document.head.append(s)});
  const o=window.TX_DEMO(),map=TX.mapCols(o.cols,o.rows),recs=TX.records(o.cols,o.rows,map);TX.assignIds(recs);sample=true;prefs=structuredClone(PREF);S=build({...o,map,ids:recs.map(r=>r.id),v:'demo',at:Date.now()});st={v:'home'};draw(true);
@@ -397,6 +398,7 @@ const DO={
 document.addEventListener('click',e=>{
  const b=e.target.closest('button');if(!b||b.disabled)return;const d=b.dataset;
  if(d.do)return DO[d.do](b);
+ if(d.th){Theme.set(d.th);draw(false,true);$(`[data-th=${d.th}]`)?.focus();return}
  if(d.v){if(d.v===st.v){const s=scr();if(s)s.scrollTo({top:0});return}const o=snap();if(d.v==='search'){f=TX.F0();sort='auto';adv=false}lim=30;sel=null;return go({v:d.v},o)}
  if(d.go)return openSearch(JSON.parse(d.go));if(d.tx)return openTx(d.tx);if('back'in d)return back();
  if('adv'in d){adv=!adv;return draw(false,true)}

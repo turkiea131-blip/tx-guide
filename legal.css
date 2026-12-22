@@ -3,7 +3,8 @@
 @font-face{font-family:"IBM Plex Sans Arabic";font-weight:700;font-display:swap;src:url(fonts/arabic-700.woff2) format("woff2");unicode-range:U+0600-06FF,U+0750-077F,U+0870-08FF,U+200C-200E,U+2010-2011,U+204F,U+2E41,U+FB50-FDFF,U+FE70-FEFC}
 @font-face{font-family:"IBM Plex Sans Arabic";font-weight:400;font-display:swap;src:url(fonts/latin-400.woff2) format("woff2");unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+2000-206F,U+20AC,U+2122,U+2212,U+FEFF,U+FFFD}
 @font-face{font-family:"IBM Plex Sans Arabic";font-weight:700;font-display:swap;src:url(fonts/latin-700.woff2) format("woff2");unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+2000-206F,U+20AC,U+2122,U+2212,U+FEFF,U+FFFD}
-:root{color-scheme:light dark;--g:#00463c;--bg:light-dark(#fff,#0c1917);--ink:light-dark(#10201d,#e8f1ee);--mu:light-dark(#5b6b67,#9fb2ad);--ln:light-dark(#e2e8e6,#21332f);--card:light-dark(#f6f8f7,#122421);--a:light-dark(#00634f,#8fd9c4)}
+:root{color-scheme:light;--g:#00463c;--bg:light-dark(#fff,#00332b);--ink:light-dark(#10201d,#f1f8f5);--mu:light-dark(#5b6b67,#c0d8cf);--ln:light-dark(#e2e8e6,#1b6657);--card:light-dark(#f6f8f7,#00463c);--a:light-dark(#00634f,#a5e3cf)}
+:root[data-theme=dark]{color-scheme:dark}[data-theme=dark] header{background:#002a23}
 *{box-sizing:border-box;min-width:0}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.75 "IBM Plex Sans Arabic",Tahoma,system-ui,sans-serif;overflow-x:clip}
 header{background:var(--g);color:#fff;padding:max(28px,env(safe-area-inset-top,0px)) 20px 26px}
