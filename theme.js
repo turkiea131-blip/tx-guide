@@ -2,12 +2,12 @@
 const Theme=(()=>{
 'use strict';
 const K='tx2-theme',mq=matchMedia('(prefers-color-scheme:dark)'),root=document.documentElement;
-const get=()=>{try{const v=localStorage.getItem(K);return v==='dark'||v==='light'?v:'auto'}catch(e){return'auto'}};
+const get=()=>{try{const v=localStorage.getItem(K);return v==='dark'||v==='light'||v==='fx'?v:'auto'}catch(e){return'auto'}};
 let cur=get();
 function apply(){
- const dark=cur==='dark'||cur==='auto'&&mq.matches;
- root.dataset.theme=dark?'dark':'light';
- const m=document.querySelector('meta[name=theme-color]');if(m)m.content=dark?'#002a23':'#00463c';
+ const dark=cur==='dark'||cur==='auto'&&mq.matches,fx=cur==='fx';
+ root.dataset.theme=fx?'fx':dark?'dark':'light';
+ const m=document.querySelector('meta[name=theme-color]');if(m)m.content=fx?'#263240':dark?'#002a23':'#00463c';
 }
 apply();
 mq.addEventListener('change',apply);
