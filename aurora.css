@@ -1,0 +1,119 @@
+/* مظهر Aurora: طبقة مستقلة فوق app.css. كل قاعدة هنا (عدا بطاقة المعاينة في الإعدادات) محصورة في data-theme=aurora،
+   فلا تتأثر المظاهر الأخرى. أسطح معتمة وظلال خفيفة، دون backdrop-filter ودون توهج.
+   الخوخي محجوز لمعنى واحد: ما يحتاج متابعة أو انتباهًا. */
+.pv.aurora{background:radial-gradient(60% 60% at 90% 35%,#ffd9c4,transparent),linear-gradient(170deg,#d9e7f8,#dfdcf3);border-radius:12px}
+.pv.aurora i{background:#fdfdff;border-radius:7px}.pv.aurora i:nth-child(3){background:#ffc9ae}.pv.aurora i:last-child{border-radius:6px;background:radial-gradient(circle at 88% 50%,#2b3558 4px,transparent 4.5px),#fdfdff}
+
+/* ---------- الألوان ---------- */
+:root[data-theme=aurora]{color-scheme:light;
+--band:#56648f;--band2:#2b3558;--bandt:#4d5975;
+--g:#35427a;--gh:#46549a;--on:#fff;--bar:#4f63bd;--bar2:#b07fc0;--trk:#e6ebf9;
+--bg:#e4e7f5;--sf:#fcfcff;--sf2:#f5f7fd;--hv:#eef1fb;--ln:#d5daec;--ln2:#e7eaf5;--fld:#a3aeca;
+--ink:#26304b;--ink2:#4d5975;--ph:#5d6884;
+--am:#8a3b14;--amb:#ffe3d5;--aml:#f6bfa2;--red:#a1263a;--mk:#d3dbfb;
+--r:16px;--rc:24px;
+--lift:0 12px 24px -16px rgba(62,76,130,.38),0 2px 5px -2px rgba(62,76,130,.1);
+--peach:linear-gradient(180deg,#ffcdb4,#ffeadc)}
+
+/* ---------- الخلفية ---------- */
+[data-theme=aurora],[data-theme=aurora].gapfix{background:#e4e7f5}
+[data-theme=aurora] body{background:none;line-height:1.7}
+[data-theme=aurora] body::after{content:"";position:fixed;inset:0 0 calc(-1*var(--gap));z-index:-1;pointer-events:none;background:radial-gradient(62% 25% at 92% 31%,rgba(255,214,190,.95),rgba(255,214,190,0)),radial-gradient(75% 30% at 100% 55%,rgba(197,205,250,.85),rgba(197,205,250,0)),radial-gradient(70% 30% at 0 74%,rgba(224,214,244,.8),rgba(224,214,244,0)),linear-gradient(180deg,#d8e7f8 0,#e3eaf8 34%,#e2e2f3 72%,#e6e4f2 100%)}
+/* ساعة الآيفون بيضاء دائمًا في التطبيق المثبّت: شريطها بلون أغمق يذوب في الخلفية */
+[data-theme=aurora] body::before{background:linear-gradient(180deg,#4f5d8b,#5b6996 72%,#8393c0) var(--band);box-shadow:0 8px 14px -5px #8393c0}
+[data-theme=aurora] ::selection{background:#5c72c4;color:#fff}
+[data-theme=aurora] .veil{background:linear-gradient(170deg,#d8e7f8,#e2e2f3 60%,#fbe3d8)}[data-theme=aurora] .veil img{border-radius:26px;padding:10px}
+[data-theme=aurora] .strip{background:#eef1fb;color:var(--ink2);border-color:var(--ln)}
+
+/* ---------- الرأس والعناوين ---------- */
+[data-theme=aurora] .hero{background:none;color:var(--ink);padding-top:calc(20px + env(safe-area-inset-top));padding-bottom:4px}
+[data-theme=aurora] .strip:not([hidden])~.app .hero{padding-top:18px}
+[data-theme=aurora] .hero :focus-visible{outline-color:var(--g)}[data-theme=aurora] .hero input:focus-visible{outline:0}
+[data-theme=aurora] .logo{border-radius:16px;width:56px;height:52px;padding:5px;box-shadow:var(--lift)}
+[data-theme=aurora] .id{gap:14px}[data-theme=aurora] .id b{font-size:20px;line-height:1.45}[data-theme=aurora] .id span.o{opacity:1;color:var(--ink2)}
+[data-theme=aurora] .now{margin-top:18px}
+[data-theme=aurora] .bar h1{font-size:24px;line-height:1.5}[data-theme=aurora] .bar{gap:10px;min-height:calc(68px + env(safe-area-inset-top))}[data-theme=aurora] .strip:not([hidden])~.app .bar{min-height:68px}
+[data-theme=aurora] h2{font-size:17px}[data-theme=aurora] .sec{margin:30px 4px 12px}
+[data-theme=aurora] .ib{border-radius:50%;background:var(--sf);box-shadow:var(--lift)}[data-theme=aurora] .ib[disabled]{background:var(--sf);box-shadow:none}[data-theme=aurora] .rnv .ib{background:none;box-shadow:none}
+[data-theme=aurora] .ib:not([disabled]):hover{background:var(--hv)}
+
+/* ---------- الأسطح ---------- */
+[data-theme=aurora] :is(.panel,.kpi,.sbox,.rnv){border-color:#fff;box-shadow:var(--lift)}
+[data-theme=aurora] .panel{border-radius:var(--rc)}
+[data-theme=aurora] .sbox{height:52px;border-radius:26px;padding:0 18px;gap:12px}[data-theme=aurora] .hero .sbox{margin-top:10px}
+[data-theme=aurora] .sbox:focus-within{border-color:var(--g);box-shadow:0 0 0 1px var(--g),var(--lift)}
+[data-theme=aurora] .rnv{border-radius:23px}
+
+/* ---------- المؤشرات ---------- */
+[data-theme=aurora] .kpis{gap:12px;margin-top:18px}
+[data-theme=aurora] .kpi{border-radius:26px;padding:14px 16px 16px;grid-template-columns:minmax(0,1fr) auto;column-gap:8px;align-items:center;background:linear-gradient(180deg,#fff,#f4f6fd) var(--sf);transition:transform .2s var(--ease),box-shadow .2s}
+[data-theme=aurora] .kpi .ic{grid-area:2/2;width:38px;height:38px;border-radius:50%;background:#e8edfa;color:var(--g)}[data-theme=aurora] .kpi .ic svg{width:20px;height:20px;stroke-width:1.6}
+[data-theme=aurora] .kpi .l{grid-column:1/-1;color:var(--ink);font-size:14.5px;padding:0;line-height:1.5}
+[data-theme=aurora] .kpi b{grid-area:2/1;font-size:32px;font-weight:500;line-height:1.25;margin:10px 0 6px}[data-theme=aurora] .kpi small{font-size:13px;line-height:1.6}
+[data-theme=aurora] .kpi.w{background:var(--peach) #ffd9c5;border-color:#ffe6d9;box-shadow:0 12px 24px -16px rgba(190,96,52,.45)}
+[data-theme=aurora] .kpi.w .ic{background:#fff3ec;color:var(--am)}[data-theme=aurora] .kpi.w :is(.l,small){color:#5e3420}
+[data-theme=aurora] button.kpi:active{transform:scale(.98)}
+[data-theme=aurora] .sync{margin:14px 4px 0;gap:12px}[data-theme=aurora] .sync .lnk{padding:0 16px;min-height:40px;border-radius:20px;background:var(--sf);box-shadow:var(--lift);text-decoration:none}[data-theme=aurora] .sync .lnk:hover{background:var(--hv)}
+
+/* ---------- الأزرار والحقول ---------- */
+[data-theme=aurora] .btn{border-radius:23px;min-height:46px;padding:0 20px;border-color:#fff;box-shadow:var(--lift)}[data-theme=aurora] .btn.s{min-height:40px;padding:0 16px}
+[data-theme=aurora] .panel .btn:not(.p),[data-theme=aurora] dialog .btn:not(.p){border-color:var(--ln);box-shadow:none}
+[data-theme=aurora] .btn.p{background:var(--band2);border-color:var(--band2)}[data-theme=aurora] .btn.p:hover{background:var(--g)}[data-theme=aurora] .btn[disabled]{background:var(--ln2);border-color:var(--ln);box-shadow:none}
+[data-theme=aurora] .chip{border-radius:20px;min-height:40px;padding:0 16px;border-color:#fff;box-shadow:var(--lift)}[data-theme=aurora] .chip.on{background:var(--band2);border-color:var(--band2)}[data-theme=aurora] .chip.x{border-color:var(--ln);box-shadow:none;min-height:36px}
+[data-theme=aurora] .chips{margin-top:14px}
+[data-theme=aurora] .seg{border-radius:24px;padding:4px;border-color:#fff;background:#eef0fa;box-shadow:var(--lift)}[data-theme=aurora] .seg button{border-radius:20px;min-height:40px}[data-theme=aurora] .seg button.on{background:var(--band2)}
+[data-theme=aurora] .fld{height:46px;border-radius:14px}[data-theme=aurora] .dl.e:not(:focus-within)::after{line-height:46px}[data-theme=aurora] .set select{border-radius:14px}
+[data-theme=aurora] .adv{padding:18px;gap:14px;margin-top:14px}
+[data-theme=aurora] .sw:checked{background:var(--g)}[data-theme=aurora] .sw{background:#8b95b1}
+[data-theme=aurora] .ths button{border-radius:18px;background:var(--sf)}
+
+/* ---------- القوائم: ما يحتاج متابعة بخلفية خوخية ---------- */
+[data-theme=aurora] .row{padding:15px 18px 16px;gap:4px 12px}[data-theme=aurora] .row .s{line-height:1.7}[data-theme=aurora] .row .m{margin-top:3px}
+[data-theme=aurora] .row:has(.tag:not(.ok)){background:linear-gradient(270deg,#ffeadf,#fff6f1) #fff0e8;border-top-color:#fbdccd}
+[data-theme=aurora] .row:has(.tag:not(.ok)) .n:not(.dn){color:var(--am)}
+[data-theme=aurora] .row:not(:disabled):hover{background:var(--hv)}[data-theme=aurora] .row:not(:disabled):has(.tag:not(.ok)):hover{background:#ffe5d8}
+[data-theme=aurora] .tag{border-radius:13px;padding:0 10px;background:#ffd5bf;border-color:#ffd5bf}[data-theme=aurora] .tag.ok{background:var(--trk);border-color:var(--trk)}
+[data-theme=aurora] .cnt{margin:18px 4px 8px}
+
+/* ---------- التفاصيل والإحصاءات ---------- */
+[data-theme=aurora] .dh{padding:20px 18px}[data-theme=aurora] .dh .num bdi{font-size:23px}[data-theme=aurora] .dh h2{font-size:19px;line-height:1.75}
+[data-theme=aurora] .fu{background:var(--peach) #ffdccb;border-top:0;padding:14px 18px}
+[data-theme=aurora] dl.k div{padding:14px 18px}
+[data-theme=aurora] .chb{padding:18px}[data-theme=aurora] .ch{margin-top:14px}
+[data-theme=aurora] .mini b{font-size:23px;font-weight:500}[data-theme=aurora] .mini button{padding-block:14px}[data-theme=aurora] .mini .w{background:#fff0e8}
+[data-theme=aurora] .col i{border-radius:7px 7px 0 0}[data-theme=aurora] .hb s{height:8px}[data-theme=aurora] .hb s.c{height:4px}
+
+/* ---------- الإعدادات والنوافذ ---------- */
+[data-theme=aurora] .set li{padding:16px 18px}
+[data-theme=aurora] :is(.set li>svg,.tipb>svg){width:40px;height:40px;padding:10px;border-radius:50%;background:#e8edfa;color:var(--g);margin:0;stroke-width:1.6}
+[data-theme=aurora] .set.warn li>svg{background:#ffe3d5;color:var(--am)}[data-theme=aurora] .bts{padding:0 18px 18px}
+[data-theme=aurora] dialog{border-radius:28px;border-color:#fff;box-shadow:0 28px 56px -20px rgba(43,53,88,.5)}[data-theme=aurora] dialog::backdrop{background:rgba(62,72,112,.45)}[data-theme=aurora] dialog form{padding:24px}
+[data-theme=aurora] :is(.toast,.prog){border-radius:20px;padding:12px 18px;box-shadow:0 16px 28px -14px rgba(43,53,88,.6)}[data-theme=aurora] .toast button{color:#ffd9c4}[data-theme=aurora] .prog i{background:#ffc3a3}
+[data-theme=aurora] .tip{border-radius:12px}
+
+/* ---------- شريط التنقل العائم (الجوال) ---------- */
+@media(max-width:959.98px){
+:root[data-theme=aurora]{--px:max(18px,env(safe-area-inset-left),env(safe-area-inset-right));--nb:max(10px,calc(env(safe-area-inset-bottom) - 12px - var(--gap)));--nh:calc(88px + var(--nb))}
+[data-theme=aurora] nav{--nx:max(20px,env(safe-area-inset-left),env(safe-area-inset-right));background:linear-gradient(0deg,#e6e4f2 30%,rgba(230,228,242,0));border:0;padding:16px var(--nx) calc(var(--nb) + 6px)}
+[data-theme=aurora] nav::before{content:"";position:absolute;z-index:-1;inset:10px calc(var(--nx) - 8px) var(--nb);border-radius:32px;background:var(--sf);box-shadow:0 14px 28px -12px rgba(62,76,130,.45),0 2px 6px -2px rgba(62,76,130,.14)}
+[data-theme=aurora] nav .pl{top:18px;height:40px}[data-theme=aurora] nav .pl::before{width:40px;height:40px;border-radius:50%;background:var(--band2)}
+[data-theme=aurora] nav button{gap:0}[data-theme=aurora] nav .ic{height:40px}[data-theme=aurora] nav .ic svg{width:21px;height:21px;stroke-width:1.6}[data-theme=aurora] nav button.on{color:var(--ink)}[data-theme=aurora] nav button.on svg{stroke-width:1.9}
+[data-theme=aurora] nav .bd{top:1px;background:#f0935f;color:#331404;box-shadow:0 0 0 2px var(--sf)}
+}
+@media(max-width:350px){:root[data-theme=aurora]{--px:14px}[data-theme=aurora] nav .bd{inset-inline-start:calc(50% + 2px);font-size:10px;padding:0 3px}[data-theme=aurora] nav{--nx:14px}[data-theme=aurora] .kpi{padding:12px 13px 14px}[data-theme=aurora] .kpi .ic{width:34px;height:34px}[data-theme=aurora] .kpi b{font-size:28px}[data-theme=aurora] .id b{font-size:18px}[data-theme=aurora] .btn{padding:0 14px}}
+
+/* ---------- الكمبيوتر ---------- */
+@media(hover:hover){[data-theme=aurora] button.kpi:hover{transform:translateY(-2px);box-shadow:0 18px 30px -18px rgba(62,76,130,.5)}}
+@media(min-width:960px){
+[data-theme=aurora] nav{background:var(--sf);color:var(--ink);margin:16px;margin-inline-end:0;border-radius:28px;padding:20px 14px;box-shadow:var(--lift)}
+[data-theme=aurora] .app{grid-template-columns:252px minmax(0,1fr)}[data-theme=aurora] nav .id b{font-size:16px}
+[data-theme=aurora] nav button{color:var(--ink2);border-radius:22px}[data-theme=aurora] nav button:not(.on):hover{background:var(--hv)}
+[data-theme=aurora] nav button.on,[data-theme=aurora] nav button.on:hover{background:var(--band2);color:#fff}[data-theme=aurora] nav :focus-visible{outline-color:var(--g)}
+[data-theme=aurora] nav .bd{background:#ffd0b8;color:#5a2408}[data-theme=aurora] nav .ft b{color:var(--ink)}
+[data-theme=aurora] .hero{padding:12px 0 0}[data-theme=aurora] .kpi{padding:18px 20px 20px}[data-theme=aurora] .kpi b{font-size:36px}
+[data-theme=aurora] .lp{background:none;border:0;padding:4px 4px 16px 12px}[data-theme=aurora] .lp .sbox{height:48px}
+[data-theme=aurora] .lp .scr .panel{border:0;border-radius:var(--rc);background:var(--sf);margin:2px 12px 0}[data-theme=aurora] .lp .scr .panel.adv{margin-block:4px 14px}
+[data-theme=aurora] .row.on,[data-theme=aurora] .row.on:has(.tag:not(.ok)){background:#dfe5fa;box-shadow:inset 0 0 0 1.5px #8d9cd8}
+[data-theme=aurora] .dp .dh{padding:24px}
+}
+@media(min-width:960px) and (max-width:1120px){[data-theme=aurora] .app{grid-template-columns:216px minmax(0,1fr)}}

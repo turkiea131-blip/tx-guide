@@ -2,7 +2,7 @@
    فلا يتأثر المظهران الفاتح والداكن. كل التأثيرات CSS، دون صور خلفية ودون backdrop-filter حتى يبقى التمرير سريعًا. */
 
 /* ---------- بطاقات اختيار المظهر في الإعدادات (تظهر في كل المظاهر) ---------- */
-.ths{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}.set li.wr .ths{flex:1 0 100%}
+.ths{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}@media(min-width:600px){.ths{grid-template-columns:repeat(4,minmax(0,1fr))}}.set li.wr .ths{flex:1 0 100%}
 .ths button{display:grid;gap:8px;justify-items:center;text-align:center;padding:8px 6px 10px;border:1px solid var(--ln);border-radius:12px;font-size:13px;line-height:1.45;font-weight:500;color:var(--ink2);transition:border-color .2s,transform .2s var(--ease)}
 .ths button:hover{border-color:var(--bar)}.ths button.on{border-color:var(--g);box-shadow:0 0 0 1px var(--g);color:var(--ink);font-weight:600}
 .pv{width:100%;height:74px;border-radius:8px;padding:8px;display:grid;grid-template-columns:1fr 1fr;grid-template-rows:10px 1fr 11px;gap:5px;border:1px solid rgba(127,146,137,.45)}
@@ -30,7 +30,7 @@ border:1.5px solid transparent;box-shadow:var(--drop),var(--lip),0 0 18px -9px v
 
 /* ---------- الخلفية والإضاءة المحيطية ---------- */
 [data-theme=fx] body::after{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;background:radial-gradient(70% 38% at 50% 0,rgba(96,132,172,.3),transparent),radial-gradient(60% 30% at 0 26%,rgba(124,84,190,.13),transparent),radial-gradient(70% 34% at 100% 72%,rgba(40,130,180,.13),transparent),linear-gradient(180deg,#263240 0,#1d2733 38%,#151c26 100%)}
-[data-theme=fx].gapfix{background:#151c26}
+[data-theme=fx].gapfix{background:#151c26}[data-theme=fx].gapfix body{background:none}
 [data-theme=fx] ::selection{background:#2a86a3}
 [data-theme=fx] .veil{background:linear-gradient(180deg,#263240,#151c26)}
 [data-theme=fx] .logo{border-radius:13px;box-shadow:var(--drop),0 0 0 1px rgba(255,255,255,.35)}

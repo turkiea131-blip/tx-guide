@@ -2,12 +2,14 @@
 const Theme=(()=>{
 'use strict';
 const K='tx2-theme',mq=matchMedia('(prefers-color-scheme:dark)'),root=document.documentElement;
-const get=()=>{try{const v=localStorage.getItem(K);return v==='dark'||v==='light'||v==='fx'?v:'auto'}catch(e){return'auto'}};
+/* لون شريط المتصفح لكل مظهر */
+const BAR={light:'#00463c',dark:'#002a23',fx:'#263240',aurora:'#d8e7f8'};
+const get=()=>{try{const v=localStorage.getItem(K);return BAR.hasOwnProperty(v)?v:'auto'}catch(e){return'auto'}};
 let cur=get();
 function apply(){
- const dark=cur==='dark'||cur==='auto'&&mq.matches,fx=cur==='fx';
- root.dataset.theme=fx?'fx':dark?'dark':'light';
- const m=document.querySelector('meta[name=theme-color]');if(m)m.content=fx?'#263240':dark?'#002a23':'#00463c';
+ const t=cur==='auto'?mq.matches?'dark':'light':cur;
+ root.dataset.theme=t;
+ const m=document.querySelector('meta[name=theme-color]');if(m)m.content=BAR[t];
 }
 apply();
 mq.addEventListener('change',apply);
