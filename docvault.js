@@ -1,4 +1,4 @@
-/* خزنة دليل الأطباء: كل ما يخص الأطباء (الدليل، والنسخة السابقة، والروابط) يُحفظ مشفّرًا بـ AES-256-GCM.
+/* خزنة دليل الممارسين الصحيين: كل ما يخصهم (الدليل، والنسخة السابقة، والروابط) يُحفظ مشفّرًا بـ AES-256-GCM.
    - دون رمز: المفتاح يولَّد على الجهاز ويُحفظ كمفتاح غير قابل للاستخراج، فلا تُقرأ البيانات من نسخة من ملفات التخزين وحدها. ومن يفتح التطبيق على الجهاز يراها.
    - مع رمز (اختياري): المفتاح نفسه مشفّر برمز المستخدم (PBKDF2)، ولا يمكن فتح الدليل دونه. الرمز لا يُحفظ في أي مكان.
    المفاتيح في Store: docKey ثم docs وdocsPrev وdocLinks على شكل {enc,kid,iv,ct}. */
@@ -15,7 +15,7 @@ async function enc(n,v,k,id){if(v==null)return null;const iv=rnd(12);return{enc:
 async function dec(n,e,k){
  if(e==null)return null;
  try{return JSON.parse(td.decode(await C().decrypt({name:'AES-GCM',iv:e.iv,additionalData:aad(n,e.kid)},k,e.ct)))}
- catch(x){const r=new Error('تعذر فك تشفير دليل الأطباء على هذا الجهاز. احذفه من الإعدادات ثم استورد الملف من جديد.');r.broken=true;throw r}
+ catch(x){const r=new Error('تعذر فك تشفير دليل الممارسين الصحيين على هذا الجهاز. احذفه من الإعدادات ثم استورد الملف من جديد.');r.broken=true;throw r}
 }
 const deviceKey=async()=>({rec:{id:newId()},key:await C().generateKey({name:'AES-GCM',length:256},false,['encrypt','decrypt'])});
 async function wrapKey(pass,salt,iter){
@@ -42,24 +42,24 @@ return{
   return v;
  }),
  put:o=>solo(async()=>{
-  await sync();if(K&&!key)throw new Error('دليل الأطباء مقفل. افتحه بالرمز أولًا.');
+  await sync();if(K&&!key)throw new Error('دليل الممارسين الصحيين مقفل. افتحه بالرمز أولًا.');
   let k=key,rec=K;if(!rec){const d=await deviceKey();d.rec.key=d.key;rec=d.rec;k=d.key}
   const out={docKey:rec};for(const n in o)out[n]=await enc(n,o[n],k,rec.id);await Store.set(out);K=rec;key=k;
  }),
  /* للكتابة مع قيم أخرى في معاملة واحدة (نقل بيانات النسخة 10) */
- seal:(n,v)=>solo(async()=>{await sync();if(!K||!key)throw new Error('دليل الأطباء مقفل. افتحه بالرمز أولًا.');return enc(n,v,key,K.id)}),
+ seal:(n,v)=>solo(async()=>{await sync();if(!K||!key)throw new Error('دليل الممارسين الصحيين مقفل. افتحه بالرمز أولًا.');return enc(n,v,key,K.id)}),
  async unlock(pass){
   await sync();if(!K||key)return;const w=await wrapKey(pass,K.salt,K.iter);let r;
   try{r=await C().decrypt({name:'AES-GCM',iv:K.iv,additionalData:aad('key',K.id)},w,K.ct)}catch(e){throw new Error('الرمز غير صحيح.')}
   key=await C().importKey('raw',r,'AES-GCM',false,['encrypt','decrypt']);
  },
  setPass:pass=>solo(async()=>{
-  await sync();if(K&&!key)throw new Error('دليل الأطباء مقفل.');
+  await sync();if(K&&!key)throw new Error('دليل الممارسين الصحيين مقفل.');
   const v=await open(),r=rnd(32),id=newId(),salt=rnd(16),iv=rnd(12),w=await wrapKey(pass,salt,ITER);
   const rec={id,salt,iter:ITER,iv,ct:await C().encrypt({name:'AES-GCM',iv,additionalData:aad('key',id)},w,r)},k=await C().importKey('raw',r,'AES-GCM',false,['encrypt','decrypt']);r.fill(0);
   await rekey(rec,k,v);
  }),
- clearPass:()=>solo(async()=>{await sync();if(!K||!key)throw new Error('دليل الأطباء مقفل.');const v=await open(),d=await deviceKey();d.rec.key=d.key;await rekey(d.rec,d.key,v)}),
+ clearPass:()=>solo(async()=>{await sync();if(!K||!key)throw new Error('دليل الممارسين الصحيين مقفل.');const v=await open(),d=await deviceKey();d.rec.key=d.key;await rekey(d.rec,d.key,v)}),
  lock(){if(K&&!K.key)key=null},
  wipe:()=>Store.set({docKey:null,docs:null,docsPrev:null,docLinks:null}).then(()=>{K=null;key=null}),
  get hasPass(){return!!K&&!K.key},get locked(){return!!K&&!key}

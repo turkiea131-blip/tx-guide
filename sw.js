@@ -1,7 +1,7 @@
 /* يحفظ ملفات التطبيق فقط (وليس بياناتك) ليعمل بدون إنترنت.
    كود التطبيق (الصفحة وملفات js وcss) يُجلب من الشبكة أولًا، فما يشتغل كود قديم بعد أي تحديث،
    ويُستخدم المحفوظ فقط بدون إنترنت. الخطوط والأيقونات وقارئ الإكسل من المحفوظ أولًا لأنها ما تتغيّر. */
-const CACHE='tx2-v18';
+const CACHE='tx2-v19';
 const FILES=['./','index.html','app.css','theme3d.css','aurora.css','theme.js','core.js','store.js','net.js','drive.js','share.js','docvault.js','doctors.js','app.js','demo.js','reader.js','config.js','xlsx.full.min.js','manifest.webmanifest','privacy.html','terms.html','legal.css',
  'icons/apple-touch-icon.png','icons/icon-192.png','icons/icon-512.png','icons/maskable-512.png','icons/psmmc.png',
  'fonts/arabic-400.woff2','fonts/arabic-500.woff2','fonts/arabic-700.woff2','fonts/semibold-600.woff2','fonts/latin-400.woff2','fonts/latin-500.woff2','fonts/latin-700.woff2'];

@@ -27,7 +27,7 @@ t('stats',()=>{const R=(m,a,c)=>{const x=T.range(m,a,c);return[x.a,x.b,x.u]};
  let s=9;const recs=[];for(let i=0;i<2000;i++){s=s*16807%2147483647;recs.push({day:T.addDays('2026-12-31',-(s%900))})}
  for(const c of[{a:'2026-01-05',b:'2026-01-20'},{a:'2025-11-03',b:'2026-04-04'},{a:'2024-08-15',b:'2026-12-30'}]){const r=T.range('c','',c),y=T.tally(recs,r);A.equal(y.n,recs.filter(x=>x.day>=c.a&&x.day<=c.b).length);A.equal(y.b.reduce((a,x)=>a+x.n,0),y.n);A.equal(y.b[0].a,c.a);A.equal(y.b.at(-1).b,c.b)}});
 t('text',()=>{A.equal(T.count(0),'لا توجد معاملات');A.equal(T.count(2),'معاملتان');A.equal(T.count(8),'8 معاملات');A.equal(T.count(1200),'1,200 معاملة');A.equal(T.count(1205),'1,205 معاملات');A.equal(T.ago(0,7200e3),'قبل ساعتين');A.equal(T.agoDay('2026-12-21','2026-12-22'),'أمس')});
-const D=require('../doctors.js'),DC=['اسم الطبيب','الرقم الوظيفي','القسم','التخصص','الجوال'],dk=(rows,old)=>D.assignIds(D.records(DC,rows,D.mapCols(DC)),old);
+const D=require('../doctors.js'),DC=['اسم الممارس','الرقم الوظيفي','القسم','التخصص','الجوال'],dk=(rows,old)=>D.assignIds(D.records(DC,rows,D.mapCols(DC)),old);
 t('docs-map',()=>{const m=D.mapCols(['No.','Employee No','Physician Name','Department','Specialty','Rank','Mobile','Ext','Email','Status','Notes']);A.deepEqual([m.seq,m.no,m.name,m.dept,m.spec,m.title,m.phone,m.ext,m.mail,m.state,m.note],[0,1,2,3,4,5,6,7,8,9,10]);
  const h=D.mapCols(['ت','الاسم','الرتبة','اسم القسم','رقم الموظف','رقم الجوال']);A.deepEqual([h.seq,h.name,h.title,h.dept,h.no,h.phone],[0,1,2,3,4,5]);A.equal(D.mapCols(['اسم القسم','جهة العمل']).name,-1);
  A.equal(D.phone('512345678'),'0512345678');A.equal(D.phone('966512345678'),'+966512345678');A.equal(D.phone('0112345678'),'0112345678');A.equal(D.phone('لا يوجد'),'لا يوجد')});
