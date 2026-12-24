@@ -20,7 +20,7 @@ function makeGas(code,o={}){
  const own=o.owner||'owner@example.com',cid=(code.match(/CLIENT_ID = '([^']+)'/)||[])[1],P=new Map(),C=new Map(),F=new Map();let n=0,skew=0,lock=false;const log=[],now=()=>Date.now()+skew;
  class D extends Date{constructor(...a){a.length?super(...a):super(now())}static now(){return now()}}
  const res=(c,t)=>({getResponseCode:()=>c,getContentText:()=>t}),J=(v,c=200)=>res(c,JSON.stringify(v)),TK={'ADMIN-TOKEN':[cid,own],'OTHER-TOKEN':[cid,'other@example.com'],'FOREIGN-TOKEN':['someone-else.apps.googleusercontent.com',own]};
- const store={getProperty:k=>P.has(k)?P.get(k):null,setProperty(k,v){if(te.encode(String(v)).length>9216)throw new Error('Argument too large: value');P.set(k,String(v))},deleteProperty:k=>{P.delete(k)},getProperties:()=>Object.fromEntries(P)};
+ const store={getProperty:k=>P.has(k)?P.get(k):null,setProperty(k,v){if(te.encode(String(v)).length>9216)throw new Error('Argument too large: value');let t=te.encode(k+v).length;for(const[a,b]of P)if(a!==k)t+=te.encode(a+b).length;if(t>512000)throw new Error('quota: total storage');P.set(k,String(v))},setProperties(o){for(const k in o)store.setProperty(k,o[k])},getKeys:()=>[...P.keys()],deleteProperty:k=>{P.delete(k)},getProperties:()=>Object.fromEntries(P)};
  const env={Date:D,PropertiesService:{getScriptProperties:()=>store},
   CacheService:{getScriptCache:()=>({get:k=>{const x=C.get(k);return x&&x[1]>now()?x[0]:null},put(k,v,s){if(k.length>250)throw new Error('key');C.set(k,[String(v),now()+s*1000])}})},
   LockService:{getScriptLock:()=>({tryLock(){if(lock)return false;lock=true;return true},releaseLock(){lock=false}})},

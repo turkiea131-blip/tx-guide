@@ -3,10 +3,10 @@
    - المستفيد: يفعّل رابطه مرة واحدة برمز يستخدم مرة واحدة، ثم يوقّع كل طلب بمفتاح جهازه (HMAC-SHA256).
      الخادم يتحقق من التوقيع والوقت وعدم التكرار والصلاحية قبل إرسال أي معاملة.
    - المسؤول: يثبت هويته برمز دخول Google صادر لهذا التطبيق وللحساب المالك نفسه، ويُتحقق منه هنا.
-   - نسخة المعاملات ملف خاص مشفّر في Drive صاحب السجل، دون أي صلاحية عامة. لا يصل المستفيد إلى رابطه أو معرّفه.
-   - صلاحية drive.file: لا يرى هذا البرنامج إلا الملف الذي أنشأه بنفسه، ولا يصل إلى ملف Excel. */
+   - نسخة المعاملات محفوظة مشفّرة في تخزين هذا المشروع الخاص، ولا يصل المستفيد إليها إلا بعد التحقق.
+   - لا صلاحية لهذا البرنامج على Google Drive: لا يقرأ ملف Excel ولا أي ملف، ولا يعدّل ولا يحذف. */
 var CLIENT_ID = '122422889674-i02nv60tbjnk1jv57ln8ouv1jcpnasfi.apps.googleusercontent.com';
-var DRIFT = 5 * 60000, TRIES = 5, MAX_PEOPLE = 100, MAX_DATA = 7e6, PAGE = 7000, PAGES = 24;
+var DRIFT = 5 * 60000, TRIES = 5, MAX_PEOPLE = 100, MAX_DATA = 330000, PART = 8500, PAGE = 7000, PAGES = 12;
 var KINDS = ['iphone', 'ipad', 'android', 'windows', 'mac', 'other'];
 
 /* يشغّلها صاحب السجل مرة واحدة من محرر Apps Script: تثبّت حسابه مسؤولًا وحيدًا */
@@ -63,14 +63,13 @@ var OPS = {
   open: function (q) {
     var d = device(q), g = d.g; visit(g);
     var r = { name: g.name, exp: g.exp }, c = conf();
-    if (!c.file) return r;
+    if (c.tag && d.m.have === c.tag) { r.tag = c.tag; r.at = c.at; return r; }
+    /* نسخة جديدة تُكتب الآن: ننتظر اكتمالها ثم نقرأ */
+    c = load() || locked(load); if (!c) return r;
     r.tag = c.tag; r.at = c.at;
-    if (d.m.have && d.m.have === c.tag) return r;
-    var t = read(c);
-    if (t == null) { c = conf(); t = c.file ? read(c) : null; if (t == null) fail('nodata'); r.tag = c.tag; r.at = c.at; }
     /* أُلغيت الصلاحية أثناء القراءة: لا تُرسل */
     var n = person(g.id); if (!n || n.st !== 'on' || !n.dev || n.dev.s !== g.dev.s) fail('revoked');
-    r.key = c.key; r.data = t; return r;
+    r.key = c.key; r.data = c.data; return r;
   },
   /* تحقق خفيف أثناء الاستخدام */
   ping: function (q) { var d = device(q), c = conf(); visit(d.g); return { exp: d.g.exp, tag: c.tag || '' }; },
@@ -101,20 +100,18 @@ var OPS = {
   'a.exp': function (q) { need(id(q.g)); return locked(function () { var g = must(q.g); if (g.st === 'off') fail('revoked'); g.exp = until(q.exp); keep(g); log('exp', g); return { person: view(g) }; }); },
   'a.off': function (q) { need(id(q.g)); return locked(function () { var g = must(q.g); if (g.st !== 'off') { off(g); log('off', g); } return { person: view(g) }; }); },
   'a.del': function (q) { need(id(q.g)); return locked(function () { var g = must(q.g); if (g.st !== 'off') fail('bad'); props().deleteProperty('G_' + g.id); props().deleteProperty('A_' + g.id); log('del', g); return {}; }); },
-  /* إلغاء الجميع: تُبطل كل الأجهزة والروابط، ويُحذف ملف المشاركة ومفتاحه */
+  /* إلغاء الجميع: تُبطل كل الأجهزة والروابط، وتُحذف نسخة المشاركة ومفتاحها */
   'a.alloff': function () {
     return locked(function () {
       var n = 0; people().forEach(function (g) { if (g.st !== 'off') { off(g); n++; } });
-      var c = conf(); props().deleteProperty('CONF'); if (c.file) erase(c.file);
+      wipe();
       log('alloff', null, String(n)); return { n: n };
     });
   },
-  /* نسخة جديدة من المعاملات: ملف جديد ومفتاح جديد كل مرة، ثم يُحذف السابق */
+  /* نسخة جديدة من المعاملات بمفتاح جديد كل مرة، تحل محل السابقة */
   'a.push': function (q) {
     need(typeof q.data === 'string' && q.data.length > 40 && q.data.length <= MAX_DATA && /^[\w-]+$/.test(q.data) && tok(q.key, 43) && tok(q.tag, 22) && q.at > 0);
-    var f = write(q.data);
-    try { return locked(function () { var was = conf().file; props().setProperty('CONF', JSON.stringify({ file: f, key: q.key, tag: q.tag, at: Math.floor(q.at) })); if (was) erase(was); return { tag: q.tag }; }); }
-    catch (x) { erase(f); throw x; }
+    return locked(function () { save(q.data, q.key, q.tag, Math.floor(q.at)); return { tag: q.tag }; });
   }
 };
 
@@ -148,21 +145,20 @@ function get(u, t) {
   try { return JSON.parse(r.getContentText()); } catch (x) { return null; }
 }
 
-/* ---------- ملف المشاركة في Drive ---------- */
-function drive(u, o) {
-  o.muteHttpExceptions = true; o.headers = { Authorization: 'Bearer ' + ScriptApp.getOAuthToken() };
-  return UrlFetchApp.fetch('https://www.googleapis.com/' + u, o);
+/* ---------- نسخة المشاركة ---------- */
+/* محفوظة في تخزين هذا المشروع نفسه، مقسمة لأن حد القيمة الواحدة 9 كيلوبايت. لا يستخدم الخادم Google Drive إطلاقًا.
+   CONF يُحذف أولًا ويُكتب أخيرًا، فلا تُقرأ نسخة ناقصة أبدًا */
+function save(data, key, tag, at) {
+  wipe();
+  var o = {}, n = Math.ceil(data.length / PART); for (var i = 0; i < n; i++) o['D_' + tag + '_' + i] = data.substr(i * PART, PART);
+  props().setProperties(o); props().setProperty('CONF', JSON.stringify({ n: n, key: key, tag: tag, at: at }));
 }
-function write(data) {
-  var r = drive('drive/v3/files?fields=id', { method: 'post', contentType: 'application/json', payload: JSON.stringify({ name: 'TX Guide - نسخة المشاركة الآمنة (مشفّرة)', mimeType: 'text/plain' }) });
-  if (r.getResponseCode() !== 200) fail('drive');
-  var f = JSON.parse(r.getContentText()).id;
-  r = drive('upload/drive/v3/files/' + f + '?uploadType=media&fields=id', { method: 'patch', contentType: 'text/plain', payload: data });
-  if (r.getResponseCode() !== 200) { erase(f); fail('drive'); }
-  return f;
+function wipe() { var p = props(); p.deleteProperty('CONF'); p.getKeys().forEach(function (k) { if (k.slice(0, 2) === 'D_') p.deleteProperty(k); }); }
+function load() {
+  var a = props().getProperties(); if (!a.CONF) return null;
+  var c = JSON.parse(a.CONF), t = ''; for (var i = 0; i < c.n; i++) { var x = a['D_' + c.tag + '_' + i]; if (!x) return null; t += x; }
+  c.data = t; return c;
 }
-function read(c) { var r = drive('drive/v3/files/' + c.file + '?alt=media', { method: 'get' }); if (r.getResponseCode() === 404) return null; if (r.getResponseCode() !== 200) fail('drive'); return r.getContentText(); }
-function erase(f) { try { drive('drive/v3/files/' + f, { method: 'delete' }); } catch (x) { } }
 
 /* ---------- السجلات ---------- */
 function props() { return PropertiesService.getScriptProperties(); }

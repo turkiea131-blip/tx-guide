@@ -6,7 +6,7 @@ const Admin=(()=>{
 const KIND={iphone:'iPhone',ipad:'iPad',android:'Android',windows:'كمبيوتر Windows',mac:'Mac',other:'جهاز آخر'};
 const LOG={add:'إضافة مستفيد',new:'إصدار رابط ورمز جديدين',exp:'تغيير مدة الصلاحية',off:'إلغاء الصلاحية',alloff:'إلغاء جميع المشاركات',del:'حذف من القائمة',act:'تفعيل جهاز',in:'دخول',second:'رفض محاولة تفعيل على جهاز آخر',code:'رمز تفعيل خاطئ',lock:'إقفال الرمز بعد 5 محاولات',admin:'رفض دخول إلى لوحة المسؤول'};
 const TERM=[['0','مفتوحة حتى أُلغيها'],['1','يوم واحد'],['7','أسبوع'],['30','30 يومًا'],['90','90 يومًا'],['365','سنة'],['d','حتى تاريخ أحدده']];
-const CH='ABCDEFGHJKLMNPQRSTUVWXYZ23456789',DAY=864e5,MAX=7e6;
+const CH='ABCDEFGHJKLMNPQRSTUVWXYZ23456789',DAY=864e5,MAX=330000;
 let H=null,adm=null,D=null,st={k:'idle',m:''},busy=false,perr='',all=false,fresh=null;
 
 const tk=()=>Drive.token(),set=(k,m)=>{st={k,m:m||''};H.changed()};
@@ -25,7 +25,7 @@ async function push(){
  if(!Access.on||!stale()||busy||!navigator.onLine||H.importing()||!tk())return;
  busy=true;try{
   const s=sig(),key=Access.rnd(32),tag=Access.rnd(16),data=await Access.seal(pack(),key);
-  if(data.length>MAX)throw new Error('حجم السجل أكبر من حد المشاركة (5 ميجابايت بعد الضغط).');
+  if(data.length>MAX)throw new Error('حجم السجل أكبر من سعة المشاركة (330 كيلوبايت بعد الضغط). لم يُرسل شيء، وبقيت النسخة السابقة عند المستفيدين.');
   await api('a.push',{data,key,tag,at:H.data().at},60000);await save({sig:s,at:Date.now()});perr='';
  }catch(e){perr=e.auth?'':e.message}finally{busy=false;H.changed()}
 }
