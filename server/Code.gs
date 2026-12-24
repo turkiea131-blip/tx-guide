@@ -21,7 +21,7 @@ function setup() {
   return me;
 }
 
-function doGet() { return out({ ok: true, v: 6 }); }
+function doGet() { return out({ ok: true, v: 7 }); }
 function doPost(e) {
   try {
     var raw = String(e && e.postData && e.postData.contents || '');
@@ -146,10 +146,10 @@ var OPS = {
   },
   /* لا توجد معاملات مسموح بمشاركتها: تُحذف النسخة ومفتاحها، وتبقى صلاحيات الموظفين */
   'a.clear': function (q) { return locked(function () { newer(q.ver); wipe(); return {}; }); },
-  /* نسخة جديدة من المعاملات بمفتاح جديد كل مرة، تحل محل السابقة */
+  /* نسخة جديدة من المعاملات بمفتاح جديد كل مرة، تحل محل السابقة. لا تُحفظ نسخة إذا لم يبقَ موظف بحساب غير موقوف */
   'a.push': function (q) {
     need(typeof q.data === 'string' && q.data.length > 40 && q.data.length <= MAX_DATA && /^[\w-]+$/.test(q.data) && tok(q.key, 43) && tok(q.tag, 22) && q.at > 0);
-    return locked(function () { newer(q.ver); save(q.data, q.key, q.tag, Math.floor(q.at)); return { tag: q.tag }; });
+    return locked(function () { if (!people().some(function (g) { return g.u && g.st !== 'off'; })) fail('nobody'); newer(q.ver); save(q.data, q.key, q.tag, Math.floor(q.at)); return { tag: q.tag }; });
   }
 };
 

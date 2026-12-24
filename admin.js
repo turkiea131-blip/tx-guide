@@ -27,7 +27,9 @@ const save=x=>{adm={...adm,...x};return Store.set({adm})};
    والسرية لا تغادر هذا الجهاز ولو كُتب أمامها «نعم»: يُستبعد كل صف وردت في أي خانة منه كلمة «سري» أو ما يشتق منها، ولو لم تكن في الجهة أو التوجيه */
 const SEC=/(^|[^\p{L}])(و?[بلك]?(ال)?|لل)سري(ه|ين|ا|ات)?(?![\p{L}])/u,secretRow=r=>r.some(v=>SEC.test(TX.norm(v)));
 const FIELD='السماح بالمشاركة',allowCols=c=>c.cols.flatMap((h,i)=>TX.norm(h)===TX.norm(FIELD)?[i]:[]),allowed=(r,a)=>a.length>0&&a.every(i=>TX.norm(r[i])==='نعم');
-function open(c){const a=allowCols(c),rows=c.rows.filter(r=>allowed(r,a)&&!secretRow(r)),fu={},i=c.map.fu;for(const k in c.fu||{})if(i<0||rows.some(r=>TX.norm(r[i])===TX.norm(k)))fu[k]=c.fu[k];return{rows,fu,field:a.length>0,cut:c.rows.length-rows.length}}
+/* ملف الممارسين الصحيين إذا استُورد خطأً مكان سجل المعاملات: لا يُشارك منه أي صف ولو كُتب «نعم» */
+const staff=c=>{const m=Docs.mapCols(c.cols);return['hf','cls','code','spec','hs','birth','cs','ce','no','mail'].filter(k=>m[k]>=0).length>=3};
+function open(c){const w=staff(c),a=allowCols(c),rows=w?[]:c.rows.filter(r=>allowed(r,a)&&!secretRow(r)),fu={},i=c.map.fu;for(const k in c.fu||{})if(i<0||rows.some(r=>TX.norm(r[i])===TX.norm(k)))fu[k]=c.fu[k];return{rows,fu,staff:w,field:a.length>0,cut:c.rows.length-rows.length}}
 /* نسخة الاختبار (trial في config.js) ترسل بيانات وهمية دائمًا، فلا تصل المعاملات الحقيقية إلى الخادم التجريبي */
 const TRIAL=()=>!!(window.TX_CONFIG||{}).trial;
 let fake=null;
@@ -37,7 +39,7 @@ async function source(){
  if(!fake){const d=TX_DEMO(),V=adm&&adm.deny?['لا']:['نعم','نعم','نعم','لا',''];d.rows=d.rows.map((r,i)=>[...r,V[i%V.length]]);d.cols=[...d.cols,FIELD];fake={sheet:'بيانات وهمية',cols:d.cols,rows:d.rows,map:TX.mapCols(d.cols,d.rows),fu:{}}}
  return{...fake,at:H.data().at||Date.now()};
 }
-async function pack(){const c=await source(),o=open(c);return{field:o.field,p:{v:2,file:'سجل المعاملات',sheet:c.sheet,cols:c.cols,rows:o.rows,map:c.map,fu:o.fu},cut:o.cut,n:o.rows.length,at:c.at}}
+async function pack(){const c=await source(),o=open(c);return{field:o.field,staff:o.staff,p:{v:2,file:'سجل المعاملات',sheet:c.sheet,cols:c.cols,rows:o.rows,map:c.map,fu:o.fu},cut:o.cut,n:o.rows.length,at:c.at}}
 const sig=()=>{const c=H.data();return['allow1',TRIAL(),!!(adm&&adm.deny),c.v,JSON.stringify(c.map),JSON.stringify(c.fu)].join('|')};
 const ready=()=>H.has()||TRIAL(),stale=()=>!!adm&&adm.n>0&&ready()&&adm.sig!==sig();
 async function push(){
@@ -46,11 +48,11 @@ async function push(){
   /* وقت التغيير يتجدد فقط إذا تغيّرت معاملات هذا الجهاز. إعادة إرسال نسخة قديمة تحمل وقتها القديم، فيرفضها الخادم */
   const s=sig(),ver=(adm.last||adm.sig)===s?adm.ver||adm.at||1:Date.now(),k=await pack();if(adm.last!==s||adm.ver!==ver)await save({last:s,ver});
   /* لا شيء مسموح به: تُحذف النسخة السابقة من الخادم، فلا يبقى عند الموظفين ما سُحب السماح به */
-  if(!k.n){await api('a.clear',{ver});await save({sig:s,at:Date.now(),cut:k.cut,sent:0,none:true,other:false,field:k.field});perr='';return}
+  if(!k.n){await api('a.clear',{ver});await save({sig:s,at:Date.now(),cut:k.cut,sent:0,none:true,other:false,field:k.field,staff:k.staff});perr='';return}
   const key=Access.rnd(32),tag=Access.rnd(16),data=await Access.seal(k.p,key);
   if(data.length>MAX){await api('a.clear',{ver});throw new Error('المعاملات المسموح بها أكبر من سعة المشاركة (330 كيلوبايت بعد الضغط). لم تُرسل، وحُذفت النسخة السابقة من الخادم. قلّل المعاملات المسموح بمشاركتها.')}
   await api('a.push',{data,key,tag,at:k.at,ver},60000);await save({sig:s,at:Date.now(),cut:k.cut,sent:k.n,none:false,other:false,field:true});perr='';
- }catch(e){perr=e.auth?'':e.message;if(e.code==='old'){perr='';await save({sig:sig(),other:true})}}finally{busy=false;H.changed()}
+ }catch(e){perr=e.auth?'':e.message;if(e.code==='nobody'){perr='';await save({n:0,sig:'',ends:[]})}if(e.code==='old'){perr='';await save({sig:sig(),other:true})}}finally{busy=false;H.changed()}
 }
 
 /* ---------- القائمة ---------- */
@@ -111,7 +113,7 @@ function view(){
   return only('sync','جارٍ التحقق من حساب المسؤول','');
  }
  const on=D.people.filter(p=>p.live).length,nr=D.people.filter(p=>p.st==='on'&&near(p.exp)).sort((x,y)=>x.exp-y.exp),lg=all?D.log:D.log.slice(0,8);
- const sent=!ready()?'أضف سجل المعاملات أولًا حتى يراه الموظفون.':perr?E(perr):busy?'جارٍ إرسال أحدث نسخة':stale()?(tk()?'يوجد تحديث لم يُرسل بعد.':'يوجد تحديث لم يُرسل بعد. سجّل الدخول لإرساله.'):adm&&adm.n&&adm.other?'أرسل جهاز آخر لك نسخة أحدث، وهي المعتمدة عند الموظفين. تُرسل نسخة هذا الجهاز عند أول تغيير فيها.':adm&&adm.n&&adm.none?adm.field?`لا يوجد ما يُشارك: لا توجد معاملة غير سرية كُتب أمامها «نعم» في عمود «${FIELD}».`:`لا يُشارك شيء: ملف Excel لا يحتوي على عمود «${FIELD}». أضف العمود واكتب «نعم» أمام كل معاملة تسمح بمشاركتها.`:adm&&adm.n&&adm.at?'آخر نسخة أُرسلت '+E(stamp(adm.at))+'. تُحدَّث تلقائيًا بعد كل تحديث للسجل.'+(adm.sent!=null?` أُرسلت ${H.nf(adm.sent)} معاملة مسموح بها، ومُنعت ${H.nf(adm.cut)}.`:''):'تُرسل المعاملات المسموح بمشاركتها فقط، مشفّرة، عند إضافة أول موظف.';
+ const sent=!ready()?'أضف سجل المعاملات أولًا حتى يراه الموظفون.':perr?E(perr):busy?'جارٍ إرسال أحدث نسخة':stale()?(tk()?'يوجد تحديث لم يُرسل بعد.':'يوجد تحديث لم يُرسل بعد. سجّل الدخول لإرساله.'):adm&&adm.n&&adm.other?'أرسل جهاز آخر لك نسخة أحدث، وهي المعتمدة عند الموظفين. تُرسل نسخة هذا الجهاز عند أول تغيير فيها.':adm&&adm.n&&adm.none?adm.staff?'لا يُشارك شيء: الملف المستورد يبدو ملف ممارسين صحيين، وليس سجل معاملات.':adm.field?`لا يوجد ما يُشارك: لا توجد معاملة غير سرية كُتب أمامها «نعم» في عمود «${FIELD}».`:`لا يُشارك شيء: ملف Excel لا يحتوي على عمود «${FIELD}». أضف العمود واكتب «نعم» أمام كل معاملة تسمح بمشاركتها.`:adm&&adm.n&&adm.at?'آخر نسخة أُرسلت '+E(stamp(adm.at))+'. تُحدَّث تلقائيًا بعد كل تحديث للسجل.'+(adm.sent!=null?` أُرسلت ${H.nf(adm.sent)} معاملة مسموح بها، ومُنعت ${H.nf(adm.cut)}.`:''):'تُرسل المعاملات المسموح بمشاركتها فقط، مشفّرة، عند إضافة أول موظف.';
  return wrap(`<ul class="panel set">${li('shield',(on?on===1?'موظف واحد':on===2?'موظفان':H.nf(on)+(on<11?' موظفين':' موظفًا'):'لا موظفين')+' بصلاحية سارية',sent,!tk()||st.k==='auth'?b('تسجيل الدخول','login','p'):b(st.k==='load'?'جارٍ التحديث':'تحديث','reload'))}${nr.length?li('warn',`تنتهي صلاحية ${people(nr.length)} خلال 7 أيام`,nr.map(p=>`${E(p.name)}: ${left(p.exp)}`).join('، ')+'. مدّد الصلاحية من بطاقة الموظف قبل انتهائها.'):''}</ul>${st.k==='err'?`<p class="hint" role="alert" style="margin-top:8px">${E(st.m)}</p>`:''}
 <div class="sec"><h2>الموظفون</h2>${b(I('plus')+'إضافة موظف','add','p')}</div>
 ${TRIAL()?'<p class="hint" style="margin-bottom:8px">نسخة اختبار: تصل الموظفين معاملات وهمية فقط، ولا تُرسل معاملاتك الحقيقية.</p>'+(D.people.length?`<div class="bts" style="margin-bottom:12px">${b(adm&&adm.deny?'إعادة السماح للمعاملات الوهمية':'سحب السماح من كل المعاملات الوهمية','deny')}</div>`:''):''}
@@ -125,7 +127,7 @@ const old=(li,b)=>Share.old?`<h2 class="sec">الرابط العام الساب�
 DO.deny=async()=>{if(!TRIAL())return;fake=null;await save({deny:!adm.deny});H.changed();await push();H.note(perr||(stale()?'سجّل الدخول لإكمال الإرسال.':adm.deny?'سُحب السماح، وحُذفت المعاملات من الخادم':'أُعيد السماح، وأُرسلت المعاملات'))};
 DO.retire=async()=>H.note(await Share.retire()?'أُلغي الرابط العام السابق':'تعذر الإلغاء. '+(Share.err||'أعد المحاولة.'));
 return{
- secretRow,init(h){H=h;/* دعوة معلقة: تُحدَّث القائمة كل 15 ثانية حتى يظهر الجهاز المنتظر */setInterval(()=>{if(D&&H.here()&&D.people.some(p=>p.st==='new'&&p.cx>Date.now()||p.st==='on'&&!p.live&&!p.v))load()},15000)},async boot(){adm=await Store.get('adm')||null},view,load,push,
+ secretRow,share:open,init(h){H=h;/* دعوة معلقة: تُحدَّث القائمة كل 15 ثانية حتى يظهر الجهاز المنتظر */setInterval(()=>{if(D&&H.here()&&D.people.some(p=>p.st==='new'&&p.cx>Date.now()||p.st==='on'&&!p.live&&!p.v))load()},15000)},async boot(){adm=await Store.get('adm')||null},view,load,push,
  open(){st.k==='load'||load()},
  click(b){const a=b.dataset.ad;if(!a)return false;DO[a](b);return true},
  box(li){const n=adm&&adm.n;return`<h2 class="sec">إدارة المستخدمين والمشاركة</h2><ul class="panel set">${li(soon()?'warn':'shield','الموظفون والصلاحيات',!Access.on?'تعمل بعد ربط خادم المشاركة داخل حساب Google الخاص بك':n?perr?H.E(perr):soon()?`تنتهي صلاحية ${people(soon())} خلال 7 أيام`:stale()?'يوجد تحديث لم يُرسل إلى الموظفين بعد':'لكل موظف جهاز واحد توافق عليه':'ادعُ موظفًا لعرض المعاملات المسموح بها، ووافق على جهازه، وأوقفه متى شئت','<button class="btn s'+(Access.on?' p':'')+'" data-v="people">فتح</button>')}</ul>`},
