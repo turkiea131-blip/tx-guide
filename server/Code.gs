@@ -21,7 +21,17 @@ function setup() {
   return me;
 }
 
-function doGet() { return out({ ok: true, v: 7 }); }
+/* تُشغّل من محرر Apps Script فقط، ولا يصل إليها أي طلب من الإنترنت. تمسح كل ما في هذا الخادم وتُبقي حساب المسؤول:
+   الموظفين وأجهزتهم والدعوات ونسخة المعاملات والسجل. تُستخدم بعد التجربة ببيانات وهمية، أو عند الطوارئ. لا تمس ملف Excel */
+function resetAll() {
+  return locked(function () {
+    var n = 0; Object.keys(props().getProperties()).forEach(function (k) { if (k !== 'OWNER') { props().deleteProperty(k); n++; } });
+    console.log('تم المسح. عدد العناصر: ' + n); return n;
+  });
+}
+
+/* فحص الحالة فقط: رقم الإصدار، وهل شُغّلت setup */
+function doGet() { return out({ ok: true, v: 7, ready: !!props().getProperty('OWNER') }); }
 function doPost(e) {
   try {
     var raw = String(e && e.postData && e.postData.contents || '');

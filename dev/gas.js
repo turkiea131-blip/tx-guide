@@ -35,8 +35,8 @@ function makeGas(code,o={}){
    if(au!=='SERVER')return J({},401);const id=x.pathname.split('/files/')[1];
    if(m==='post'){const i='SRV_FILE_'+ ++n;F.set(i,{meta:JSON.parse(q.payload),data:''});return J({id:i})}
    if(!F.has(id))return J({},404);if(m==='patch'){F.get(id).data=q.payload;return J({id})}if(m==='delete'){F.delete(id);return res(204,'')}return res(200,F.get(id).data)}}};
- const api=new Function(...Object.keys(env),code+'\nreturn{doGet,doPost,setup}')(...Object.values(env));if(!o.raw)api.setup();
- return Object.assign(gas,{post:s=>api.doPost({postData:{contents:s}}).t,setup:api.setup,props:P,files:F,log,skip(ms){skew+=ms},now});
+ const api=new Function(...Object.keys(env),code+'\nreturn{doGet,doPost,setup,resetAll}')(...Object.values(env));if(!o.raw)api.setup();
+ return Object.assign(gas,{post:s=>api.doPost({postData:{contents:s}}).t,setup:api.setup,reset:api.resetAll,get:()=>api.doGet().t,props:P,files:F,log,skip(ms){skew+=ms},now});
 }
 root.makeGas=makeGas;root.gasCrypto={sha256,hmac};if(typeof module!=='undefined')module.exports={makeGas,sha256,hmac};
 })(typeof self!=='undefined'?self:globalThis);
