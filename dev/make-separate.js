@@ -10,6 +10,9 @@ for(const f of list){
  let s=fs.readFileSync(path.join(R,f),'utf8');
  if(/\.js$/.test(f))s=s.replace(/tx-guide-v2/g,'txt21-data').replace(/tx-guide-docvault/g,'txt21-docvault').replace(/tx-pwa/g,'txt21-old').replace(/tx2-/g,'txt21-');
  if(f==='app.js')s=once(s,"'الإصدار '+APP_VER","'الإصدار '+APP_VER+' (نسخة اختبار)'",f);
+ /* النسختان تستخدمان إذن Google نفسه: الخروج هنا يمسح الربط من هذا الجهاز فقط، ولا يلغي إذن النسخة المنشورة */
+ if(f==='drive.js')s=once(s,"if(t&&navigator.onLine)fetch('https://oauth2.googleapis.com/revoke","if(false)fetch('https://oauth2.googleapis.com/revoke",f);
+ if(f==='sw.js')s=once(s,"'txt21-v21'","'txt21-v21b'",f);
  if(f==='index.html')s=once(once(s,'content="المعاملات"','content="تجربة 21"',f),'<title>دليل المعاملات</title>','<title>تجربة 21: دليل المعاملات</title>',f);
  if(f==='manifest.webmanifest')s=once(once(s,'"name": "دليل المعاملات"','"id": "./?v21-test",\n "name": "دليل المعاملات (تجربة 21)"',f),'"short_name": "المعاملات"','"short_name": "تجربة 21"',f);
  if(f==='privacy.html'||f==='terms.html')s=s.replace(/github\.io\/tx-guide\//g,'github.io/tx-guide-test/');
