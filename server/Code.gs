@@ -111,6 +111,8 @@ var OPS = {
       log('alloff', null, String(n)); return { n: n };
     });
   },
+  /* لا توجد معاملات مسموح بمشاركتها: تُحذف النسخة ومفتاحها، وتبقى صلاحيات الموظفين */
+  'a.clear': function () { return locked(function () { wipe(); return {}; }); },
   /* نسخة جديدة من المعاملات بمفتاح جديد كل مرة، تحل محل السابقة */
   'a.push': function (q) {
     need(typeof q.data === 'string' && q.data.length > 40 && q.data.length <= MAX_DATA && /^[\w-]+$/.test(q.data) && tok(q.key, 43) && tok(q.tag, 22) && q.at > 0);

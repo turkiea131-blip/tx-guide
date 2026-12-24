@@ -18,27 +18,32 @@ const live=()=>D?D.people.filter(p=>state(p)[1]!=='bad').length:0;
 const save=x=>{adm={...adm,...x};return Store.set({adm})};
 
 /* ---------- نسخة المعاملات عند الخادم ---------- */
-/* السرية لا تغادر هذا الجهاز: يُستبعد كل صف وردت في أي خانة منه كلمة «سري» أو ما يشتق منها، ولو لم تكن في الجهة أو التوجيه */
+/* المنع هو الأصل: لا تُشارك معاملة إلا إذا كُتب «نعم» في عمود «السماح بالمشاركة» في ملف Excel. لا عمود، أو خانة فارغة، أو أي قيمة أخرى: لا تُشارك.
+   والسرية لا تغادر هذا الجهاز ولو كُتب أمامها «نعم»: يُستبعد كل صف وردت في أي خانة منه كلمة «سري» أو ما يشتق منها، ولو لم تكن في الجهة أو التوجيه */
 const SEC=/(^|[^\p{L}])(و?[بلك]?(ال)?|لل)سري(ه|ين|ا|ات)?(?![\p{L}])/u,secretRow=r=>r.some(v=>SEC.test(TX.norm(v)));
-function open(c){const rows=c.rows.filter(r=>!secretRow(r)),fu={},i=c.map.fu;for(const k in c.fu||{})if(i<0||rows.some(r=>TX.norm(r[i])===TX.norm(k)))fu[k]=c.fu[k];return{rows,fu,cut:c.rows.length-rows.length}}
+const FIELD='السماح بالمشاركة',allowCols=c=>c.cols.flatMap((h,i)=>TX.norm(h)===TX.norm(FIELD)?[i]:[]),allowed=(r,a)=>a.length>0&&a.every(i=>TX.norm(r[i])==='نعم');
+function open(c){const a=allowCols(c),rows=c.rows.filter(r=>allowed(r,a)&&!secretRow(r)),fu={},i=c.map.fu;for(const k in c.fu||{})if(i<0||rows.some(r=>TX.norm(r[i])===TX.norm(k)))fu[k]=c.fu[k];return{rows,fu,field:a.length>0,cut:c.rows.length-rows.length}}
 /* نسخة الاختبار (trial في config.js) ترسل بيانات وهمية دائمًا، فلا تصل المعاملات الحقيقية إلى الخادم التجريبي */
 const TRIAL=()=>!!(window.TX_CONFIG||{}).trial;
 let fake=null;
 async function source(){
  if(!TRIAL())return H.data();
  if(!window.TX_DEMO)await new Promise((ok,no)=>{const s=document.createElement('script');s.src='demo.js';s.onload=ok;s.onerror=()=>no(new Error('تعذر تجهيز البيانات الوهمية.'));document.head.append(s)});
- if(!fake){const d=TX_DEMO();fake={sheet:'بيانات وهمية',cols:d.cols,rows:d.rows,map:TX.mapCols(d.cols,d.rows),fu:{}}}
+ if(!fake){const d=TX_DEMO(),V=['نعم','نعم','نعم','لا',''];d.rows=d.rows.map((r,i)=>[...r,V[i%5]]);d.cols=[...d.cols,FIELD];fake={sheet:'بيانات وهمية',cols:d.cols,rows:d.rows,map:TX.mapCols(d.cols,d.rows),fu:{}}}
  return{...fake,at:H.data().at||Date.now()};
 }
-async function pack(){const c=await source(),o=open(c);if(!o.rows.length)throw new Error('كل المعاملات سرية، ولا يوجد ما يُشارك.');return{p:{v:2,file:'سجل المعاملات',sheet:c.sheet,cols:c.cols,rows:o.rows,map:c.map,fu:o.fu},cut:o.cut,n:o.rows.length,at:c.at}}
-const sig=()=>{const c=H.data();return['ns1',TRIAL(),c.v,JSON.stringify(c.map),JSON.stringify(c.fu)].join('|')};
+async function pack(){const c=await source(),o=open(c);return{field:o.field,p:{v:2,file:'سجل المعاملات',sheet:c.sheet,cols:c.cols,rows:o.rows,map:c.map,fu:o.fu},cut:o.cut,n:o.rows.length,at:c.at}}
+const sig=()=>{const c=H.data();return['allow1',TRIAL(),c.v,JSON.stringify(c.map),JSON.stringify(c.fu)].join('|')};
 const ready=()=>H.has()||TRIAL(),stale=()=>!!adm&&adm.n>0&&ready()&&adm.sig!==sig();
 async function push(){
  if(!Access.on||!stale()||busy||!navigator.onLine||H.importing()||!tk())return;
  busy=true;try{
-  const s=sig(),k=await pack(),key=Access.rnd(32),tag=Access.rnd(16),data=await Access.seal(k.p,key);
-  if(data.length>MAX)throw new Error('حجم السجل أكبر من سعة المشاركة (330 كيلوبايت بعد الضغط). لم يُرسل شيء، وبقيت النسخة السابقة عند الموظفين.');
-  await api('a.push',{data,key,tag,at:k.at},60000);await save({sig:s,at:Date.now(),cut:k.cut,sent:k.n});perr='';
+  const s=sig(),k=await pack();
+  /* لا شيء مسموح به: تُحذف النسخة السابقة من الخادم، فلا يبقى عند الموظفين ما سُحب السماح به */
+  if(!k.n){await api('a.clear',{});await save({sig:s,at:Date.now(),cut:k.cut,sent:0,none:true,field:k.field});perr='';return}
+  const key=Access.rnd(32),tag=Access.rnd(16),data=await Access.seal(k.p,key);
+  if(data.length>MAX){await api('a.clear',{});throw new Error('المعاملات المسموح بها أكبر من سعة المشاركة (330 كيلوبايت بعد الضغط). لم تُرسل، وحُذفت النسخة السابقة من الخادم. قلّل المعاملات المسموح بمشاركتها.')}
+  await api('a.push',{data,key,tag,at:k.at},60000);await save({sig:s,at:Date.now(),cut:k.cut,sent:k.n,none:false,field:true});perr='';
  }catch(e){perr=e.auth?'':e.message}finally{busy=false;H.changed()}
 }
 
@@ -46,7 +51,7 @@ async function push(){
 async function load(){
  if(!Access.on||st.k==='load')return;if(!tk())return set('auth');
  set('load');
- try{D=await api('a.list',{});const n=live();if(n||adm)await save(D.tag?{n}:{n,sig:''});st={k:'ok',m:''};H.changed();push();Share.retire()}
+ try{D=await api('a.list',{});const n=live();if(n||adm)await save(D.tag||adm&&adm.none?{n}:{n,sig:''});st={k:'ok',m:''};H.changed();push();Share.retire()}
  catch(e){e.auth?set('auth'):st.k==='deny'?H.changed():set('err',e.message)}
 }
 const again=async r=>{const p=r.person,i=D?D.people.findIndex(x=>x.id===p.id):-1;if(D){i<0?D.people.unshift(p):D.people[i]=p}await save({n:Math.max(1,live())});H.changed();load()};
@@ -72,7 +77,7 @@ const DO={
  login(){Drive.signIn('people',false,st.k==='deny'?'switch':null)},reload(){load()},log(){all=!all;H.changed()},
  cpurl(){H.copy(fresh.url,'نُسخ رابط الموظف')},cpcode(){H.copy(fresh.code,'نُسخ رمز التفعيل')},
  sendurl(){navigator.share({title:'دليل المعاملات',url:fresh.url}).catch(e=>{if(e.name!=='AbortError')DO.cpurl()})},
- add(){H.ask({title:'دعوة موظف',text:'تعمل الدعوة بحساب Google الذي تكتبه هنا فقط، وعلى جهاز واحد. يرى الموظف المعاملات غير السرية للعرض والبحث والإحصاءات. لا تصله المعاملات السرية ولا دليل الممارسين الصحيين، ولا يعدّل شيئًا.',fields:[{n:'name',l:'اسم الموظف',max:60},{n:'mail',l:'بريد حساب Google المصرّح له',max:80,dir:'ltr'},...term()],ok:'إنشاء رابط الدعوة',run:async o=>{
+ add(){H.ask({title:'دعوة موظف',text:'تعمل الدعوة بحساب Google الذي تكتبه هنا فقط، وعلى جهاز واحد. يرى الموظف المعاملات التي كُتب أمامها «نعم» في عمود «السماح بالمشاركة» فقط، للعرض والبحث والإحصاءات. لا تصله المعاملات السرية ولا دليل الممارسين الصحيين، ولا يعدّل شيئًا.',fields:[{n:'name',l:'اسم الموظف',max:60},{n:'mail',l:'بريد حساب Google المصرّح له',max:80,dir:'ltr'},...term()],ok:'إنشاء رابط الدعوة',run:async o=>{
   const name=o.name.trim(),w=o.mail.replace(/[\u200e\u200f\u202a-\u202e\u2066-\u2069\s]/g,'').toLowerCase();if(!name)throw new Error('اكتب اسم الموظف.');if(!/^[^@]+@[^@]+\.[^@]+$/.test(w))throw new Error('اكتب بريد حساب Google كاملًا، مثل name@gmail.com.');
   const g=Access.rnd(16),s=await secret(g),r=await api('a.add',{g,name,mail:w,exp:until(o),lh:s.lh,ch:s.ch});await again(r);hand(r.person.name,g,s);
  }}).then(present)},
@@ -80,7 +85,7 @@ const DO={
  exp(b){const p=who(b);H.ask({title:`مدة صلاحية ${H.E(p.name)}`,text:p.exp?'تنتهي حاليًا '+H.stamp(p.exp)+'.':'الصلاحية مفتوحة حاليًا.',fields:term(),ok:'حفظ',run:async o=>{await again(await api('a.exp',{g:p.id,exp:until(o)}));H.note('حُفظت مدة الصلاحية')}})},
  off(b){const p=who(b);H.ask({title:`إلغاء صلاحية ${H.E(p.name)}؟`,text:'يتوقف وصول جهازه عند أول تحقق من الخادم، وخلال 5 دقائق كحد أقصى إذا كان التطبيق مفتوحًا الآن.',ok:'إلغاء الصلاحية',danger:true,run:async()=>{await again(await api('a.off',{g:p.id}));H.note('أُلغيت الصلاحية')}})},
  del(b){const p=who(b);H.ask({title:`حذف ${H.E(p.name)} من القائمة؟`,text:'صلاحيته ملغاة بالفعل. يبقى ما سُجّل عنه في سجل النشاط.',ok:'حذف',danger:true,run:async()=>{await api('a.del',{g:p.id});D.people=D.people.filter(x=>x.id!==p.id);H.changed();load()}})},
- alloff(){H.ask({title:'إلغاء جميع المشاركات؟',text:'تتوقف كل أجهزة الموظفين وروابطهم ورموزهم، وتُحذف نسخة المشاركة ومفتاحها من الخادم. ملف Excel الأساسي ومعاملاتك هنا لا تتأثر. لإعادة أي موظف تنشئ له رابطًا جديدًا.',ok:'إلغاء جميع المشاركات',danger:true,run:async()=>{const r=await api('a.alloff',{});await save({n:0,sig:''});H.note(r.n?'أُلغيت جميع المشاركات':'لا توجد مشاركات سارية');Share.retire();load()}})}
+ alloff(){H.ask({title:'إلغاء جميع المشاركات؟',text:'تتوقف كل أجهزة الموظفين وروابطهم ورموزهم، وتُحذف نسخة المشاركة ومفتاحها من الخادم. ملف Excel الأساسي ومعاملاتك هنا لا تتأثر. لإعادة أي موظف تنشئ له رابطًا جديدًا.',ok:'إلغاء جميع المشاركات',danger:true,run:async()=>{const r=await api('a.alloff',{});await save({n:0,sig:'',none:false,sent:null});H.note(r.n?'أُلغيت جميع المشاركات':'لا توجد مشاركات سارية');Share.retire();load()}})}
 };
 
 /* ---------- العرض ---------- */
@@ -93,7 +98,7 @@ function view(){
   return only('sync','جارٍ التحقق من حساب المسؤول','');
  }
  const on=D.people.filter(p=>state(p)[1]==='ok').length,lg=all?D.log:D.log.slice(0,8);
- const sent=!ready()?'أضف سجل المعاملات أولًا حتى يراه الموظفون.':perr?E(perr):busy?'جارٍ إرسال أحدث نسخة':stale()?(tk()?'يوجد تحديث لم يُرسل بعد.':'يوجد تحديث لم يُرسل بعد. سجّل الدخول لإرساله.'):adm&&adm.n&&adm.at?'آخر نسخة أُرسلت '+E(stamp(adm.at))+'. تُحدَّث تلقائيًا بعد كل تحديث للسجل.'+(adm.sent!=null?` أُرسلت ${H.nf(adm.sent)} معاملة، واستُبعدت ${H.nf(adm.cut)} سرية.`:''):'تُرسل نسخة مشفّرة من المعاملات عند إضافة أول موظف.';
+ const sent=!ready()?'أضف سجل المعاملات أولًا حتى يراه الموظفون.':perr?E(perr):busy?'جارٍ إرسال أحدث نسخة':stale()?(tk()?'يوجد تحديث لم يُرسل بعد.':'يوجد تحديث لم يُرسل بعد. سجّل الدخول لإرساله.'):adm&&adm.n&&adm.none?adm.field?`لا يوجد ما يُشارك: لا توجد معاملة غير سرية كُتب أمامها «نعم» في عمود «${FIELD}».`:`لا يُشارك شيء: ملف Excel لا يحتوي على عمود «${FIELD}». أضف العمود واكتب «نعم» أمام كل معاملة تسمح بمشاركتها.`:adm&&adm.n&&adm.at?'آخر نسخة أُرسلت '+E(stamp(adm.at))+'. تُحدَّث تلقائيًا بعد كل تحديث للسجل.'+(adm.sent!=null?` أُرسلت ${H.nf(adm.sent)} معاملة مسموح بها، ومُنعت ${H.nf(adm.cut)}.`:''):'تُرسل المعاملات المسموح بمشاركتها فقط، مشفّرة، عند إضافة أول موظف.';
  return wrap(`<ul class="panel set">${li('shield',(on?on===1?'موظف واحد':on===2?'موظفان':H.nf(on)+(on<11?' موظفين':' موظفًا'):'لا موظفين')+' بصلاحية سارية',sent,!tk()||st.k==='auth'?b('تسجيل الدخول','login','p'):b(st.k==='load'?'جارٍ التحديث':'تحديث','reload'))}</ul>${st.k==='err'?`<p class="hint" role="alert" style="margin-top:8px">${E(st.m)}</p>`:''}
 <div class="sec"><h2>الموظفون</h2>${b(I('plus')+'دعوة موظف','add','p')}</div>
 ${TRIAL()?'<p class="hint" style="margin-bottom:8px">نسخة اختبار: تصل الموظفين معاملات وهمية فقط، ولا تُرسل معاملاتك الحقيقية.</p>':''}
