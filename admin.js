@@ -29,11 +29,11 @@ let fake=null;
 async function source(){
  if(!TRIAL())return H.data();
  if(!window.TX_DEMO)await new Promise((ok,no)=>{const s=document.createElement('script');s.src='demo.js';s.onload=ok;s.onerror=()=>no(new Error('تعذر تجهيز البيانات الوهمية.'));document.head.append(s)});
- if(!fake){const d=TX_DEMO(),V=['نعم','نعم','نعم','لا',''];d.rows=d.rows.map((r,i)=>[...r,V[i%5]]);d.cols=[...d.cols,FIELD];fake={sheet:'بيانات وهمية',cols:d.cols,rows:d.rows,map:TX.mapCols(d.cols,d.rows),fu:{}}}
+ if(!fake){const d=TX_DEMO(),V=adm&&adm.deny?['لا']:['نعم','نعم','نعم','لا',''];d.rows=d.rows.map((r,i)=>[...r,V[i%V.length]]);d.cols=[...d.cols,FIELD];fake={sheet:'بيانات وهمية',cols:d.cols,rows:d.rows,map:TX.mapCols(d.cols,d.rows),fu:{}}}
  return{...fake,at:H.data().at||Date.now()};
 }
 async function pack(){const c=await source(),o=open(c);return{field:o.field,p:{v:2,file:'سجل المعاملات',sheet:c.sheet,cols:c.cols,rows:o.rows,map:c.map,fu:o.fu},cut:o.cut,n:o.rows.length,at:c.at}}
-const sig=()=>{const c=H.data();return['allow1',TRIAL(),c.v,JSON.stringify(c.map),JSON.stringify(c.fu)].join('|')};
+const sig=()=>{const c=H.data();return['allow1',TRIAL(),!!(adm&&adm.deny),c.v,JSON.stringify(c.map),JSON.stringify(c.fu)].join('|')};
 const ready=()=>H.has()||TRIAL(),stale=()=>!!adm&&adm.n>0&&ready()&&adm.sig!==sig();
 async function push(){
  if(!Access.on||!stale()||busy||!navigator.onLine||H.importing()||!tk())return;
@@ -101,13 +101,15 @@ function view(){
  const sent=!ready()?'أضف سجل المعاملات أولًا حتى يراه الموظفون.':perr?E(perr):busy?'جارٍ إرسال أحدث نسخة':stale()?(tk()?'يوجد تحديث لم يُرسل بعد.':'يوجد تحديث لم يُرسل بعد. سجّل الدخول لإرساله.'):adm&&adm.n&&adm.none?adm.field?`لا يوجد ما يُشارك: لا توجد معاملة غير سرية كُتب أمامها «نعم» في عمود «${FIELD}».`:`لا يُشارك شيء: ملف Excel لا يحتوي على عمود «${FIELD}». أضف العمود واكتب «نعم» أمام كل معاملة تسمح بمشاركتها.`:adm&&adm.n&&adm.at?'آخر نسخة أُرسلت '+E(stamp(adm.at))+'. تُحدَّث تلقائيًا بعد كل تحديث للسجل.'+(adm.sent!=null?` أُرسلت ${H.nf(adm.sent)} معاملة مسموح بها، ومُنعت ${H.nf(adm.cut)}.`:''):'تُرسل المعاملات المسموح بمشاركتها فقط، مشفّرة، عند إضافة أول موظف.';
  return wrap(`<ul class="panel set">${li('shield',(on?on===1?'موظف واحد':on===2?'موظفان':H.nf(on)+(on<11?' موظفين':' موظفًا'):'لا موظفين')+' بصلاحية سارية',sent,!tk()||st.k==='auth'?b('تسجيل الدخول','login','p'):b(st.k==='load'?'جارٍ التحديث':'تحديث','reload'))}</ul>${st.k==='err'?`<p class="hint" role="alert" style="margin-top:8px">${E(st.m)}</p>`:''}
 <div class="sec"><h2>الموظفون</h2>${b(I('plus')+'دعوة موظف','add','p')}</div>
-${TRIAL()?'<p class="hint" style="margin-bottom:8px">نسخة اختبار: تصل الموظفين معاملات وهمية فقط، ولا تُرسل معاملاتك الحقيقية.</p>':''}
+${TRIAL()?'<p class="hint" style="margin-bottom:8px">نسخة اختبار: تصل الموظفين معاملات وهمية فقط، ولا تُرسل معاملاتك الحقيقية.</p>'+(D.people.length?`<div class="bts" style="margin-bottom:12px">${b(adm&&adm.deny?'إعادة السماح للمعاملات الوهمية':'سحب السماح من كل المعاملات الوهمية','deny')}</div>`:''):''}
 ${D.people.length?`<div class="ppl">${D.people.map(p=>{const[s,c]=state(p),it=(k,v)=>`<div><dt>${k}</dt><dd${v?'':' class="no"'}>${v||'لا يوجد'}</dd></div>`;return`<article class="panel pp"><header><div><b>${E(p.name)}</b><bdi>${E(p.who)}</bdi></div><span class="tag ${c}">${s}</span></header><dl>${it('نوع الجهاز',p.kind?E(KIND[p.kind]||KIND.other):'')}${it('تاريخ التفعيل',p.actAt?E(stamp(p.actAt)):'')}${it('آخر دخول',p.last?E(stamp(p.last)):'')}${p.st==='off'?it('أُلغيت',E(stamp(p.offAt))):it('الصلاحية',p.exp?'حتى '+E(stamp(p.exp)):'مفتوحة')}</dl><div class="bts">${b('رابط ورمز جديدان','renew','',p.id)}${p.st==='off'?b('حذف من القائمة','del','red',p.id):b('تغيير المدة','exp','',p.id)+b('إلغاء الصلاحية','off','red',p.id)}</div></article>`}).join('')}</div>`:'<div class="panel"><div class="empty"><b>لم تضف موظفين بعد</b>لكل موظف رابط دعوة مرتبط بحسابه في Google، ويعمل على جهاز واحد.</div></div>'}
 <h2 class="sec">سجل النشاط</h2><div class="panel">${lg.length?`<ul class="alog">${lg.map(([t,k,n,x])=>`<li class="${/second|code|lock|admin/.test(k)?'w':''}"><div><b>${LOG[k]||E(k)}</b><p>${[n&&E(n),k==='account'?`<bdi dir="ltr">${E(x)}</bdi>`:k==='alloff'?(+x?'عدد من أُلغيت صلاحياتهم '+H.nf(+x):''):KIND[x]].filter(Boolean).join('، ')}</p></div><time>${E(stamp(t))}</time></li>`).join('')}</ul>${D.log.length>8?`<div class="bts" style="padding-top:12px">${b(all?'عرض الأحدث فقط':'عرض كل السجل','log')}</div>`:''}`:'<div class="empty">لا يوجد نشاط بعد.</div>'}</div>
 <h2 class="sec">الإيقاف الكامل</h2><ul class="panel set">${li('lock','إلغاء جميع المشاركات','يوقف كل الموظفين دفعة واحدة، دون المساس بملف Excel الأساسي',b('إلغاء الكل','alloff','red'))}</ul>${old(li,b)}`);
 }
 /* حالة الرابط العام من النظام القديم */
 const old=(li,b)=>Share.old?`<h2 class="sec">الرابط العام السابق</h2><ul class="panel set">${li('link',Access.on?'لم يُلغَ بعد':'سيُلغى بعد ربط الخادم',Access.on?(Share.err?H.E(Share.err)+' ':'')+'يُحذف ملفه من Google Drive ويبطل مفتاحه تلقائيًا بعد تسجيل الدخول.':'يُحذف ملفه من Google Drive ويبطل مفتاحه.',Access.on?tk()?b('إلغاء الآن','retire','red'):b('تسجيل الدخول','login'):'')}</ul>`:Share.gone?`<h2 class="sec">الرابط العام السابق</h2><ul class="panel set">${li('ok','أُلغي نهائيًا','حُذف ملفه من Google Drive وأُبطل مفتاحه.')}</ul>`:'';
+/* في نسخة الاختبار فقط: تجربة سحب السماح دون تعديل أي ملف */
+DO.deny=async()=>{if(!TRIAL())return;fake=null;await save({deny:!adm.deny});H.changed();await push();H.note(perr||(stale()?'سجّل الدخول لإكمال الإرسال.':adm.deny?'سُحب السماح، وحُذفت المعاملات من الخادم':'أُعيد السماح، وأُرسلت المعاملات'))};
 DO.retire=async()=>H.note(await Share.retire()?'أُلغي الرابط العام السابق':'تعذر الإلغاء. '+(Share.err||'أعد المحاولة.'));
 return{
  secretRow,init(h){H=h},async boot(){adm=await Store.get('adm')||null},view,load,push,
