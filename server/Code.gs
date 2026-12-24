@@ -2,13 +2,14 @@
    - لا يوجد في هذا الملف أي سر أو بيانات. الأسرار في «خصائص البرنامج» داخل حساب صاحب السجل فقط.
    - الموظف: دون بريد أو حساب أو كلمة مرور. رابط دعوة ورمز من 8 أرقام، يُستهلكان على الخادم بأول تفعيل ناجح، ثم يوافق المسؤول على الجهاز.
      الجهاز يوقّع كل طلب بمفتاح لا يُستخرج من المتصفح (HMAC-SHA256)، ومعه رمز جلسة يتجدد مع كل فتح، فإذا نُسخت الجلسة تعارضت النسختان وأُنهيت.
-     إذا انتهت الجلسة أو أُلغيت، يطلب الجهاز نفسه موافقة جديدة، ولا يعود دونها.
+     مدة اعتماد الجهاز يحددها المسؤول، والجلسة القصيرة تتجدد تلقائيًا خلالها. إذا انتهت المدة أو أُلغيت الجلسة، يطلب الجهاز نفسه موافقة جديدة، ولا يعود دونها.
    - المسؤول: يثبت هويته برمز دخول Google صادر لهذا التطبيق وللحساب المالك نفسه، ويُتحقق منه هنا.
    - نسخة المعاملات محفوظة مشفّرة في تخزين هذا المشروع الخاص، ولا يصل الموظف إليها إلا بعد التحقق.
    - لا صلاحية لهذا البرنامج على Google Drive: لا يقرأ ملف Excel ولا أي ملف، ولا يعدّل ولا يحذف. */
 var CLIENT_ID = '122422889674-i02nv60tbjnk1jv57ln8ouv1jcpnasfi.apps.googleusercontent.com';
-/* الرابط والرمز يوم واحد، ومثله انتظار الموافقة. الجلسة تتجدد تلقائيًا مع الاستخدام، وتنتهي بعد 7 أيام دون استخدام أو 30 يومًا من آخر موافقة */
-var LINK = 864e5, LIFE = 30 * 864e5, IDLE = 7 * 864e5;
+/* الرابط والرمز يوم واحد، ومثله انتظار الموافقة.
+   مدتان منفصلتان: مدة اعتماد الجهاز (g.exp) يحددها المسؤول، ولا تتغير بالاستخدام. والجلسة (SESSION) يوم واحد، وتتجدد وحدها برمز يُستخدم مرة واحدة ما دام الاعتماد ساريًا */
+var DAY = 864e5, LINK = DAY, SESSION = DAY, TERMS = [7, 30, 90, 180, 365];
 var DRIFT = 5 * 60000, TRIES = 5, MAX_PEOPLE = 100, MAX_DATA = 330000, PART = 8500, PAGE = 7000, PAGES = 12;
 var KINDS = ['iphone', 'ipad', 'android', 'windows', 'mac', 'other'];
 
@@ -20,7 +21,7 @@ function setup() {
   return me;
 }
 
-function doGet() { return out({ ok: true, v: 5 }); }
+function doGet() { return out({ ok: true, v: 6 }); }
 function doPost(e) {
   try {
     var raw = String(e && e.postData && e.postData.contents || '');
@@ -57,7 +58,7 @@ var OPS = {
       keep(g); log('act', g, g.dev.k); return { name: g.name };
     });
   },
-  /* انتهت الجلسة أو أُلغيت: الجهاز المعتمد نفسه يطلب موافقة جديدة بمفتاح جديد. المفتاح السابق لا يعود للعمل */
+  /* انتهت مدة الاعتماد أو أُلغيت الجلسة: الجهاز المعتمد نفسه يطلب موافقة جديدة بمفتاح جديد. المفتاح السابق لا يعود للعمل */
   ask: function (q) {
     need(tok(q.k, 43) && hash(q.h)); var g = bound(q).g;
     return locked(function () {
@@ -74,8 +75,8 @@ var OPS = {
     /* نسخة جديدة تُكتب الآن: ننتظر اكتمالها ثم نقرأ */
     c = load() || locked(load); if (!c) return r;
     r.tag = c.tag; r.at = c.at;
-    /* أُلغيت الصلاحية أثناء القراءة: لا تُرسل */
-    again(g);
+    /* أُلغيت الصلاحية أو الجلسة أثناء القراءة: لا تُرسل */
+    if (!valid(again(g))) fail('session');
     r.key = c.key; r.data = c.data; return r;
   },
   /* تحقق خفيف أثناء الاستخدام */
@@ -90,17 +91,20 @@ var OPS = {
     need(id(q.g) && hash(q.lh) && hash(q.ch)); var name = text(q.name, 60), u = user(q.u); need(name && u);
     return locked(function () {
       if (person(q.g)) fail('bad'); if (people().length >= MAX_PEOPLE) fail('full'); if (byUser(u)) fail('taken');
-      var g = { id: q.g, name: name, u: u, at: Date.now(), exp: until(q.exp), st: 'new', lh: q.lh, ch: q.ch, cx: Date.now() + LINK, tries: 0, dev: null };
-      keep(g); log('add', g); return { person: view(g) };
+      var g = { id: q.g, name: name, u: u, at: Date.now(), exp: 0, days: 0, st: 'new', lh: q.lh, ch: q.ch, cx: Date.now() + LINK, tries: 0, dev: null };
+      term(g, q); keep(g); log('add', g); return { person: view(g) };
     });
   },
-  /* الموافقة على الجهاز الذي فعّل الدعوة. الرقم v يعرضه الجهاز نفسه، فإن تغيّر الجهاز رُفضت الموافقة */
+  /* الموافقة على الجهاز الذي فعّل الدعوة. الرقم v يعرضه الجهاز نفسه، فإن تغيّر الجهاز رُفضت الموافقة.
+     المدة تبدأ من أول موافقة. وعند العودة بعد إلغاء الجلسة تبقى المدة الحالية، إلا إذا اختار المسؤول غيرها. وبعد انتهائها لا موافقة دون مدة جديدة */
   'a.ok': function (q) {
     need(id(q.g) && /^\d{6}$/.test(q.v));
     return locked(function () {
       var g = must(q.g), d = g.dev, t = Date.now(), w = waits(g); if (!w || w.v !== q.v) fail('moved'); if (t - w.at > LINK) fail('late');
       if (d.n) { d.s = d.n.s; d.h = d.n.h; d.v = d.n.v; d.l = ''; delete d.n; }
-      g.st = 'on'; d.ok = d.ses = t; keep(g); seen(g.id); log('ok', g, d.k); return { person: view(g) };
+      if (q.days !== undefined || q.exp !== undefined) { term(g, q); start(g); } else if (g.st === 'pend') start(g);
+      if (!(g.exp > t)) fail('term');
+      g.st = 'on'; d.ok = d.ses = t; keep(g); log('ok', g, d.k); return { person: view(g) };
     });
   },
   'a.no': function (q) { need(id(q.g)); return locked(function () { var g = must(q.g); if (!waits(g)) fail('moved'); if (g.st === 'pend') { g.st = 'no'; g.dev = null; } else delete g.dev.n; keep(g); log('no', g); return { person: view(g) }; }); },
@@ -108,8 +112,8 @@ var OPS = {
   'a.new': function (q) {
     need(id(q.g) && hash(q.lh) && hash(q.ch));
     return locked(function () {
-      var g = must(q.g), had = !!g.dev; if (q.exp !== undefined) g.exp = until(q.exp); if (g.exp && g.exp <= Date.now()) fail('expired');
-      g.st = 'new'; g.dev = null; g.lh = q.lh; g.ch = q.ch; g.cx = Date.now() + LINK; g.tries = 0;
+      var g = must(q.g), had = !!g.dev;
+      g.st = 'new'; term(g, q); g.dev = null; g.lh = q.lh; g.ch = q.ch; g.cx = Date.now() + LINK; g.tries = 0;
       keep(g); log(had ? 'move' : 'new', g); return { person: view(g) };
     });
   },
@@ -117,28 +121,40 @@ var OPS = {
   'a.kick': function (q) { need(id(q.g)); return locked(function () { var g = must(q.g); if (g.dev) { g.dev.ses = 0; delete g.dev.n; } keep(g); log('kick', g); return { person: view(g) }; }); },
   /* إعادة تشغيل حساب موقوف: الجهاز المعتمد نفسه، وجلسته إن لم تنته */
   'a.on': function (q) { need(id(q.g)); return locked(function () { var g = must(q.g); if (g.st !== 'off' || !back(g)) fail('bad'); g.st = 'on'; keep(g); log('on', g); return { person: view(g) }; }); },
-  'a.exp': function (q) { need(id(q.g)); return locked(function () { var g = must(q.g); if (g.st === 'off') fail('revoked'); g.exp = until(q.exp); keep(g); log('exp', g); return { person: view(g) }; }); },
+  /* التمديد عن بُعد دون إعادة تفعيل: عدد الأيام يُضاف إلى تاريخ الانتهاء الحالي، أو تاريخ محدد يحل محله. was هو التاريخ الذي رآه المسؤول، فلا تُضاف المدة مرتين.
+     بعد انتهاء المدة لا يكفي التمديد، بل تلزم موافقة جديدة على الجهاز */
+  'a.exp': function (q) {
+    need(id(q.g));
+    return locked(function () {
+      var g = must(q.g), t = Date.now(); if (g.st === 'off') fail('revoked');
+      if (g.st === 'on') {
+        if (!(g.exp > t)) fail('ended'); if (+q.was !== g.exp) fail('moved');
+        var o = g.exp; term(g, q); if (g.days) { g.exp = o + g.days * DAY; if (g.exp > t + 3660 * DAY) fail('bad'); }
+      } else term(g, q);
+      keep(g); log('exp', g, String(g.days && g.st !== 'on' ? g.days : g.exp)); return { person: view(g) };
+    });
+  },
   'a.off': function (q) { need(id(q.g)); return locked(function () { var g = must(q.g); if (g.st !== 'off') { off(g); log('off', g); } return { person: view(g) }; }); },
   'a.del': function (q) { need(id(q.g)); return locked(function () { var g = person(q.g); if (!g) fail('gone'); if (g.st !== 'off' && g.u) fail('bad'); props().deleteProperty('G_' + g.id); props().deleteProperty('A_' + g.id); log('del', g); return {}; }); },
   /* إلغاء الجميع: تُبطل كل الأجهزة والجلسات والروابط، وتُحذف نسخة المشاركة ومفتاحها */
   'a.alloff': function () {
     return locked(function () {
       var n = 0; people().forEach(function (g) { if (g.st !== 'off' || g.dev) { g.dev = null; off(g); n++; } });
-      wipe();
+      wipe(); props().deleteProperty('VER');
       log('alloff', null, String(n)); return { n: n };
     });
   },
   /* لا توجد معاملات مسموح بمشاركتها: تُحذف النسخة ومفتاحها، وتبقى صلاحيات الموظفين */
-  'a.clear': function () { return locked(function () { wipe(); return {}; }); },
+  'a.clear': function (q) { return locked(function () { newer(q.ver); wipe(); return {}; }); },
   /* نسخة جديدة من المعاملات بمفتاح جديد كل مرة، تحل محل السابقة */
   'a.push': function (q) {
     need(typeof q.data === 'string' && q.data.length > 40 && q.data.length <= MAX_DATA && /^[\w-]+$/.test(q.data) && tok(q.key, 43) && tok(q.tag, 22) && q.at > 0);
-    return locked(function () { save(q.data, q.key, q.tag, Math.floor(q.at)); return { tag: q.tag }; });
+    return locked(function () { newer(q.ver); save(q.data, q.key, q.tag, Math.floor(q.at)); return { tag: q.tag }; });
   }
 };
 
 /* ---------- التحقق ---------- */
-/* طلب موقّع من الجهاز المعتمد نفسه، حديث ولم يتكرر، وصلاحية صاحبه سارية */
+/* طلب موقّع من الجهاز المعتمد نفسه، حديث ولم يتكرر. ومدة الاعتماد يفحصها device في كل طلب */
 function bound(q) {
   need(id(q.g) && typeof q.p === 'string' && q.p.length < 400 && tok(q.s, 43));
   var g = person(q.g);
@@ -151,14 +167,17 @@ function bound(q) {
   if (!(Math.abs(Date.now() - m.t) <= DRIFT)) fail('clock');
   var c = CacheService.getScriptCache(), k = 'N' + g.id + m.n;
   if (c.get(k)) fail('replay'); c.put(k, '1', 2 * DRIFT / 1000 + 60);
-  if (g.exp && Date.now() >= g.exp) fail('expired');
   if (w || g.st === 'pend') fail(Date.now() - (w ? n : g.dev).at > LINK ? 'late' : 'pending');
   return { g: g, m: m };
 }
-/* ومعه جلسة سارية */
-function device(q) { var d = bound(q); if (!valid(d.g)) fail('session'); return d; }
-function valid(g) { var d = g.dev, t = Date.now(); return !!d && d.ses > 0 && t - d.ok <= LIFE && t - (+(props().getProperty('A_' + g.id) || 0)) <= IDLE; }
-/* الجهاز الذي ينتظر الموافقة: أول تفعيل، أو طلب جديد بعد انتهاء الجلسة */
+/* ومدة اعتماده سارية، وجلسته كذلك. جلسة مضى عليها يوم لا تكفي للتحقق الخفيف، ويجددها open وحده لأنه يحمل رمز المرة الواحدة */
+function device(q) {
+  var d = bound(q), g = d.g; if (!inForce(g)) fail('expired'); if (!valid(g)) fail('session');
+  if (q.op === 'ping' && Date.now() - g.dev.ses > SESSION) fail('renew'); return d;
+}
+function inForce(g) { return g.exp > Date.now(); }
+function valid(g) { return !!g.dev && g.dev.ses > 0 && inForce(g); }
+/* الجهاز الذي ينتظر الموافقة: أول تفعيل، أو طلب جديد بعد انتهاء المدة أو إلغاء الجلسة */
 function waits(g) { return g.st === 'pend' ? g.dev : g.st === 'on' && g.dev && g.dev.n || null; }
 /* داخل القفل أو قبل الإرسال مباشرة: الصلاحية والجهاز لم يتغيرا منذ بداية الطلب */
 function again(g) { var n = person(g.id); if (!n || n.st !== 'on' || !n.dev || n.dev.s !== g.dev.s) fail('revoked'); return n; }
@@ -167,8 +186,8 @@ function again(g) { var n = person(g.id); if (!n || n.st !== 'on' || !n.dev || n
 function chain(g, m) {
   need(tok(m.x, 43) && hash(m.c)); var h = sha(m.x);
   if (locked(function () {
-    var n = again(g), v = n.dev;
-    if (same(h, v.h)) { v.l = h; v.h = m.c; keep(n); return false; }
+    var n = again(g), v = n.dev; if (!valid(n)) fail('session');
+    if (same(h, v.h)) { v.ses = Date.now(); v.l = h; v.h = m.c; keep(n); return false; }
     if (v.l && same(h, v.l) && same(m.c, v.h)) return false;
     v.ses = 0; keep(n); log('clone', n, v.k); return true;
   })) fail('cloned');
@@ -180,9 +199,9 @@ function back(g) { return !!(g.dev && g.dev.ok); }
 function ticket(q) {
   var g = person(q.g);
   if (!g || !g.u || !same(sha('L|' + q.g + '|' + q.l), g.lh)) fail('link');
-  if (g.st === 'off') fail('revoked'); if (g.exp && Date.now() >= g.exp) fail('expired');
+  if (g.st === 'off') fail('revoked');
   if (g.st === 'on' || g.st === 'pend' || g.st === 'no') { note('second', g, kind(q.d), 60); fail('used'); } if (g.st === 'lock') fail('locked');
-  if (Date.now() > g.cx) fail('codeold');
+  if (Date.now() > g.cx || !g.days && !inForce(g)) fail('codeold');
   return g;
 }
 
@@ -216,6 +235,8 @@ function save(data, key, tag, at) {
   var o = {}, n = Math.ceil(data.length / PART); for (var i = 0; i < n; i++) o['D_' + tag + '_' + i] = data.substr(i * PART, PART);
   props().setProperties(o); props().setProperty('CONF', JSON.stringify({ n: n, key: key, tag: tag, at: at }));
 }
+/* للمسؤول أكثر من جهاز: ver وقت آخر تغيير على الجهاز المرسل. نسخة أقدم من آخر ما اعتُمد تُرفض، فلا يعيد جهاز آخر معاملات سُحب السماح بها */
+function newer(v) { need(v > 0); v = Math.min(Math.floor(v), Date.now()); if (v < +(props().getProperty('VER') || 0)) fail('old'); props().setProperty('VER', String(v)); }
 function wipe() { var p = props(); p.deleteProperty('CONF'); p.getKeys().forEach(function (k) { if (k.slice(0, 2) === 'D_') p.deleteProperty(k); }); }
 function load() {
   var a = props().getProperties(); if (!a.CONF) return null;
@@ -233,8 +254,8 @@ function off(g) { g.st = 'off'; if (!back(g)) g.dev = null; else delete g.dev.n;
 function people() { var a = props().getProperties(), o = []; for (var k in a) if (k.slice(0, 2) === 'G_') o.push(JSON.parse(a[k])); return o.sort(function (x, y) { return y.at - x.at; }); }
 /* ما يراه المسؤول: دون مفتاح الجهاز ولا أي بصمة. حساب من النظام السابق (دون اسم مستخدم) يظهر موقوفًا */
 function view(g) {
-  var last = +(props().getProperty('A_' + g.id) || 0), d = g.dev, u = !!g.u && !!d, w = g.u ? waits(g) : null, on = u && g.st === 'on' && valid(g);
-  return { id: g.id, name: g.name, u: g.u || '', at: g.at, exp: g.exp, st: g.u ? g.st : 'off', cx: g.st === 'new' ? g.cx : 0, back: u && back(g), live: on, ends: on ? Math.min(d.ok + LIFE, last + IDLE) : 0, kind: u ? d.k : '', ok: u ? d.ok : 0, v: w ? w.v : '', dat: w ? w.at : 0, late: !!w && Date.now() - w.at > LINK, offAt: g.offAt && g.st === 'off' ? g.offAt : 0, last: last };
+  var last = +(props().getProperty('A_' + g.id) || 0), d = g.dev, u = !!g.u && !!d, w = g.u ? waits(g) : null;
+  return { id: g.id, name: g.name, u: g.u || '', at: g.at, exp: g.exp || 0, days: g.days || 0, st: g.u ? g.st : 'off', cx: g.st === 'new' ? g.cx : 0, back: u && back(g), live: u && g.st === 'on' && valid(g), kind: u ? d.k : '', act: u ? d.at : 0, ok: u ? d.ok : 0, v: w ? w.v : '', dat: w ? w.at : 0, late: !!w && Date.now() - w.at > LINK, offAt: g.offAt && g.st === 'off' ? g.offAt : 0, last: last };
 }
 function seen(i) { props().setProperty('A_' + i, String(Date.now())); }
 /* آخر دخول محفوظ في خانة مستقلة، فلا يمكن لطلب متأخر أن يعيد صلاحية أُلغيت */
@@ -262,7 +283,12 @@ function id(v) { return tok(v, 22); }
 function hash(v) { return tok(v, 43); }
 function kind(v) { return KINDS.indexOf(v) >= 0 ? v : 'other'; }
 function text(v, n) { return String(v == null ? '' : v).replace(/[\u0000-\u001f\u007f<>\u202a-\u202e\u2066-\u2069]/g, ' ').replace(/\s+/g, ' ').trim().slice(0, n); }
-function until(v) { v = Math.floor(+v || 0); if (!v) return 0; if (v <= Date.now() || v > Date.now() + 3660 * 864e5) fail('bad'); return v; }
+/* مدة الاعتماد: عدد أيام من القائمة يبدأ عند الموافقة، أو تاريخ انتهاء محدد. لا توجد صلاحية دون نهاية */
+function term(g, q) {
+  if (q.days !== undefined) { need(TERMS.indexOf(q.days) >= 0 && q.exp === undefined); g.days = q.days; if (g.st !== 'on') g.exp = 0; return; }
+  var v = Math.floor(+q.exp || 0), t = Date.now(); need(v > t && v <= t + 3660 * DAY); g.days = 0; g.exp = v;
+}
+function start(g) { if (g.days) g.exp = Date.now() + g.days * DAY; }
 function bytes(s) { return Utilities.newBlob(s).getBytes().length; }
 function b64(b) { return Utilities.base64EncodeWebSafe(b).replace(/=+$/, ''); }
 function sha(s) { return b64(Utilities.computeDigest(Utilities.DigestAlgorithm.SHA_256, s, Utilities.Charset.UTF_8)); }

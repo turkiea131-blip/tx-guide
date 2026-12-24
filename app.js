@@ -68,7 +68,7 @@ home(){
  const k=(go,ic,lb,v,sub,c='')=>`<button class="kpi ${c}" data-go='${J(go)}'><span class="l">${lb}</span><span class="ic">${I(ic)}</span><b>${nf(v)}</b><small>${sub}</small></button>`;
  return`<header class="hero">${ID}<div class="now"><span>${live('date')}</span><span>${live('time')}</span></div><form data-qs role="search"><label class="sbox">${I('search')}<input type="search" name="q" enterkeyhint="search" autocomplete="off" aria-label="بحث سريع" placeholder="رقم المعاملة أو الموضوع أو اسم الشخص"></label></form></header>
 <section class="kpis" aria-label="ملخص السجل">${k({},'files','إجمالي المعاملات',n,mo?count(mo)+' هذا الشهر':'لا جديد هذا الشهر')}${k({directed:true},'route','معاملات موجهة',dir,pct(dir,n))}${k({follow:true},'flag','تحتاج متابعة',fu.length,pct(fu.length,n),'w')}${k({noted:true},'note','عليها ملاحظات',nt,pct(nt,n))}</section>
-${syncLine()}<div class="hm2"><section><div class="sec"><h2>أحدث المعاملات</h2><button class="lnk" data-go="{}">عرض الكل</button></div><div class="panel">${list(l.slice(0,6))}</div></section><section class="dk"><div class="sec"><h2>تحتاج متابعة</h2><button class="lnk" data-v="follow">عرض الكل</button></div><div class="panel">${fu.length?list(TX.sortBy(fu,'new').slice(0,5),{},{ago:1}):'<div class="empty"><b>لا توجد معاملات تحتاج متابعة</b></div>'}</div></section></div>`;
+${syncLine()}${guest?'':Admin.notice()}<div class="hm2"><section><div class="sec"><h2>أحدث المعاملات</h2><button class="lnk" data-go="{}">عرض الكل</button></div><div class="panel">${list(l.slice(0,6))}</div></section><section class="dk"><div class="sec"><h2>تحتاج متابعة</h2><button class="lnk" data-v="follow">عرض الكل</button></div><div class="panel">${fu.length?list(TX.sortBy(fu,'new').slice(0,5),{},{ago:1}):'<div class="empty"><b>لا توجد معاملات تحتاج متابعة</b></div>'}</div></section></div>`;
 },
 search(){
  const opt=(a,s)=>a.map(g=>`<option value="${E(g.label)}" ${s&&s!=='-'&&s!=='*'&&TX.key(s)===g.k?'selected':''}>${E(g.label)} (${nf(g.n)})</option>`).join('');
@@ -140,7 +140,7 @@ const secretSw=()=>li('shield','إخفاء مواضيع المعاملات ال�
 const LEGAL='<p class="chips"><a class="btn s" href="privacy.html">سياسة الخصوصية</a><a class="btn s" href="terms.html">شروط الاستخدام</a></p>';
 /* إعدادات الموظف: صلاحيته ومظهر التطبيق فقط */
 function mine(){
- return`<div class="nar"><div class="bar"><h1>الإعدادات</h1></div><h2 class="sec" style="margin-top:4px">صلاحيتك</h2><ul class="panel set">${li('shield',E(Access.name)||'موظف',`عرض وبحث وإحصاءات فقط. ${Access.exp?'تنتهي '+E(stamp(Access.exp)):'دون تاريخ انتهاء'}`)}${li('sync','التحقق من الخادم',`آخر تحقق ${E(stamp(Access.lease))}. نسخة المعاملات ${E(stamp(S.at))}`,b('تحديث الآن','gsync'))}${li('phone','هذا الجهاز وحده','جهازك المعتمد لدى المسؤول، ولا يعمل حسابك على غيره. لا تُحفظ المعاملات هنا، وتحتاج اتصالًا بالإنترنت لعرضها','<button class="btn s red" data-ac="out">تسجيل الخروج</button>')}</ul>
+ return`<div class="nar"><div class="bar"><h1>الإعدادات</h1></div><h2 class="sec" style="margin-top:4px">صلاحيتك</h2><ul class="panel set">${li('shield',E(Access.name)||'موظف',`عرض وبحث وإحصاءات فقط. ${Access.exp?'تنتهي '+E(stamp(Access.exp)):''}`)}${li('sync','التحقق من الخادم',`آخر تحقق ${E(stamp(Access.lease))}. نسخة المعاملات ${E(stamp(S.at))}`,b('تحديث الآن','gsync'))}${li('phone','هذا الجهاز وحده','جهازك المعتمد لدى المسؤول، ولا يعمل حسابك على غيره. لا تُحفظ المعاملات هنا، وتحتاج اتصالًا بالإنترنت لعرضها','<button class="btn s red" data-ac="out">تسجيل الخروج</button>')}</ul>
 <h2 class="sec">المظهر</h2>${looks()}<h2 class="sec">الخصوصية</h2><ul class="panel set">${secretSw()}${veilSw()}</ul><h2 class="sec">التطبيق</h2><ul class="panel set">${li('ok','الإصدار '+APP_VER,'تصل التحديثات تلقائيًا')}</ul>${LEGAL}</div>`;
 }
 function settings(){
@@ -501,7 +501,7 @@ Access.init({I,E,ID,ask,note:m=>toast(m),own:()=>!member&&(has()||Docs.has()||!!
  show(p,at){
   const cols=p.cols.map(String),rows=p.rows.map(r=>r.map(v=>String(v??''))),map=Object.fromEntries(TX.FIELDS.map(k=>[k,Number.isInteger(p.map[k])&&p.map[k]<cols.length?p.map[k]:-1])),recs=TX.records(cols,rows,map);TX.assignIds(recs,S.recs);
   prefs.fu={};for(const k in p.fu||{})prefs.fu[k]=!!p.fu[k];S=build({v:'g',file:String(p.file||''),sheet:String(p.sheet||''),at,cols,rows,map,ids:recs.map(r=>r.id)});if(phase==='open'&&Access.open)draw(false,true)}});
-Admin.init({I,E,li,nf,stamp,ask,sheet,copy,note:m=>toast(m),here:()=>phase==='open'&&st.v==='people'&&!dlg.open&&!document.hidden,has:()=>has()&&!sample,importing:()=>importing||!!D,data:()=>({...slim(S),fu:prefs.fu}),changed(){if(phase==='open'&&(st.v==='people'||st.v==='settings'&&!dlg.open))draw(false,true)}});
+Admin.init({I,E,li,nf,stamp,day:t=>TX.midDate(TX.iso(new Date(t))),ask,sheet,copy,note:m=>toast(m),here:()=>phase==='open'&&st.v==='people'&&!dlg.open&&!document.hidden,has:()=>has()&&!sample,importing:()=>importing||!!D,data:()=>({...slim(S),fu:prefs.fu}),changed(){if(phase==='open'&&(st.v==='people'||st.v==='settings'&&!dlg.open))draw(false,true)}});
 Drive.init({linked:()=>{},synced:()=>{Share.retire();Admin.push()},resume(){Admin.open();go({v:'people'})},has:()=>has()&&!sample,importing:()=>importing||!!D||Docs.pending,canStore,importBuf,changed:syncUI,note:m=>toast(m),leaving(){hold=Date.now()+20000}});
 (async()=>{
  history.replaceState({n:0},'',location.pathname+location.search+location.hash);

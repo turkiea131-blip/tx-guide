@@ -1,8 +1,8 @@
 /* المشاركة الآمنة: الاتصال بالخادم (server/Code.gs)، ووضع الموظف على جهازه.
    - الموظف دون بريد أو حساب Google. الرابط #a=<الموظف>.<رمز الرابط> لا يعمل دون رمز تفعيل منفصل، ويُستهلكان على الخادم بأول تفعيل.
-     بعدها يُعتمد هذا الجهاز وحده بعد موافقة المسؤول، ويدخل تلقائيًا ما دامت صلاحيته وجلسته ساريتين. لا توجد كلمة مرور.
+     بعدها يُعتمد هذا الجهاز وحده بعد موافقة المسؤول، ويدخل تلقائيًا طوال مدة الاعتماد التي حددها المسؤول. لا توجد كلمة مرور.
    - مفتاح الجهاز محفوظ بصيغة لا يمكن استخراجها، ويوقّع كل طلب. ومعه رمز جلسة (x) يتجدد مع كل فتح، فتُكشف الجلسة المنسوخة.
-   - إذا انتهت الجلسة يطلب الجهاز موافقة جديدة بمفتاح جديد (alt)، ويحل محل السابق عند الموافقة.
+   - الجلسة يوم واحد وتتجدد تلقائيًا مع كل فتح. إذا انتهت مدة الاعتماد أو أُلغيت الجلسة يطلب الجهاز موافقة جديدة بمفتاح جديد (alt)، ويحل محل السابق عند الموافقة.
    - لا تُعرض المعاملات إلا بعد موافقة الخادم، وتبقى في الذاكرة فقط: لا تُكتب في التخزين ولا في الذاكرة المؤقتة.
    مفتاح التخزين: acc (مفتاح الجهاز ورمزه المتسلسل فقط، دون أي معاملة). */
 const Access=(()=>{
@@ -11,10 +11,10 @@ const Access=(()=>{
 const LEASE=300000,EVERY=120000,AWAY=30000;
 const MSG={bad:'رفض الخادم الطلب. حدّث التطبيق ثم أعد المحاولة.',server:'حدث خطأ في الخادم. أعد المحاولة بعد قليل.',busy:'الخادم مشغول الآن. أعد المحاولة بعد لحظات.',
  link:'رابط الدعوة غير صحيح أو أُبطل. اطلب رابطًا جديدًا من المسؤول.',used:'استُخدم هذا الرابط من قبل، ولا يعمل مرة ثانية ولا على جهاز آخر. اطلب من المسؤول رابطًا جديدًا.',codeold:'انتهت مدة الرابط والرمز. اطلب رابطًا ورمزًا جديدين من المسؤول.',locked:'أُقفلت الدعوة بعد 5 رموز خاطئة. اطلب رابطًا ورمزًا جديدين من المسؤول.',
- revoked:'أوقف المسؤول حسابك، ولم تعد المعاملات متاحة لك.',expired:'انتهت مدة صلاحيتك. اطلب من المسؤول تمديدها.',device:'لم يعد هذا الجهاز معتمدًا. قد يكون المسؤول نقل صلاحيتك إلى جهاز آخر.',rejected:'لم يوافق المسؤول على هذا الجهاز. اطلب منه رابطًا جديدًا.',late:'مضى يوم دون موافقة المسؤول على هذا الجهاز. اطلب منه رابطًا جديدًا.',pending:'بانتظار موافقة المسؤول.',clock:'وقت الجهاز غير صحيح. اضبطه تلقائيًا من إعدادات الجهاز ثم أعد المحاولة.',replay:'رُفض طلب مكرر. أعد المحاولة.',
- session:'انتهت جلسة هذا الجهاز.',cloned:'استُخدمت جلستك من مكان آخر، فأُنهيت حمايةً لك. أبلغ المسؤول.',
- admin:'هذا الحساب ليس حساب المسؤول عن السجل.',setup:'لم يكتمل إعداد خادم المشاركة بعد.',full:'بلغت القائمة حدها الأعلى (100). احذف موظفين أُلغيت صلاحياتهم.',gone:'لم يعد هذا الموظف في القائمة.',taken:'هذا الرقم أو الاسم مستخدم لموظف آخر.',moved:'تغيّر طلب الجهاز. حدّث القائمة ثم راجعه من جديد.'};
-const FINAL=['revoked','expired','device','rejected','late'];
+ revoked:'أوقف المسؤول حسابك، ولم تعد المعاملات متاحة لك.',expired:'انتهت مدة اعتماد هذا الجهاز.',device:'لم يعد هذا الجهاز معتمدًا. قد يكون المسؤول نقل صلاحيتك إلى جهاز آخر.',rejected:'لم يوافق المسؤول على هذا الجهاز. اطلب منه رابطًا جديدًا.',late:'مضى يوم دون موافقة المسؤول على هذا الجهاز. اطلب منه رابطًا جديدًا.',pending:'بانتظار موافقة المسؤول.',clock:'وقت الجهاز غير صحيح. اضبطه تلقائيًا من إعدادات الجهاز ثم أعد المحاولة.',replay:'رُفض طلب مكرر. أعد المحاولة.',
+ session:'أُلغيت جلسة هذا الجهاز.',renew:'يلزم تجديد الجلسة. أعد المحاولة.',ended:'انتهت مدة هذا الجهاز. لا يكفي التمديد، ويلزم أن يطلب الموظف الموافقة من جهازه.',old:'أرسل جهاز آخر لك نسخة أحدث، وهي المعتمدة عند الموظفين.',term:'اختر مدة صلاحية جديدة للجهاز.',cloned:'استُخدمت جلستك من مكان آخر، فأُنهيت حمايةً لك. أبلغ المسؤول.',
+ admin:'هذا الحساب ليس حساب المسؤول عن السجل.',setup:'لم يكتمل إعداد خادم المشاركة بعد.',full:'بلغت القائمة حدها الأعلى (100). احذف موظفين أُلغيت صلاحياتهم.',gone:'لم يعد هذا الموظف في القائمة.',taken:'هذا الرقم أو الاسم مستخدم لموظف آخر.',moved:'تغيّرت بيانات هذا الموظف. حدّث القائمة ثم راجعه من جديد.'};
+const FINAL=['revoked','device','rejected','late'];
 let H=null,acc=null,link=null,st={k:'off'},busy=null,lease=0,tag='',exp=0,at=0,skew=0,gen=0,left=0,trust=false,busyGen=0,full=0,asked=0,since=0,queue=Promise.resolve();
 
 /* ---------- أدوات ---------- */
@@ -52,7 +52,7 @@ async function call(o,ms=25000){
 const err=(c,j)=>{const e=new Error(MSG[c]||MSG.server);e.code=c;if(j){e.left=j.left;e.now=j.now}return e};
 async function signed(op,x,body,again,alt){
  const a=alt?{...acc,...alt}:acc,p=JSON.stringify({op,t:Date.now()+skew,n:rnd(16),...x}),s=b64(await C().sign('HMAC',a.key,te.encode(p)));
- try{return await call({op,g:a.g,p,s,...body})}catch(e){if(e.code==='clock'&&e.now&&!again){skew=e.now-Date.now();return signed(op,x,body,true,alt)}throw e}
+ try{const r=await call({op,g:a.g,p,s,...body});if(r.now)skew=r.now-Date.now();return r}catch(e){if(e.code==='clock'&&e.now&&!again){skew=e.now-Date.now();return signed(op,x,body,true,alt)}throw e}
 }
 
 /* طلب المعاملات يكشف الرمز الحالي ويلتزم بالتالي. التالي يُحفظ قبل الإرسال، فلو انقطع الرد أُعيد الطلب نفسه. والقفل يمنع تعارض نافذتين */
@@ -77,7 +77,7 @@ const clean=()=>{if(parse(location.hash)&&(!ios()||alone()||acc&&acc.on))history
 const set=(k,o)=>{st={k,...o};H.changed()};
 /* يمسح المعاملات من الذاكرة ومن الشاشة */
 function drop(){gen++;lease=0;tag='';at=0;H.clear()}
-/* انتهت الجلسة: تُمسح المعاملات، ولا يعود الجهاز إلا بطلب موافقة جديدة */
+/* انتهت المدة أو أُلغيت الجلسة: تُمسح المعاملات، ولا يعود الجهاز إلا بطلب موافقة جديدة */
 function ended(m,c){drop();set('ended',{m:m||'',c})}
 const stop=e=>{drop();set('stop',{m:e.message,c:e.code||'',net:!!e.net,fin:FINAL.includes(e.code)})};
 function start(x){
@@ -91,7 +91,7 @@ async function mint(){
  const raw=crypto.getRandomValues(new Uint8Array(32)),key=await C().importKey('raw',raw,{name:'HMAC',hash:'SHA-256'},false,['sign']),s=b64(raw),x=rnd(32);raw.fill(0);
  const v=new DataView(await C().digest('SHA-256',te.encode('V|'+s))).getUint32(0)%1000000;return{key,s,x,h:await sha(x),v:String(v).padStart(6,'0')};
 }
-const alive=()=>signed('ping',{}).then(()=>true,e=>e.code==='pending');
+const alive=()=>signed('ping',{}).then(()=>true,e=>e.code==='pending'||e.code==='renew');
 const online=()=>{if(H.own())throw new Error('على هذا الجهاز سجل خاص به.');if(!navigator.onLine)throw new Error('لا يوجد اتصال بالإنترنت.')};
 async function activate(o){
  const c=low(o.c).replace(/\D/g,''),l=link;if(c.length!==8)throw new Error('رمز التفعيل 8 أرقام.');online();
@@ -118,7 +118,9 @@ async function ask(){
 async function waiting(){
  try{await signed('ping',{},null,false,acc.alt);await swap();return true}
  catch(e){
-  if(e.code==='device'||e.code==='late'){acc={...acc,alt:null};await Store.set({acc});const c=await signed('ping',{}).then(()=>'',x=>x.code||'net');if(!c)return true;if(c==='session'){const x=new Error(e.code==='late'?'مضى يوم دون موافقة المسؤول.':'لم يوافق المسؤول على الطلب.');x.code='ended';throw x}throw err(c==='net'?'server':c)}
+  /* وافق المسؤول قبل أكثر من يوم: الطلب مقبول، وopen يجدد الجلسة */
+  if(e.code==='renew'){await swap();return true}
+  if(e.code==='device'||e.code==='late'){acc={...acc,alt:null};await Store.set({acc});const c=await signed('ping',{}).then(()=>'',x=>x.code||'net');if(!c||c==='renew')return true;if(c==='session'||c==='expired'){const x=new Error(e.code==='late'?'مضى يوم دون موافقة المسؤول.':'لم يوافق المسؤول على الطلب.');x.code='ended';throw x}throw err(c==='net'?'server':c)}
   throw e;
  }
 }
@@ -135,7 +137,7 @@ async function run(manual){
  try{
   if(acc.alt){await waiting();if(my!==gen)return}
   /* كل 10 دقائق طلب كامل بالرمز المتسلسل، ولو لم تتغير المعاملات، لكشف أي نسخة من الجلسة */
-  let r;if(lease&&Date.now()-full<6e5){r=await signed('ping',{});if(my!==gen)return;if(r.tag!==tag)r=await opened({have:tag});else r.same=true}else r=await opened(tag?{have:tag}:{});
+  let r;if(lease&&Date.now()-full<6e5){r=await signed('ping',{}).catch(e=>{if(e.code==='renew')return{tag:null};throw e});if(my!==gen)return;if(r.tag!==tag)r=await opened({have:tag});else r.same=true}else r=await opened(tag?{have:tag}:{});
   if(!r.same)full=Date.now();
   if(my!==gen)return;let o=null;if(r.data){o=await unseal(r.data,r.key);if(my!==gen)return}
   exp=r.exp||0;lease=Date.now();
@@ -145,7 +147,7 @@ async function run(manual){
  }catch(e){
   if(my!==gen)return;
   if(e.code==='pending'){if(st.k!=='pend'){since=Date.now();drop();set('pend')}else if(manual)H.note('لم يوافق المسؤول بعد.');return}
-  if(['session','cloned','ended'].includes(e.code))return ended(e.message,e.code);
+  if(['session','cloned','ended','expired'].includes(e.code))return ended(e.message,e.code);
   if(st.k==='pend'&&!FINAL.includes(e.code)){if(manual)H.note(e.message);return}
   if(FINAL.includes(e.code)||!fresh())return stop(e);
   if(manual)H.note(e.message);
@@ -158,7 +160,8 @@ function tick(){
  /* انتظار الموافقة: سؤال كل 10 ثوانٍ، ثم كل نصف دقيقة بعد 5 دقائق */
  if(st.k==='pend'&&!document.hidden&&navigator.onLine&&Date.now()-asked>(Date.now()-since<3e5?1e4:3e4))return void refresh();
  if(!lease)return;
- if(exp&&Date.now()+skew>=exp)return stop(err('expired'));
+ /* انتهت المدة: تختفي المعاملات فورًا، ثم يُسأل الخادم، فقد يكون المسؤول مددها للتو */
+ if(exp&&Date.now()+skew>=exp){exp=0;drop();set('wait');return void refresh()}
  if(!fresh())return stop(Net.lost('انقطع الاتصال، ولم يمكن التحقق من صلاحيتك.'));
  if(document.hidden)return;
  if(Date.now()-lease>EVERY)refresh();
@@ -182,16 +185,16 @@ function view(){
   return box('lock','تفعيل هذا الجهاز',P('أدخل رمز التفعيل المكوّن من 8 أرقام. يعمل الرابط والرمز مرة واحدة، وعلى هذا الجهاز وحده.')+`<form data-acf="act">${F('رمز التفعيل','c','class="fld num" inputmode="numeric" autocomplete="one-time-code" enterkeyhint="done" maxlength="12"')}${say}<button class="btn p">تفعيل الجهاز</button></form>`,acc&&acc.on?btn('الرجوع دون تفعيل','back'):'');
  }
  if(st.k==='pend')return box('shield','بانتظار موافقة المسؤول',P('أبلغ المسؤول بهذا الرقم ليتأكد أن الطلب من جهازك:')+`<p class="vno"><bdi dir="ltr">${E((acc.alt||acc).v)}</bdi></p>`+P('تظهر المعاملات هنا تلقائيًا بعد موافقته، ثم يفتح التطبيق مباشرة في المرات التالية.')+'<i class="ld" aria-hidden="true"></i>',btn('تحقق الآن','check'));
- if(st.k==='ended')return box(st.c==='cloned'?'warn':'lock',st.c==='ended'?'لم تكتمل الموافقة':'انتهت جلستك',P(E(st.m))+P('للعودة من هذا الجهاز اطلب موافقة المسؤول. لا تحتاج رابطًا جديدًا.'),btn('طلب موافقة المسؤول','ask','p')+btn('لدي رابط جديد','paste'));
+ if(st.k==='ended')return box(st.c==='cloned'?'warn':'lock',st.c==='ended'?'لم تكتمل الموافقة':st.c==='expired'?'انتهت مدة الصلاحية':'انتهت جلستك',P(E(st.m))+P('للعودة من هذا الجهاز اطلب موافقة المسؤول. لا تحتاج رابطًا جديدًا.'),btn('طلب موافقة المسؤول','ask','p')+btn('لدي رابط جديد','paste'));
  if(st.k==='empty')return box('files','لا توجد معاملات متاحة الآن',P(`صلاحيتك سارية${acc.name?'، '+E(acc.name):''}. تظهر المعاملات عندما يرسل المسؤول نسخة منها.`),btn('إعادة المحاولة','retry','p'));
- if(st.k==='stop')return box(st.net?'off':'lock',st.net?'يلزم الاتصال بالإنترنت':st.c==='revoked'?'حسابك موقوف':st.c==='device'?'الجهاز غير معتمد':st.c==='rejected'?'لم تتم الموافقة على الجهاز':st.c==='late'?'انتهت مهلة الموافقة':st.c==='expired'?'انتهت صلاحيتك':'تعذر التحقق من الصلاحية',P(E(st.m))+(st.net?P('لا تُحفظ المعاملات على هذا الجهاز، وتظهر بعد التحقق من صلاحيتك.'):''),st.fin?btn('إعادة المحاولة','retry','p')+btn('لدي رابط جديد','paste')+btn('إزالة الحساب من هذا الجهاز','forget'):btn('إعادة المحاولة','retry','p'));
+ if(st.k==='stop')return box(st.net?'off':'lock',st.net?'يلزم الاتصال بالإنترنت':st.c==='revoked'?'حسابك موقوف':st.c==='device'?'الجهاز غير معتمد':st.c==='rejected'?'لم تتم الموافقة على الجهاز':st.c==='late'?'انتهت مهلة الموافقة':'تعذر التحقق من الصلاحية',P(E(st.m))+(st.net?P('لا تُحفظ المعاملات على هذا الجهاز، وتظهر بعد التحقق من صلاحيتك.'):''),st.fin?btn('إعادة المحاولة','retry','p')+btn('لدي رابط جديد','paste')+btn('إزالة الحساب من هذا الجهاز','forget'):btn('إعادة المحاولة','retry','p'));
  return'';
 }
 const DO={
  trust(){trust=true;start(link)},retry(){refresh()},back(){link=null;clean();refresh()},
  check(){refresh(true)},
  async ask(b){b.disabled=true;try{await ask()}catch(e){b.disabled=false;H.note(e.message)}},
- out(){H.ask({title:'تسجيل الخروج؟',text:'تختفي المعاملات من هذا الجهاز. للعودة من هذا الجهاز يلزم طلب موافقة المسؤول من جديد.',ok:'تسجيل الخروج',run:async()=>{await signed('out',{}).catch(e=>{if(!['session','cloned',...FINAL].includes(e.code))throw e});ended('سجّلت الخروج من هذا الجهاز.','out')}})},
+ out(){H.ask({title:'تسجيل الخروج؟',text:'تختفي المعاملات من هذا الجهاز. للعودة من هذا الجهاز يلزم طلب موافقة المسؤول من جديد.',ok:'تسجيل الخروج',run:async()=>{await signed('out',{}).catch(e=>{if(!['session','cloned','expired',...FINAL].includes(e.code))throw e});ended('سجّلت الخروج من هذا الجهاز.','out')}})},
  quit(){link=null;history.replaceState(history.state,'',location.pathname+location.search);set('off');H.leave()},
  paste(){H.ask({title:'فتح رابط الدعوة',text:'الصق الرابط الذي أرسله لك المسؤول.',fields:[{n:'u',l:'رابط الدعوة',dir:'ltr'}],ok:'متابعة',run:async o=>{const x=parse(o.u);if(!x)throw new Error(Share.parse(o.u)?'هذا رابط من النظام القديم وقد أُلغي. اطلب رابطًا جديدًا من المسؤول.':'الرابط غير صحيح. انسخه كاملًا من الرسالة.');if(!sid())throw err('setup');trust=true;setTimeout(()=>{H.enter();start(x)})}})},
  forget(){H.ask({title:'إزالة الحساب من هذا الجهاز؟',text:'لا يمكن العودة إليه من هذا الجهاز إلا برابط ورمز جديدين من المسؤول.',ok:'إزالة الحساب',danger:true,run:async()=>{if(acc&&acc.key)await signed('out',{}).catch(()=>{});await Store.set({acc:null});acc=null;drop();history.replaceState(null,'',location.pathname);location.reload()}})}
