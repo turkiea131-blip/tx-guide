@@ -1,5 +1,5 @@
 /* محاكاة محلية لخدمات Google Apps Script، تشغّل server/Code.gs نفسه دون تعديل. تعمل في Node وفي صفحة التجربة.
-   هوية موظف وهمية: idToken('a@example.com') تُقبل هنا فقط. رموز دخول وهمية: ADMIN-TOKEN للمسؤول، وOTHER-TOKEN لحساب آخر، وFOREIGN-TOKEN صادر لتطبيق آخر. */
+   رموز دخول وهمية: ADMIN-TOKEN للمسؤول، وOTHER-TOKEN لحساب آخر، وFOREIGN-TOKEN صادر لتطبيق آخر. */
 (root=>{
 'use strict';
 const te=new TextEncoder(),td=new TextDecoder();
@@ -17,7 +17,7 @@ function hmac(k,m){if(k.length>64)k=sha256(k);const a=new Uint8Array(64+m.length
 /* Apps Script يعيد البايتات بإشارة (من -128 إلى 127) */
 const signed=u=>Array.from(u,x=>x>127?x-256:x),uns=a=>Uint8Array.from(a,x=>x&255);
 function makeGas(code,o={}){
- const own=o.owner||'owner@example.com',cid=(code.match(/CLIENT_ID = '([^']+)'/)||[])[1],P=new Map(),C=new Map(),F=new Map();let n=0,skew=0,lock=false;const log=[],now=()=>Date.now()+skew;
+ const own=o.owner||'owner@example.com',cid=(code.match(/CLIENT_ID = '([^']+)'/)||[])[1],P=new Map(),C=new Map(),F=new Map();let n=0,skew=0,lock=false;const gas={hook:null},log=[],now=()=>Date.now()+skew;
  class D extends Date{constructor(...a){a.length?super(...a):super(now())}static now(){return now()}}
  const res=(c,t)=>({getResponseCode:()=>c,getContentText:()=>t}),J=(v,c=200)=>res(c,JSON.stringify(v)),TK={'ADMIN-TOKEN':[cid,own],'OTHER-TOKEN':[cid,'other@example.com'],'FOREIGN-TOKEN':['someone-else.apps.googleusercontent.com',own]};
  const store={getProperty:k=>P.has(k)?P.get(k):null,setProperty(k,v){if(te.encode(String(v)).length>9216)throw new Error('Argument too large: value');let t=te.encode(k+v).length;for(const[a,b]of P)if(a!==k)t+=te.encode(a+b).length;if(t>512000)throw new Error('quota: total storage');P.set(k,String(v))},setProperties(o){for(const k in o)store.setProperty(k,o[k])},getKeys:()=>[...P.keys()],deleteProperty:k=>{P.delete(k)},getProperties:()=>Object.fromEntries(P)};
@@ -26,20 +26,17 @@ function makeGas(code,o={}){
   LockService:{getScriptLock:()=>({tryLock(){if(lock)return false;lock=true;return true},releaseLock(){lock=false}})},
   Session:{getEffectiveUser:()=>({getEmail:()=>own})},ScriptApp:{getOAuthToken:()=>'SERVER'},
   ContentService:{MimeType:{JSON:'json'},createTextOutput:t=>({t,setMimeType(){return this}})},
-  Utilities:{DigestAlgorithm:{SHA_256:1},Charset:{UTF_8:1},newBlob:s=>({getBytes:()=>signed(te.encode(s))}),computeDigest:(a,s)=>signed(sha256(te.encode(s))),computeHmacSha256Signature:(v,k)=>signed(hmac(uns(k),uns(v))),
+  console:{log(){}},Utilities:{getUuid:()=>(gas.hook&&gas.hook(),0)||crypto.randomUUID?crypto.randomUUID():[...crypto.getRandomValues(new Uint8Array(16))].map(x=>x.toString(16).padStart(2,'0')).join(''),DigestAlgorithm:{SHA_256:1},Charset:{UTF_8:1},newBlob:s=>({getBytes:()=>signed(te.encode(s))}),computeDigest:(a,s)=>signed(sha256(te.encode(s))),computeHmacSha256Signature:(v,k)=>signed(hmac(uns(k),uns(v))),
    base64EncodeWebSafe:b=>btoa(String.fromCharCode(...uns(b))).replace(/\+/g,'-').replace(/\//g,'_'),base64DecodeWebSafe:s=>{if(s.length%4)throw new Error('Could not decode string.');return signed(Uint8Array.from(atob(s.replace(/-/g,'+').replace(/_/g,'/')),c=>c.charCodeAt(0)))}},
   UrlFetchApp:{fetch(u,q={}){
    const x=new URL(u),m=q.method||'get',au=((q.headers||{}).Authorization||'').slice(7);log.push(m+' '+x.pathname);
-   if(x.pathname==='/tokeninfo'&&x.searchParams.has('id_token')){if(o.down)return J({},503);try{const[,b,s]=x.searchParams.get('id_token').split('.'),j=JSON.parse(td.decode(Uint8Array.from(atob(b.replace(/-/g,'+').replace(/_/g,'/')),c=>c.charCodeAt(0))));if(s==='FAKE'&&j.exp*1000>now())return J({...j,exp:String(j.exp),email_verified:String(j.email_verified)})}catch(e){}return J({error:'invalid_token'},400)}
    if(x.pathname==='/tokeninfo'){const t=TK[x.searchParams.get('access_token')];return t?J({aud:t[0],expires_in:'3000'}):J({error:'invalid_token'},400)}
    if(x.pathname==='/drive/v3/about')return TK[au]?J({user:{emailAddress:TK[au][1]}}):J({},401);
    if(au!=='SERVER')return J({},401);const id=x.pathname.split('/files/')[1];
    if(m==='post'){const i='SRV_FILE_'+ ++n;F.set(i,{meta:JSON.parse(q.payload),data:''});return J({id:i})}
    if(!F.has(id))return J({},404);if(m==='patch'){F.get(id).data=q.payload;return J({id})}if(m==='delete'){F.delete(id);return res(204,'')}return res(200,F.get(id).data)}}};
- const api=new Function(...Object.keys(env),code+'\nreturn{doGet,doPost,setup}')(...Object.values(env));if(!o.raw)api.setup();
- return{post:s=>api.doPost({postData:{contents:s}}).t,setup:api.setup,props:P,files:F,log,skip(ms){skew+=ms},now};
+ const api=new Function(...Object.keys(env),code+'\nreturn{doGet,doPost,setup,scrypt,speed}')(...Object.values(env));if(!o.raw)api.setup();
+ return Object.assign(gas,{post:s=>api.doPost({postData:{contents:s}}).t,setup:api.setup,scrypt:api.scrypt,props:P,files:F,log,skip(ms){skew+=ms},now});
 }
-/* رمز هوية وهمي بصيغة رموز Google */
-const idToken=(email,x={})=>{const b=v=>btoa(String.fromCharCode(...te.encode(JSON.stringify(v)))).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,''),n=Math.floor(Date.now()/1000);return b({alg:'RS256'})+'.'+b({iss:'https://accounts.google.com',aud:'122422889674-i02nv60tbjnk1jv57ln8ouv1jcpnasfi.apps.googleusercontent.com',sub:'1'+[...sha256(te.encode(email.toLowerCase()))].slice(0,8).join(''),email,email_verified:true,iat:n,exp:n+3600,...x})+'.FAKE'};
-root.makeGas=makeGas;root.idToken=idToken;root.gasCrypto={sha256,hmac};if(typeof module!=='undefined')module.exports={makeGas,idToken,sha256,hmac};
+root.makeGas=makeGas;root.gasCrypto={sha256,hmac};if(typeof module!=='undefined')module.exports={makeGas,sha256,hmac};
 })(typeof self!=='undefined'?self:globalThis);

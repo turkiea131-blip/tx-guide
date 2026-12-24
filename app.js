@@ -98,7 +98,7 @@ function detail(r){
 }
 function first(){
  if(storeErr)return`<div class="nar start"><header style="padding:20px 0 0">${ID}</header><section class="panel"><h2>التخزين المحلي غير متاح</h2><p>${E(storeErr)}</p><p>جرّب فتح التطبيق خارج وضع التصفح الخاص، ومن عنوان آمن (https).</p><div class="c1"><button class="btn" data-do="demo">تجربة ببيانات وهمية</button></div></section></div>`;
- return`<div class="nar start"><header style="padding:calc(20px + env(safe-area-inset-top)) 0 0">${ID}</header>${OLD&&OLD.cur?`<section class="panel"><h2>انقل بياناتك من الإصدار السابق</h2><p>على هذا الجهاز ${E(count(OLD.cur.rows.length))} لم يكتمل نقلها. بياناتك القديمة باقية كما هي.</p><div class="c1"><button class="btn p" data-do="migrate">${I('undo')}إعادة المحاولة</button></div></section>`:''}${V10?`<section class="panel"><h2>انقل بياناتك من النسخة 10</h2><p>على هذا الجهاز بيانات مشفّرة من النسخة 10. أدخل رمزها مرة واحدة لنقلها مع المفضلة والنسخة السابقة، وبعدها يفتح التطبيق دون رمز.</p><div class="c1"><button class="btn p" data-do="v10">${I('undo')}نقل البيانات</button></div></section>`:''}<section class="panel"><h2>أضف سجل المعاملات للبدء</h2><p>تُحفظ البيانات على هذا الجهاز فقط، وتعمل دون إنترنت. ولا يتغير ملف Excel الأصلي.</p><div class="c1"><button class="btn ${OLD&&OLD.cur||V10?'':'p'}" data-do="file">${I('up')}اختيار ملف Excel</button><button class="btn" data-do="pick">${I('cloud')}${Drive.link_?'اختيار الملف من Google Drive':'تسجيل الدخول بحساب Google'}</button>${Access.on?`<button class="btn" data-ac="paste">${I('link')}لدي رابط موظف</button>`:''}<button class="btn" data-do="demo">تجربة ببيانات وهمية</button></div></section>${Drive.link_||Drive.sync.k!=='idle'?syncLine():''}<p class="chips"><a class="lnk" href="privacy.html">سياسة الخصوصية</a><a class="lnk" href="terms.html">شروط الاستخدام</a></p></div>`;
+ return`<div class="nar start"><header style="padding:calc(20px + env(safe-area-inset-top)) 0 0">${ID}</header>${OLD&&OLD.cur?`<section class="panel"><h2>انقل بياناتك من الإصدار السابق</h2><p>على هذا الجهاز ${E(count(OLD.cur.rows.length))} لم يكتمل نقلها. بياناتك القديمة باقية كما هي.</p><div class="c1"><button class="btn p" data-do="migrate">${I('undo')}إعادة المحاولة</button></div></section>`:''}${V10?`<section class="panel"><h2>انقل بياناتك من النسخة 10</h2><p>على هذا الجهاز بيانات مشفّرة من النسخة 10. أدخل رمزها مرة واحدة لنقلها مع المفضلة والنسخة السابقة، وبعدها يفتح التطبيق دون رمز.</p><div class="c1"><button class="btn p" data-do="v10">${I('undo')}نقل البيانات</button></div></section>`:''}<section class="panel"><h2>أضف سجل المعاملات للبدء</h2><p>تُحفظ البيانات على هذا الجهاز فقط، وتعمل دون إنترنت. ولا يتغير ملف Excel الأصلي.</p><div class="c1"><button class="btn ${OLD&&OLD.cur||V10?'':'p'}" data-do="file">${I('up')}اختيار ملف Excel</button><button class="btn" data-do="pick">${I('cloud')}${Drive.link_?'اختيار الملف من Google Drive':'تسجيل الدخول بحساب Google'}</button>${Access.on?`<button class="btn" data-ac="paste">${I('link')}لدي رابط دعوة</button>`:''}<button class="btn" data-do="demo">تجربة ببيانات وهمية</button></div></section>${Drive.link_||Drive.sync.k!=='idle'?syncLine():''}<p class="chips"><a class="lnk" href="privacy.html">سياسة الخصوصية</a><a class="lnk" href="terms.html">شروط الاستخدام</a></p></div>`;
 }
 
 /* ---------- الإحصاءات ---------- */
@@ -140,7 +140,7 @@ const secretSw=()=>li('shield','إخفاء مواضيع المعاملات ال�
 const LEGAL='<p class="chips"><a class="btn s" href="privacy.html">سياسة الخصوصية</a><a class="btn s" href="terms.html">شروط الاستخدام</a></p>';
 /* إعدادات الموظف: صلاحيته ومظهر التطبيق فقط */
 function mine(){
- return`<div class="nar"><div class="bar"><h1>الإعدادات</h1></div><h2 class="sec" style="margin-top:4px">صلاحيتك</h2><ul class="panel set">${li('shield',E(Access.name)||'موظف',`عرض وبحث وإحصاءات فقط. ${Access.exp?'تنتهي '+E(stamp(Access.exp)):'دون تاريخ انتهاء'}`)}${li('sync','التحقق من الخادم',`آخر تحقق ${E(stamp(Access.lease))}. نسخة المعاملات ${E(stamp(S.at))}`,b('تحديث الآن','gsync'))}${li('phone','هذا الجهاز وحده','لا يعمل رابطك على جهاز آخر. لا تُحفظ المعاملات هنا، وتحتاج اتصالًا بالإنترنت لعرضها','<button class="btn s red" data-ac="forget">إزالة التفعيل</button>')}</ul>
+ return`<div class="nar"><div class="bar"><h1>الإعدادات</h1></div><h2 class="sec" style="margin-top:4px">صلاحيتك</h2><ul class="panel set">${li('shield',E(Access.name)||'موظف',`عرض وبحث وإحصاءات فقط. ${Access.exp?'تنتهي '+E(stamp(Access.exp)):'دون تاريخ انتهاء'}`)}${li('sync','التحقق من الخادم',`آخر تحقق ${E(stamp(Access.lease))}. نسخة المعاملات ${E(stamp(S.at))}`,b('تحديث الآن','gsync'))}${li('phone','هذا الجهاز وحده','جهازك المعتمد لدى المسؤول، ولا يعمل حسابك على غيره. لا تُحفظ المعاملات هنا، وتحتاج اتصالًا بالإنترنت لعرضها','<button class="btn s red" data-ac="out">تسجيل الخروج</button>')}</ul>
 <h2 class="sec">المظهر</h2>${looks()}<h2 class="sec">الخصوصية</h2><ul class="panel set">${secretSw()}${veilSw()}</ul><h2 class="sec">التطبيق</h2><ul class="panel set">${li('ok','الإصدار '+APP_VER,'تصل التحديثات تلقائيًا')}</ul>${LEGAL}</div>`;
 }
 function settings(){
@@ -494,18 +494,18 @@ Docs.init({E,I,hl,stamp,wide,toast,prog,ask,copy,errText,chan,canStore,persist,r
  openIds(ids,lb){openSearch({ids:new Set(ids),lb})}});
 Share.init({on:()=>Access.on,changed:()=>{if(st.v==='people')draw(false,true)}});
 /* لا يُكتب شيء مما يصل هنا في التخزين: S في الذاكرة فقط */
-Access.init({leaving(){hold=Date.now()+20000},I,E,ID,ask,note:m=>toast(m),own:()=>!member&&(has()||Docs.has()||!!Drive.link_||Drive.busy),
+Access.init({I,E,ID,ask,note:m=>toast(m),own:()=>!member&&(has()||Docs.has()||!!Drive.link_||Drive.busy),
  enter(){guest=true},leave(){guest=member;draw(true)},start(){guest=member=true;sample=false;prefs={...structuredClone(PREF)};S=blank();Store.set({prefs:null}).catch(()=>{})},
  changed(){if(phase!=='open'||!guest)return;if(Access.open||!dlg.open)draw(false,true)},sync:()=>{if(phase==='open'&&Access.open)syncUI()},
  clear(){S=blank();sel=null;res=[];stack=[];shown.clear();f=TX.F0();fuv='';lim=30;if(st.v==='tx')st={v:'search'};if(dlg.open)dlg.close();hideTip();if(member)M.innerHTML='';if(phase==='open')history.replaceState({n:0},'')},
  show(p,at){
   const cols=p.cols.map(String),rows=p.rows.map(r=>r.map(v=>String(v??''))),map=Object.fromEntries(TX.FIELDS.map(k=>[k,Number.isInteger(p.map[k])&&p.map[k]<cols.length?p.map[k]:-1])),recs=TX.records(cols,rows,map);TX.assignIds(recs,S.recs);
   prefs.fu={};for(const k in p.fu||{})prefs.fu[k]=!!p.fu[k];S=build({v:'g',file:String(p.file||''),sheet:String(p.sheet||''),at,cols,rows,map,ids:recs.map(r=>r.id)});if(phase==='open'&&Access.open)draw(false,true)}});
-Admin.init({I,E,li,nf,stamp,ask,sheet,copy,note:m=>toast(m),has:()=>has()&&!sample,importing:()=>importing||!!D,data:()=>({...slim(S),fu:prefs.fu}),changed(){if(phase==='open'&&(st.v==='people'||st.v==='settings'&&!dlg.open))draw(false,true)}});
+Admin.init({I,E,li,nf,stamp,ask,sheet,copy,note:m=>toast(m),here:()=>phase==='open'&&st.v==='people'&&!dlg.open&&!document.hidden,has:()=>has()&&!sample,importing:()=>importing||!!D,data:()=>({...slim(S),fu:prefs.fu}),changed(){if(phase==='open'&&(st.v==='people'||st.v==='settings'&&!dlg.open))draw(false,true)}});
 Drive.init({linked:()=>{},synced:()=>{Share.retire();Admin.push()},resume(){Admin.open();go({v:'people'})},has:()=>has()&&!sample,importing:()=>importing||!!D||Docs.pending,canStore,importBuf,changed:syncUI,note:m=>toast(m),leaving(){hold=Date.now()+20000}});
 (async()=>{
  history.replaceState({n:0},'',location.pathname+location.search+location.hash);
- Access.grab();Drive.grab();
+ Drive.grab();
  try{
   if(!await Store.get('cur'))OLD=await Store.old();
   if(OLD)await migrate();
