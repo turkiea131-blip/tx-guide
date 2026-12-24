@@ -12,6 +12,10 @@ for(const f of list){
  if(f==='app.js')s=once(s,"'الإصدار '+APP_VER","'الإصدار '+APP_VER+' (نسخة اختبار)'",f);
  if(f==='index.html')s=once(once(s,'content="المعاملات"','content="تجربة 21"',f),'<title>دليل المعاملات</title>','<title>تجربة 21: دليل المعاملات</title>',f);
  if(f==='manifest.webmanifest')s=once(once(s,'"name": "دليل المعاملات"','"id": "./?v21-test",\n "name": "دليل المعاملات (تجربة 21)"',f),'"short_name": "المعاملات"','"short_name": "تجربة 21"',f);
+ if(f==='privacy.html'||f==='terms.html')s=s.replace(/github\.io\/tx-guide\//g,'github.io/tx-guide-test/');
+ if(/\.html$/.test(f))s=once(s,'<head>','<head>\n<meta name="robots" content="noindex,nofollow">',f);
  fs.writeFileSync(to,s);
 }
+fs.writeFileSync(path.join(O,'.nojekyll'),'');
+fs.writeFileSync(path.join(O,'README.md'),'# TX Guide - نسخة اختبار 21\n\nنسخة تجريبية منفصلة، ولا تحتوي على أي بيانات معاملات.\n');
 console.log(list.length,'ملفًا');
