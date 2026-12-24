@@ -1,6 +1,6 @@
 'use strict';
 {
-const APP_VER='20',{norm,nf,count}=TX;
+const APP_VER='21',{norm,nf,count}=TX;
 const $=s=>document.querySelector(s),M=$('main'),NAV=$('nav'),dlg=$('#dlg');
 const wideQ=matchMedia('(min-width:960px)'),wide=()=>wideQ.matches;
 const P={home:'M3 10.5 12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z',search:'M11 4a7 7 0 1 0 0 14 7 7 0 0 0 0-14zM20.5 20.5 16 16',stats:'M4 20V11M10 20V4M16 20v-7M21 20H3',flag:'M5 21V4M5 4h13l-3 4.5L18 13H5',gear:'M4 7h9M19 7h1M4 17h1M11 17h9M16 4.5a2.500 2.500 0 1 0 0 5 2.500 2.500 0 0 0 0-5zM8 14.500a2.500 2.500 0 1 0 0 5 2.500 2.500 0 0 0 0-5z',copy:'M9 9h11v11H9zM15 9V4H4v11h5',star:'M12 3.500l2.600 5.400 5.900.8-4.300 4.100 1 5.900L12 16.900l-5.200 2.800 1-5.900L3.500 9.700l5.900-.8z',back:'M9 5l7 7-7 7',x:'M6 6l12 12M18 6 6 18',ok:'M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zM8 12.200l2.800 2.800L16 9.500',warn:'M12 4 2.800 20h18.400zM12 10v4.500M12 17.300v.1',sync:'M20 11a8 8 0 0 0-14.500-3.500L4 9M4 4v5h5M4 13a8 8 0 0 0 14.500 3.500L20 15M20 20v-5h-5',cloud:'M7 19a4.500 4.500 0 0 1-.5-9A6 6 0 0 1 18 11.200 4 4 0 0 1 17.500 19z',off:'M7 19a4.500 4.500 0 0 1-.5-9M9.500 6A6 6 0 0 1 18 11.200a4 4 0 0 1 1.800 6.300M4 4l16 16',up:'M12 16V4M7 9l5-5 5 5M4 17v3h16v-3',undo:'M4 9h11a5 5 0 0 1 0 10H9M8 5 4 9l4 4',phone:'M8 2.500h8a1 1 0 0 1 1 1v17a1 1 0 0 1-1 1H8a1 1 0 0 1-1-1v-17a1 1 0 0 1 1-1zM11 18.500h2',lock:'M6 11h12v9H6zM8.500 11V8a3.500 3.500 0 0 1 7 0v3',trash:'M4 7h16M9 7V4h6v3M6.500 7l1 13h9l1-13',shield:'M12 3l8 3v6c0 4.500-3.200 7.700-8 9-4.800-1.300-8-4.500-8-9V6z',files:'M8 3h7l4 4v10H8zM15 3v4h4M5 7v14h11',route:'M5 12h13M13 7l5 5-5 5M5 6v12',note:'M5 4h14v11l-5 5H5zM14 20v-5h5M8.500 8.500h7M8.500 12h4',cols:'M4 5h16v14H4zM9.500 5v14M15 5v14'};
@@ -15,6 +15,8 @@ const today=()=>TX.iso(new Date());
 const PREF={favs:{},fu:{},secret:true,veil:true};
 const blank=()=>({v:'',file:'',mod:0,sheet:'',at:0,cols:[],rows:[],ids:[],map:{},recs:[]});
 let S=blank(),prefs=structuredClone(PREF),prevInfo=null,sample=false,D=null,OLD=null,V10=false;
+/* guest: شاشات المستفيد. member: جهاز مستفيد مفعّل، فلا تُقرأ ولا تُكتب أي معاملة في التخزين */
+let guest=false,member=false;
 let phase='boot',storeErr='',persisted=false,offline=false,importing=false,day=today();
 let st={v:'home'},f=TX.F0(),adv=false,lim=30,sort='auto',sel=null,auto=false,shown=new Set(),res=[],stack=[],ftab='need',fuv='',fsort='new';
 const SS0=()=>({mode:'d',anchor:'',a:'',b:'',cmp:'none',ca:'',cb:'',tbl:false});let SS=SS0();
@@ -25,7 +27,7 @@ function build(c){const recs=TX.records(c.cols,c.rows,c.map);recs.forEach((r,i)=
 const slim=c=>{const{recs,...o}=c;return o};
 const needs=r=>TX.needs(r,prefs.fu),isFav=r=>!!prefs.favs[r.id],byId=id=>S.recs.find(r=>r.id===id);
 const ctx=()=>({prefs:prefs.fu,favs:prefs.favs});
-const savePrefs=()=>sample||storeErr?Promise.resolve():Store.set({prefs}).then(()=>chan('data'),e=>toast('تعذر حفظ الإعداد: '+errText(e)));
+const savePrefs=()=>sample||storeErr?Promise.resolve():member?Store.set({gp:{secret:prefs.secret,veil:prefs.veil}}).catch(()=>{}):Store.set({prefs}).then(()=>chan('data'),e=>toast('تعذر حفظ الإعداد: '+errText(e)));
 const errText=e=>{const m=String(e&&(e.message||e.name)||e);return/quota/i.test(m+(e&&e.name))?'مساحة التخزين في الجهاز لا تكفي.':m};
 const latest=()=>S.recs.reduce((a,r)=>r.day>a?r.day:a,'');
 
@@ -44,7 +46,8 @@ const pct=(a,b)=>b?`${Math.round(a/b*100)}% من الإجمالي`:'';
 
 /* حالة المزامنة: سطر واحد يعكس الوضع الفعلي الآن */
 function syncState(){
- const sh=!Drive.link_&&Share.active,L=sh?Share.from||{}:Drive.link_,y=sh?Share.sync:Drive.sync,src=sh?'السجل المشترك':'Google Drive',on=navigator.onLine,at=sh?'بالسجل المشترك':'بـ Google Drive',last=S.at?`آخر تحديث ناجح: <b>${live('ago',S.at)}</b>`:'لم تُستورد معاملات بعد';
+ const L=Drive.link_,y=Drive.sync,src='Google Drive',on=navigator.onLine,at='بـ Google Drive',last=S.at?`آخر تحديث ناجح: <b>${live('ago',S.at)}</b>`:'لم تُستورد معاملات بعد';
+ if(guest)return on?{i:'shield',t:`<b>صلاحيتك سارية.</b> تم التحقق ${live('ago',Access.lease)}. آخر تحديث للمعاملات ${live('ago',S.at)}`,b:'تحديث الآن',a:'gsync'}:{i:'off',c:'bad',t:'<b>انقطع الاتصال بالإنترنت.</b> تختفي المعاملات خلال 5 دقائق إذا لم يعد',b:'إعادة المحاولة',a:'gsync'};
  if(sample)return{i:'note',t:'بيانات وهمية للتجربة، لا تُحفظ على الجهاز'};
  if(!L)return{i:on?'ok':'off',t:last+(on?'':'. دون اتصال'),b:'تحديث الملف',a:'file'};
  const safe=S.at?` ${last}. تُعرض آخر نسخة محفوظة على الجهاز.`:'';
@@ -53,7 +56,7 @@ function syncState(){
  if(y.k==='down')return{i:'sync',c:'run',t:`جارٍ التنزيل من ${src} `+E(y.m)};
  if(y.k==='auth')return{i:'warn',c:'bad',t:`<b>غير متصل ${at}.</b> ${last}. سجّل الدخول بحساب Google للتحقق من التحديثات`,b:'تسجيل الدخول',a:'sync'};
  if(y.k==='err')return{i:'warn',c:'bad',t:`<b>${y.net?`تعذر الاتصال ${at}`:'تعذر التحديث'}:</b> ${E(y.m)}${safe}`,b:'إعادة المحاولة',a:'sync'};
- return{i:'ok',t:`<b>${(sh?Share:Drive).live?'متصل':'مرتبط'} ${at}.</b> ${last}`+(L.checked&&L.checked-S.at>6e4?`، وآخر تحقق ${live('ago',L.checked)}`:''),b:'تحديث الآن',a:'sync'};
+ return{i:'ok',t:`<b>${Drive.live?'متصل':'مرتبط'} ${at}.</b> ${last}`+(L.checked&&L.checked-S.at>6e4?`، وآخر تحقق ${live('ago',L.checked)}`:''),b:'تحديث الآن',a:'sync'};
 }
 const syncLine=()=>{const s=syncState();return`<div class="sync ${s.c||''}" id="sync" role="status">${I(s.i)}<span class="t">${s.t}</span>${s.b?`<button class="lnk" data-do="${s.a}">${s.b}</button>`:''}</div>`};
 
@@ -65,7 +68,7 @@ home(){
  const k=(go,ic,lb,v,sub,c='')=>`<button class="kpi ${c}" data-go='${J(go)}'><span class="l">${lb}</span><span class="ic">${I(ic)}</span><b>${nf(v)}</b><small>${sub}</small></button>`;
  return`<header class="hero">${ID}<div class="now"><span>${live('date')}</span><span>${live('time')}</span></div><form data-qs role="search"><label class="sbox">${I('search')}<input type="search" name="q" enterkeyhint="search" autocomplete="off" aria-label="بحث سريع" placeholder="رقم المعاملة أو الموضوع أو اسم الشخص"></label></form></header>
 <section class="kpis" aria-label="ملخص السجل">${k({},'files','إجمالي المعاملات',n,mo?count(mo)+' هذا الشهر':'لا جديد هذا الشهر')}${k({directed:true},'route','معاملات موجهة',dir,pct(dir,n))}${k({follow:true},'flag','تحتاج متابعة',fu.length,pct(fu.length,n),'w')}${k({noted:true},'note','عليها ملاحظات',nt,pct(nt,n))}</section>
-${Share.install?`<section class="panel tipb">${I('phone')}<div><b>احفظ المعاملات على جوالك</b><p>من Safari اضغط زر المشاركة، ثم «إضافة إلى الشاشة الرئيسية». وافتحها بعد ذلك من الأيقونة.</p></div></section>`:''}${syncLine()}<div class="hm2"><section><div class="sec"><h2>أحدث المعاملات</h2><button class="lnk" data-go="{}">عرض الكل</button></div><div class="panel">${list(l.slice(0,6))}</div></section><section class="dk"><div class="sec"><h2>تحتاج متابعة</h2><button class="lnk" data-v="follow">عرض الكل</button></div><div class="panel">${fu.length?list(TX.sortBy(fu,'new').slice(0,5),{},{ago:1}):'<div class="empty"><b>لا توجد معاملات تحتاج متابعة</b></div>'}</div></section></div>`;
+${syncLine()}<div class="hm2"><section><div class="sec"><h2>أحدث المعاملات</h2><button class="lnk" data-go="{}">عرض الكل</button></div><div class="panel">${list(l.slice(0,6))}</div></section><section class="dk"><div class="sec"><h2>تحتاج متابعة</h2><button class="lnk" data-v="follow">عرض الكل</button></div><div class="panel">${fu.length?list(TX.sortBy(fu,'new').slice(0,5),{},{ago:1}):'<div class="empty"><b>لا توجد معاملات تحتاج متابعة</b></div>'}</div></section></div>`;
 },
 search(){
  const opt=(a,s)=>a.map(g=>`<option value="${E(g.label)}" ${s&&s!=='-'&&s!=='*'&&TX.key(s)===g.k?'selected':''}>${E(g.label)} (${nf(g.n)})</option>`).join('');
@@ -77,24 +80,25 @@ search(){
 },
 follow(){
  const n=S.recs.filter(needs),v=S.recs.filter(isFav),vs=TX.group(n,TX.fuValue);if(fuv&&!vs.some(g=>g.k===fuv))fuv='';
- const top=`<div class="bar"><h1>المتابعة</h1></div><div class="seg"><button data-ft="need" class="${ftab==='need'?'on':''}" aria-pressed="${ftab==='need'}">تحتاج متابعة (${nf(n.length)})</button><button data-ft="fav" class="${ftab==='fav'?'on':''}" aria-pressed="${ftab==='fav'}">المفضلة (${nf(v.length)})</button></div>${ftab==='need'&&vs.length>1?`<div class="chips"><button class="chip ${fuv?'':'on'}" data-fuv="">الكل</button>${vs.map(g=>`<button class="chip ${fuv===g.k?'on':''}" data-fuv="${E(g.k)}">${E(g.label)} (${nf(g.n)})</button>`).join('')}</div>`:''}`;
+ const top=`<div class="bar"><h1>المتابعة</h1></div>${guest?'':`<div class="seg"><button data-ft="need" class="${ftab==='need'?'on':''}" aria-pressed="${ftab==='need'}">تحتاج متابعة (${nf(n.length)})</button><button data-ft="fav" class="${ftab==='fav'?'on':''}" aria-pressed="${ftab==='fav'}">المفضلة (${nf(v.length)})</button></div>`}${ftab==='need'&&vs.length>1?`<div class="chips"><button class="chip ${fuv?'':'on'}" data-fuv="">الكل</button>${vs.map(g=>`<button class="chip ${fuv===g.k?'on':''}" data-fuv="${E(g.k)}">${E(g.label)} (${nf(g.n)})</button>`).join('')}</div>`:''}`;
  return split(top,'<div id="res"></div>');
 },
 tx(){const r=byId(st.id);return r?`<div class="nar"><div class="bar"><button class="ib" data-back aria-label="رجوع">${I('back')}</button><h1>تفاصيل المعاملة</h1>${favBtn(r)}</div>${detail(r)}</div>`:`<div class="empty"><b>المعاملة غير موجودة في النسخة الحالية</b><button class="btn" data-v="search">البحث في المعاملات</button></div>`},
 stats(){return stats()},
-settings(){return settings()},
+settings(){return guest?mine():settings()},
+people(){return Admin.view()},
 review(){return review()},
 docs(){return Docs.view()},doc(){return Docs.page(st.id)},docrev(){return Docs.review()},docstat(){return Docs.stats()}
 };
 const split=(top,body)=>`<div class="mdg"><section class="lp" aria-label="القائمة"><div class="top">${top}</div><div class="scr">${body}</div></section><aside class="dp dk" id="det" aria-label="تفاصيل المعاملة" tabindex="-1"></aside></div>`;
-const favBtn=r=>`<button class="ib ${isFav(r)?'on':''}" data-fav="${E(r.id)}" aria-pressed="${isFav(r)}" aria-label="المفضلة" title="${isFav(r)?'إزالة من المفضلة':'إضافة إلى المفضلة'}">${I('star')}</button>`;
+const favBtn=r=>guest?'':`<button class="ib ${isFav(r)?'on':''}" data-fav="${E(r.id)}" aria-pressed="${isFav(r)}" aria-label="المفضلة" title="${isFav(r)?'إزالة من المفضلة':'إضافة إلى المفضلة'}">${I('star')}</button>`;
 function detail(r){
  const hide=masked(r)&&!shown.has(r.id),same=r.noNum?[]:S.recs.filter(x=>x!==r&&!x.noNum&&norm(x.num)===norm(r.num)),dd=v=>v?`<dd>${E(v)}</dd>`:'<dd class="no">لا يوجد</dd>',fl=TX.fuField(r),it=(k,v,c='')=>`<div class="${c}"><dt>${E(k)}</dt>${dd(v)}</div>`;
- return`<article class="panel"><div class="dh"><div class="num"><bdi class="${r.noNum?'none':''}" dir="${r.noNum?'rtl':'ltr'}" style="text-align:right">${r.noNum?'بدون رقم':E(r.num)}</bdi>${r.noNum?'':`<button class="btn s" data-cn="${E(r.id)}">${I('copy')}نسخ الرقم</button>`}</div>${hide?`<h2 class="hid">معاملة سرية، الموضوع مخفي</h2><button class="btn s" data-show="${E(r.id)}" style="margin-top:10px">عرض المحتوى</button>`:`<h2>${E(r.subj)||'بدون موضوع'}</h2>`}</div>${needs(r)?`<div class="fu">${I('flag')}<div><b>${E(TX.fuValue(r))}</b>حسب عمود «${E(S.cols[S.map[fl]]||TX.LABEL[fl])}» في ملف Excel</div></div>`:''}<dl class="k"><div><dt>التاريخ</dt>${r.day?`<dd>${E(TX.longDate(r.day))}<small>${E(hijri(r.day))}</small></dd>`:dd(r.date)}</div>${it('الجهة المرسلة',r.from)}${it('التوجيه',r.route)}${it('المتابعة',r.fu)}${it('الملاحظات',hide&&r.note?'مخفية':r.note,'w2')}${hide?'':r.x.map(([k,v])=>it(k,v,'w2')).join('')}${it('التسلسل',r.seq)}</dl></article><div class="acts">${hide?'':`<button class="btn p f" data-cd="${E(r.id)}">${I('copy')}نسخ التفاصيل</button>`}</div>${Docs.txBlock(r,hide)}${same.length?`<div class="sec"><h2>معاملات أخرى بالرقم نفسه (${nf(same.length)})</h2></div><div class="panel">${list(same)}</div>`:''}`;
+ return`<article class="panel"><div class="dh"><div class="num"><bdi class="${r.noNum?'none':''}" dir="${r.noNum?'rtl':'ltr'}" style="text-align:right">${r.noNum?'بدون رقم':E(r.num)}</bdi>${r.noNum?'':`<button class="btn s" data-cn="${E(r.id)}">${I('copy')}نسخ الرقم</button>`}</div>${hide?`<h2 class="hid">معاملة سرية، الموضوع مخفي</h2><button class="btn s" data-show="${E(r.id)}" style="margin-top:10px">عرض المحتوى</button>`:`<h2>${E(r.subj)||'بدون موضوع'}</h2>`}</div>${needs(r)?`<div class="fu">${I('flag')}<div><b>${E(TX.fuValue(r))}</b>حسب عمود «${E(S.cols[S.map[fl]]||TX.LABEL[fl])}» في ملف Excel</div></div>`:''}<dl class="k"><div><dt>التاريخ</dt>${r.day?`<dd>${E(TX.longDate(r.day))}<small>${E(hijri(r.day))}</small></dd>`:dd(r.date)}</div>${it('الجهة المرسلة',r.from)}${it('التوجيه',r.route)}${it('المتابعة',r.fu)}${it('الملاحظات',hide&&r.note?'مخفية':r.note,'w2')}${hide?'':r.x.map(([k,v])=>it(k,v,'w2')).join('')}${it('التسلسل',r.seq)}</dl></article><div class="acts">${hide||guest?'':`<button class="btn p f" data-cd="${E(r.id)}">${I('copy')}نسخ التفاصيل</button>`}</div>${guest?'':Docs.txBlock(r,hide)}${same.length?`<div class="sec"><h2>معاملات أخرى بالرقم نفسه (${nf(same.length)})</h2></div><div class="panel">${list(same)}</div>`:''}`;
 }
 function first(){
  if(storeErr)return`<div class="nar start"><header style="padding:20px 0 0">${ID}</header><section class="panel"><h2>التخزين المحلي غير متاح</h2><p>${E(storeErr)}</p><p>جرّب فتح التطبيق خارج وضع التصفح الخاص، ومن عنوان آمن (https).</p><div class="c1"><button class="btn" data-do="demo">تجربة ببيانات وهمية</button></div></section></div>`;
- return`<div class="nar start"><header style="padding:calc(20px + env(safe-area-inset-top)) 0 0">${ID}</header>${OLD&&OLD.cur?`<section class="panel"><h2>انقل بياناتك من الإصدار السابق</h2><p>على هذا الجهاز ${E(count(OLD.cur.rows.length))} لم يكتمل نقلها. بياناتك القديمة باقية كما هي.</p><div class="c1"><button class="btn p" data-do="migrate">${I('undo')}إعادة المحاولة</button></div></section>`:''}${V10?`<section class="panel"><h2>انقل بياناتك من النسخة 10</h2><p>على هذا الجهاز بيانات مشفّرة من النسخة 10. أدخل رمزها مرة واحدة لنقلها مع المفضلة والنسخة السابقة، وبعدها يفتح التطبيق دون رمز.</p><div class="c1"><button class="btn p" data-do="v10">${I('undo')}نقل البيانات</button></div></section>`:''}<section class="panel"><h2>أضف سجل المعاملات للبدء</h2><p>تُحفظ البيانات على هذا الجهاز فقط، وتعمل دون إنترنت. ولا يتغير ملف Excel الأصلي.</p><div class="c1"><button class="btn ${OLD&&OLD.cur||V10?'':'p'}" data-do="file">${I('up')}اختيار ملف Excel</button><button class="btn" data-do="pick">${I('cloud')}${Drive.link_?'اختيار الملف من Google Drive':'تسجيل الدخول بحساب Google'}</button><button class="btn" data-do="join">${I('link')}لدي رابط مشاركة</button><button class="btn" data-do="demo">تجربة ببيانات وهمية</button></div></section>${Drive.link_||Drive.sync.k!=='idle'||Share.active?syncLine():''}<p class="chips"><a class="lnk" href="privacy.html">سياسة الخصوصية</a><a class="lnk" href="terms.html">شروط الاستخدام</a></p></div>`;
+ return`<div class="nar start"><header style="padding:calc(20px + env(safe-area-inset-top)) 0 0">${ID}</header>${OLD&&OLD.cur?`<section class="panel"><h2>انقل بياناتك من الإصدار السابق</h2><p>على هذا الجهاز ${E(count(OLD.cur.rows.length))} لم يكتمل نقلها. بياناتك القديمة باقية كما هي.</p><div class="c1"><button class="btn p" data-do="migrate">${I('undo')}إعادة المحاولة</button></div></section>`:''}${V10?`<section class="panel"><h2>انقل بياناتك من النسخة 10</h2><p>على هذا الجهاز بيانات مشفّرة من النسخة 10. أدخل رمزها مرة واحدة لنقلها مع المفضلة والنسخة السابقة، وبعدها يفتح التطبيق دون رمز.</p><div class="c1"><button class="btn p" data-do="v10">${I('undo')}نقل البيانات</button></div></section>`:''}<section class="panel"><h2>أضف سجل المعاملات للبدء</h2><p>تُحفظ البيانات على هذا الجهاز فقط، وتعمل دون إنترنت. ولا يتغير ملف Excel الأصلي.</p><div class="c1"><button class="btn ${OLD&&OLD.cur||V10?'':'p'}" data-do="file">${I('up')}اختيار ملف Excel</button><button class="btn" data-do="pick">${I('cloud')}${Drive.link_?'اختيار الملف من Google Drive':'تسجيل الدخول بحساب Google'}</button>${Access.on?`<button class="btn" data-ac="paste">${I('link')}لدي رابط مستفيد</button>`:''}<button class="btn" data-do="demo">تجربة ببيانات وهمية</button></div></section>${Drive.link_||Drive.sync.k!=='idle'?syncLine():''}<p class="chips"><a class="lnk" href="privacy.html">سياسة الخصوصية</a><a class="lnk" href="terms.html">شروط الاستخدام</a></p></div>`;
 }
 
 /* ---------- الإحصاءات ---------- */
@@ -130,24 +134,29 @@ ${SS.cmp==='custom'?`<div class="rng"><div class="cust">${di('ca',SS.ca,'قار�
 }
 
 /* ---------- الإعدادات ---------- */
-function shareBox(li,b){
- if(sample)return'';const m=Share.me,x=Share.from;
- return`<h2 class="sec">المشاركة مع جوال آخر</h2><div class="panel"><ul class="set">${x?li('link','سجل مشترك من رابط',`يتحدث تلقائيًا دون حساب Google. آخر نسخة من صاحب السجل ${E(stamp(x.at))}، وآخر تحقق ${E(stamp(x.checked))}`):m?li('link','المشاركة مفعّلة',Share.pushErr?E(Share.pushErr):Share.stale?'يوجد تحديث لم يُرسل بعد. يُرسل بعد تسجيل الدخول بحساب Google':`آخر نسخة أُرسلت ${E(stamp(m.at))}. كل من لديه الرابط يرى جميع المعاملات`):li('link','رابط يعرض المعاملات',has()?'يفتح على أي جوال دون تسجيل دخول، ويتحدث تلقائيًا بعد كل تحديث هنا':'أضف سجل المعاملات أولًا لإنشاء رابط',has()?b('إنشاء رابط','share','p'):'')}</ul>${x?`<div class="bts">${b('تحديث الآن','sync')}${b('إيقاف التحديث من الرابط','leave','red')}</div>`:m?`<div class="bts">${navigator.share?b('إرسال الرابط','sendlink','p'):''}${b('نسخ الرابط','copylink',navigator.share?'':'p')}${Share.stale||Share.pushErr?b('إرسال التحديث','pushnow'):''}${b('إيقاف المشاركة','unshare','red')}</div>`:''}${m?'':`<div class="bts" style="padding-top:${x?0:14}px">${b('فتح رابط مشاركة','join')}</div>`}</div>`;
+const li=(i,t,p,x='')=>`<li>${I(i)}<div><b>${t}</b><p>${p}</p></div>${x}</li>`,b=(l,a,c='')=>`<button class="btn s ${c}" data-do="${a}">${l}</button>`,sw=(k,on,l)=>`<input type="checkbox" role="switch" class="sw" data-sw="${E(k)}" aria-label="${E(l)}" ${on?'checked':''}>`;
+const looks=()=>`<ul class="panel set"><li class="wr">${I('moon')}<div><b>وضع العرض</b><p>يبقى اختيارك محفوظًا بعد إغلاق التطبيق</p></div><div class="ths" role="group" aria-label="وضع العرض">${[['light','فاتح'],['dark','داكن'],['fx','<bdi>Futuristic 3D</bdi>'],['aurora','<bdi>Aurora</bdi>']].map(([k,l])=>`<button data-th="${k}" class="${Theme.value===k?'on':''}" aria-pressed="${Theme.value===k}"><span class="pv ${k}" aria-hidden="true"><i></i><i></i><i></i><i></i></span><span>${l}</span></button>`).join('')}</div></li>${li('phone','حسب إعداد الجهاز','يتبدل بين الفاتح والداكن مع الجهاز',`<button class="btn s ${Theme.value==='auto'?'p':''}" data-th="auto" aria-pressed="${Theme.value==='auto'}">${Theme.value==='auto'?'مفعّل':'تفعيل'}</button>`)}</ul>`;
+const secretSw=()=>li('shield','إخفاء مواضيع المعاملات السرية','التي جهتها أو توجيهها «سري» أو «سري للغاية»، حتى تضغط لعرضها',sw('secret',prefs.secret,'إخفاء مواضيع المعاملات السرية')),veilSw=()=>li('phone','إخفاء المحتوى عند مغادرة التطبيق','حتى لا تظهر المعاملات في مبدّل التطبيقات',sw('veil',prefs.veil,'إخفاء المحتوى عند مغادرة التطبيق'));
+const LEGAL='<p class="chips"><a class="btn s" href="privacy.html">سياسة الخصوصية</a><a class="btn s" href="terms.html">شروط الاستخدام</a></p>';
+/* إعدادات المستفيد: صلاحيته ومظهر التطبيق فقط */
+function mine(){
+ return`<div class="nar"><div class="bar"><h1>الإعدادات</h1></div><h2 class="sec" style="margin-top:4px">صلاحيتك</h2><ul class="panel set">${li('shield',E(Access.name)||'مستفيد',`عرض وبحث وإحصاءات فقط. ${Access.exp?'تنتهي '+E(stamp(Access.exp)):'دون تاريخ انتهاء'}`)}${li('sync','التحقق من الخادم',`آخر تحقق ${E(stamp(Access.lease))}. نسخة المعاملات ${E(stamp(S.at))}`,b('تحديث الآن','gsync'))}${li('phone','هذا الجهاز وحده','لا يعمل رابطك على جهاز آخر. لا تُحفظ المعاملات هنا، وتحتاج اتصالًا بالإنترنت لعرضها','<button class="btn s red" data-ac="forget">إزالة التفعيل</button>')}</ul>
+<h2 class="sec">المظهر</h2>${looks()}<h2 class="sec">الخصوصية</h2><ul class="panel set">${secretSw()}${veilSw()}</ul><h2 class="sec">التطبيق</h2><ul class="panel set">${li('ok','الإصدار '+APP_VER,'تصل التحديثات تلقائيًا')}</ul>${LEGAL}</div>`;
 }
 function settings(){
- const L=Drive.link_,li=(i,t,p,x='')=>`<li>${I(i)}<div><b>${t}</b><p>${p}</p></div>${x}</li>`,b=(l,a,c='')=>`<button class="btn s ${c}" data-do="${a}">${l}</button>`,sw=(k,on,l)=>`<input type="checkbox" role="switch" class="sw" data-sw="${E(k)}" aria-label="${E(l)}" ${on?'checked':''}>`;
+ const L=Drive.link_;
  const fg=TX.group(S.recs.filter(r=>TX.fuValue(r)),TX.fuValue),real=has()&&!sample;
- return`<div class="nar"><div class="bar"><h1>الإعدادات</h1></div><h2 class="sec" style="margin-top:4px">المظهر</h2><ul class="panel set"><li class="wr">${I('moon')}<div><b>وضع العرض</b><p>يبقى اختيارك محفوظًا بعد إغلاق التطبيق</p></div><div class="ths" role="group" aria-label="وضع العرض">${[['light','فاتح'],['dark','داكن'],['fx','<bdi>Futuristic 3D</bdi>'],['aurora','<bdi>Aurora</bdi>']].map(([k,l])=>`<button data-th="${k}" class="${Theme.value===k?'on':''}" aria-pressed="${Theme.value===k}"><span class="pv ${k}" aria-hidden="true"><i></i><i></i><i></i><i></i></span><span>${l}</span></button>`).join('')}</div></li>${li('phone','حسب إعداد الجهاز','يتبدل بين الفاتح والداكن مع الجهاز',`<button class="btn s ${Theme.value==='auto'?'p':''}" data-th="auto" aria-pressed="${Theme.value==='auto'}">${Theme.value==='auto'?'مفعّل':'تفعيل'}</button>`)}</ul>
+ return`<div class="nar"><div class="bar"><h1>الإعدادات</h1></div><h2 class="sec" style="margin-top:4px">المظهر</h2>${looks()}
 <h2 class="sec">مصدر البيانات</h2>
 <div class="panel"><ul class="set">${li('files',real?E(S.file):sample?'بيانات وهمية':'لا يوجد ملف بعد',real?`ورقة <bdi>«${E(S.sheet)}»</bdi>، ${E(count(S.rows.length))}. آخر تحديث ناجح ${E(stamp(S.at))}${S.mod>946684800000?'، وتعديل الملف '+E(stamp(S.mod)):''}`:sample?'للتجربة فقط، لا تُحفظ على الجهاز':'اختر ملف Excel أو اربط Google Drive')}
 ${li('up','استيراد ملف Excel','XLSX أو XLSM أو XLS أو CSV. لا يتغير الملف الأصلي',b('اختيار ملف','file'))}${has()?li('cols','مطابقة الأعمدة','تحديد العمود المقابل لكل حقل',b('مراجعة','map')):''}${prevInfo&&!sample?li('undo','النسخة السابقة',`${E(count(prevInfo.n))}، محفوظة ${E(stamp(prevInfo.at))}`,b('استرجاع','undo')):''}</ul></div>
 <h2 class="sec">Google Drive</h2><div class="panel"><ul class="set">${L?li('cloud',E(L.name),`${L.email?'<bdi dir="ltr">'+E(L.email)+'</bdi>. ':''}للقراءة فقط. ${L.checked?'آخر تحقق '+E(stamp(L.checked)):'لم يُتحقق بعد'}`):li('cloud','غير مرتبط','يصل التطبيق للملف الذي تختاره فقط، ويقرؤه دون تعديل',Drive.cfgOK()?b('ربط','pick','p'):'')}</ul>${L?`<div class="bts">${b('تحديث الآن','sync')}${b('تغيير الملف','pick')}${b('تسجيل الخروج وإلغاء الربط','goff','red')}</div><ul class="set" style="border-top:1px solid var(--ln2)">${li('sync','التحقق التلقائي','عند فتح التطبيق وأثناء استخدامه مع توفر الإنترنت',sw('auto',L.auto!==false,'التحقق التلقائي'))}</ul>`:''}${Drive.cfgOK()?`<div class="bts" style="padding-top:${L?14:0}px">${b('ربط برابط ملف سبق اختياره','url')}</div>`:`<form class="adv" data-gc style="margin:0"><p class="hint w2">أدخل المعرّفات العامة لمشروعك في Google Cloud.</p>${[['clientId','معرّف العميل (Client ID)'],['apiKey','مفتاح المنتقي (API key)'],['appId','رقم المشروع']].map(([k,l])=>`<label class="w2">${l}<input class="fld" name="${k}" dir="ltr" autocomplete="off" value="${E((Drive.conf||{})[k])}"></label>`).join('')}<button class="btn p w2">حفظ</button></form>`}</div>
-${shareBox(li,b)}
+${Admin.box(li)}
 ${fg.length?`<h2 class="sec">قيم المتابعة</h2><div class="panel"><p class="hint pad">القيم الموجودة في ملفك. فعّل ما يعني أن المعاملة ما زالت تحتاج متابعة.</p><ul class="set">${fg.map(g=>{const p=prefs.fu[g.k];return`<li><div><b>${E(g.label)}</b><p>${E(count(g.n))}</p></div>${sw('fu:'+g.k,p==null?TX.fuDefault(g.label):p,g.label)}</li>`}).join('')}</ul></div>`:has()?`<h2 class="sec">قيم المتابعة</h2><div class="panel"><p class="hint pad" style="padding-bottom:14px">${S.map.fu<0?'لا يوجد عمود «المتابعة» في الملف الحالي. أضفه في Excel، أو حدده من «مطابقة الأعمدة».':'عمود المتابعة فارغ في الملف الحالي.'}</p></div>`:''}
 ${Docs.settings(li,b)}
 <h2 class="sec">الخصوصية</h2><ul class="panel set">${li('files','البيانات على هذا الجهاز','المعاملات محفوظة محليًا دون رمز دخول أو تشفير إضافي، ودليل الممارسين الصحيين محفوظ مشفّرًا. من يفتح جهازك يستطيع فتح التطبيق، فاحرص على قفل الجهاز نفسه')}${V10?li('lock','بيانات مشفّرة من النسخة 10','لم تُنقل بعد. تحتاج رمزها مرة واحدة',b('نقل','v10','p')+b('حذف','v10drop','red')):''}
-${li('shield','إخفاء مواضيع المعاملات السرية','التي جهتها أو توجيهها «سري» أو «سري للغاية»، حتى تضغط لعرضها',sw('secret',prefs.secret,'إخفاء مواضيع المعاملات السرية'))}${li('phone','إخفاء المحتوى عند مغادرة التطبيق','حتى لا تظهر المعاملات في مبدّل التطبيقات',sw('veil',prefs.veil,'إخفاء المحتوى عند مغادرة التطبيق'))}${real||V10||Drive.link_||Docs.real?li('trash','حذف كل البيانات','المعاملات ودليل الممارسين الصحيين والمفضلة والإعدادات وربط Google Drive من هذا الجهاز',b('حذف','wipe','red')):''}</ul>
-<h2 class="sec">التطبيق</h2><ul class="panel set">${li(offline?'ok':'off',offline?'جاهز للعمل دون إنترنت':'العمل دون إنترنت غير جاهز بعد',(persisted?'التخزين الدائم مفعّل. ':'')+'الإصدار '+APP_VER)}${matchMedia('(display-mode: standalone)').matches||navigator.standalone?'':li('phone','التثبيت على iPhone','من Safari: مشاركة، ثم إضافة إلى الشاشة الرئيسية')}</ul><p class="chips"><a class="btn s" href="privacy.html">سياسة الخصوصية</a><a class="btn s" href="terms.html">شروط الاستخدام</a></p></div>`;
+${secretSw()}${veilSw()}${real||V10||Drive.link_||Docs.real?li('trash','حذف كل البيانات','المعاملات ودليل الممارسين الصحيين والمفضلة والإعدادات وربط Google Drive من هذا الجهاز',b('حذف','wipe','red')):''}</ul>
+<h2 class="sec">التطبيق</h2><ul class="panel set">${li(offline?'ok':'off',offline?'جاهز للعمل دون إنترنت':'العمل دون إنترنت غير جاهز بعد',(persisted?'التخزين الدائم مفعّل. ':'')+'الإصدار '+APP_VER)}${matchMedia('(display-mode: standalone)').matches||navigator.standalone?'':li('phone','التثبيت على iPhone','من Safari: مشاركة، ثم إضافة إلى الشاشة الرئيسية')}</ul>${LEGAL}</div>`;
 }
 
 /* ---------- مراجعة الاستيراد ومطابقة الأعمدة ---------- */
@@ -176,9 +185,13 @@ ${rs.length?`<h2 class="sec">معاينة</h2><div class="panel">${list(rs.slice
 const MD=()=>has()&&(st.v==='search'||st.v==='follow');
 const DV=()=>st.v==='docs'&&Docs.has(),SP=()=>MD()||DV();
 const scr=()=>wide()?(SP()?$('.lp .scr'):M):document.scrollingElement;
+const GV=['home','search','stats','follow','tx','settings'];
 function draw(anim,keep){
  if(phase!=='open'&&phase!=='none')return;
  hideTip();Docs.stale();if(day!==today())day=today();
+ const shut=guest&&!Access.open;NAV.hidden=shut;$('#app').classList.toggle('solo',shut);
+ if(shut){M.className='';M.innerHTML=Access.view();strip();return}
+ if(guest&&!GV.includes(st.v))st={v:'home'};
  if(!has()&&['search','stats','follow','tx'].includes(st.v))st={v:'home'};
  const y=keep?scr()&&scr().scrollTop:0;
  if(st.v==='docrev'&&!Docs.pending&&!st.map)st={v:'docs'};
@@ -188,14 +201,14 @@ function draw(anim,keep){
  const s=scr();if(s)s.scrollTop=keep===true?y:0;
 }
 function nav(){
- const c=S.recs.filter(needs).length,root=v=>v==='review'?'settings':/^doc/.test(v)?'docs':v,from=st.v==='tx'?[...stack].reverse().find(h=>h.st.v!=='tx'):null,tab=root(st.v==='tx'?from?from.st.v:'search':st.v),y=syncState();
+ const c=S.recs.filter(needs).length,root=v=>v==='review'||v==='people'?'settings':/^doc/.test(v)?'docs':v,from=st.v==='tx'?[...stack].reverse().find(h=>h.st.v!=='tx'):null,tab=root(st.v==='tx'?from?from.st.v:'search':st.v),y=syncState();
 /* تُبنى الأزرار مرة واحدة ثم تتغير حالتها فقط، حتى تتحرك خلفية التحديد بنعومة ولا يضيع تركيز لوحة المفاتيح */
- if(!NAV.firstChild)NAV.innerHTML=`<div class="id">${LOGO}<div><b>دليل المعاملات</b><span class="o">الإدارة الطبية</span></div></div><i class="pl" aria-hidden="true"></i>`+[['home','الرئيسية','home'],['search','البحث','search'],['stats','الإحصاءات','stats'],['follow','المتابعة','flag'],['docs','الممارسون','doc'],['settings','الإعدادات','gear']].map(([v,l,i])=>`<button data-v="${v}"><span class="ic">${I(i)}</span><span>${l}</span>${v==='follow'?'<span class="bd" hidden></span>':''}</button>`).join('')+'<div class="ft"></div>';
+ if(NAV.dataset.g!==String(guest)){NAV.dataset.g=guest;NAV.style.setProperty('--n',guest?5:6);NAV.innerHTML=`<div class="id">${LOGO}<div><b>دليل المعاملات</b><span class="o">الإدارة الطبية</span></div></div><i class="pl" aria-hidden="true"></i>`+[['home','الرئيسية','home'],['search','البحث','search'],['stats','الإحصاءات','stats'],['follow','المتابعة','flag'],['docs','الممارسون','doc'],['settings','الإعدادات','gear']].filter(x=>!guest||x[0]!=='docs').map(([v,l,i])=>`<button data-v="${v}"><span class="ic">${I(i)}</span><span>${l}</span>${v==='follow'?'<span class="bd" hidden></span>':''}</button>`).join('')+'<div class="ft"></div>'}
  NAV.querySelectorAll('[data-v]').forEach((b,i)=>{const v=b.dataset.v,on=tab===v;b.classList.toggle('on',on);if(on){b.setAttribute('aria-current','page');NAV.style.setProperty('--i',i)}else b.removeAttribute('aria-current');b.disabled=!has()&&!['home','settings','docs'].includes(v)});
  const bd=NAV.querySelector('.bd');bd.hidden=!c;bd.textContent=nf(c);
  NAV.querySelector('.ft').innerHTML=`<b>${live('date')}</b>${live('hij')}<br>${live('time')}${y&&has()?`<br><span id="fsync">${syncShort()}</span>`:''}`;
 }
-const syncShort=()=>sample?'بيانات وهمية':!navigator.onLine?'دون اتصال':({check:'جارٍ التحقق من التحديثات',down:'جارٍ التنزيل',auth:'يلزم تسجيل الدخول للتحديث',err:'تعذر آخر تحديث'})[(Drive.link_?Drive:Share).sync.k]||`آخر تحديث ${live('ago',S.at)}`;
+const syncShort=()=>guest?navigator.onLine?`تم التحقق ${live('ago',Access.lease)}`:'دون اتصال':sample?'بيانات وهمية':!navigator.onLine?'دون اتصال':({check:'جارٍ التحقق من التحديثات',down:'جارٍ التنزيل',auth:'يلزم تسجيل الدخول للتحديث',err:'تعذر آخر تحديث'})[Drive.sync.k]||`آخر تحديث ${live('ago',S.at)}`;
 function strip(){const e=$('#strip');e.hidden=!sample;if(sample)e.innerHTML='<span>بيانات وهمية للتجربة</span><button data-do="demoend">إنهاء التجربة</button>'}
 function syncUI(){const e=$('#sync');if(e)e.outerHTML=syncLine();const s=$('#fsync');if(s)s.innerHTML=syncShort();if(st.v==='settings'&&phase==='open'&&!document.activeElement?.closest?.('input,select'))draw(false,true)}
 function results(){
@@ -248,36 +261,43 @@ function showTip(b){hideTip();const p=b.dataset.tip.split('|');tipE=document.cre
 function ask({title,text='',fields=[],ok,run,danger}){
  return new Promise(done=>{
   let val=false;
-  dlg.innerHTML=`<form><h2 id="dlgt">${title}</h2>${text?`<p class="hint" style="font-size:14px">${text}</p>`:''}${fields.map(x=>`<label>${x.l}<input class="fld" name="${x.n}" type="${x.t||'text'}" ${x.dir?`dir="${x.dir}"`:''} autocomplete="${x.ac||'off'}" autocapitalize="off" spellcheck="false" required></label>`).join('')}<p class="err" role="alert"></p><div class="go"><button type="button" class="btn f" data-x>إلغاء</button><button class="btn f ${danger?'red':'p'}">${ok}</button></div></form>`;
+  dlg.innerHTML=`<form><h2 id="dlgt">${title}</h2>${text?`<p class="hint" style="font-size:14px">${text}</p>`:''}${fields.map(x=>x.opts?`<label>${x.l}<select class="fld" name="${x.n}">${x.opts.map(([k,l])=>`<option value="${k}"${k===x.v?' selected':''}>${l}</option>`).join('')}</select></label>`:`<label${x.when?` data-when="${x.when.join('=')}" hidden`:''}>${x.l}<input class="fld" ${x.max?`maxlength="${x.max}"`:''} ${x.when?'disabled':''} name="${x.n}" type="${x.t||'text'}" ${x.dir?`dir="${x.dir}"`:''} autocomplete="${x.ac||'off'}" autocapitalize="off" spellcheck="false" required></label>`).join('')}<p class="err" role="alert"></p><div class="go"><button type="button" class="btn f" data-x>إلغاء</button><button class="btn f ${danger?'red':'p'}">${ok}</button></div></form>`;
   const fm=dlg.querySelector('form'),er=fm.querySelector('.err'),bt=fm.querySelector('.btn:last-child');
   fm.onsubmit=async e=>{e.preventDefault();er.textContent='';bt.disabled=true;try{await run(Object.fromEntries(new FormData(fm)));val=true;dlg.close()}catch(x){er.textContent=errText(x)}finally{bt.disabled=false}};
+  fm.onchange=()=>fm.querySelectorAll('[data-when]').forEach(l=>{const[k,v]=l.dataset.when.split('='),on=fm[k].value===v;l.hidden=!on;l.querySelector('input').disabled=!on});
   fm.querySelector('[data-x]').onclick=()=>dlg.close();
   dlg.onclose=()=>{dlg.innerHTML='';done(val)};
   if(!dlg.open)dlg.showModal();fm.querySelector('input,button.p')?.focus();
  });
 }
+/* نافذة عرض بزر إغلاق واحد */
+function sheet(html,end){dlg.innerHTML=`<form>${html}<div class="go"><button class="btn f p">تم</button></div></form>`;dlg.querySelector('form').onsubmit=e=>{e.preventDefault();dlg.close()};dlg.onclose=()=>{dlg.innerHTML='';end()};if(!dlg.open)dlg.showModal()}
 const canStore=()=>{if(storeErr)toast(storeErr);return!storeErr};
 
 /* ---------- الفتح والعودة ---------- */
 let hold=0,acted=false;
 async function load(){
- await Share.boot();const [c,pi,pr]=[await Store.get('cur'),await Store.get('prevInfo'),await Store.get('prefs')];
+ if(member){prefs={...structuredClone(PREF),...(await Store.get('gp')||{})};return}
+ const [c,pi,pr]=[await Store.get('cur'),await Store.get('prevInfo'),await Store.get('prefs')];
  S=c&&Array.isArray(c.rows)?build(c):blank();prevInfo=pi||null;prefs={...structuredClone(PREF),...(pr||{})};await Docs.load();
 }
-async function enter(){await load();V10=await Store.hasV10();await Drive.boot();phase='open';history.replaceState({n:0},'');draw(true);if(has()||Docs.has())persist()}
+async function enter(){
+ const old=await Share.boot();guest=await Access.boot();member=Access.member;await Admin.boot();await load();V10=!member&&await Store.hasV10();await Drive.boot();phase='open';history.replaceState({n:0},'');
+ if(guest)Access.begin();else draw(true);if(old)toast('أُلغي رابط المشاركة القديم، وحُذفت نسخته من هذا الجهاز. اطلب من المسؤول رابطًا جديدًا خاصًا بك.');if(has()||Docs.has())persist();
+}
 const veil=()=>{if(prefs.veil&&phase==='open'&&(has()||Docs.has())&&!sample&&Date.now()>hold)$('#veil').classList.add('on')},unveil=()=>$('#veil').classList.remove('on');
-document.addEventListener('visibilitychange',()=>{if(document.hidden)return veil();unveil();tick();Drive.poke(120000);Share.poke(120000)});
+document.addEventListener('visibilitychange',()=>{if(document.hidden)return veil();unveil();tick();Drive.poke(120000);Admin.push()});
 addEventListener('pagehide',veil);addEventListener('pageshow',unveil);
 /* الآيفون يلتقط صورة مبدّل التطبيقات قبل إخفاء الصفحة، لذلك نغطي المحتوى عند فقدان التركيز على أجهزة اللمس */
 if(matchMedia('(pointer:coarse)').matches){addEventListener('blur',()=>{if(!document.hasFocus())veil()});addEventListener('focus',unveil)}
 for(const e of['pointerdown','keydown'])addEventListener(e,()=>{acted=true},{passive:true});
 const bc='BroadcastChannel'in self?new BroadcastChannel('tx-guide-v2'):null,chan=m=>bc&&bc.postMessage(m);
-if(bc)bc.onmessage=async e=>{if(e.data==='wiped')location.reload();else if(e.data==='data'&&phase==='open'&&!sample&&!importing&&!D&&!Docs.pending){await load();draw(false,true)}};
+if(bc)bc.onmessage=async e=>{if(e.data==='wiped')location.reload();else if(e.data==='data'&&phase==='open'&&!guest&&!sample&&!importing&&!D&&!Docs.pending){await load();draw(false,true)}};
 function tick(){
  for(const e of document.querySelectorAll('[data-live]')){const t=liveText(e.dataset.live,e.dataset.t);if(e.innerHTML!==t)e.innerHTML=t}
  if(phase==='open'&&day!==today()){day=today();if(st.v!=='review'&&st.v!=='docrev'&&!dlg.open)draw(false,true)}
 }
-setInterval(tick,5000);setInterval(()=>{if(!document.hidden&&phase==='open'){Drive.poke(290000);Share.poke(290000)}},60000);
+setInterval(tick,5000);setInterval(()=>{if(!document.hidden&&phase==='open'){Drive.poke(290000);Admin.push();if(st.v==='people'&&!dlg.open)Admin.open()}},60000);
 
 /* ---------- الاستيراد ---------- */
 function readFile(x){return new Promise((ok,no)=>{const r=new FileReader();r.onprogress=e=>{if(e.lengthComputable)prog(30*e.loaded/e.total,'قراءة الملف')};r.onload=()=>ok(r.result);r.onerror=()=>no(new Error('تعذر فتح الملف من الجهاز.'));r.readAsArrayBuffer(x)})}
@@ -290,7 +310,7 @@ function inWorker(buf){
  });
 }
 $('#file').addEventListener('change',async e=>{
- hold=0;const x=e.target.files[0];e.target.value='';if(!x||importing)return;
+ hold=0;const x=e.target.files[0];e.target.value='';if(!x||importing||guest)return;
  if(x.size>60e6)return toast(`حجم الملف ${(x.size/1e6).toFixed(1)} ميجابايت، والحد 60. احفظ نسخة فيها ورقة السجل فقط.`);
  await importBuf(()=>readFile(x),{file:x.name,mod:x.lastModified||0});
 });
@@ -319,13 +339,6 @@ async function importBuf(get,info,quiet){
   toast(errText(x)+(has()?'\nبياناتك السابقة باقية كما هي.':''));return null;
  }finally{importing=false}
 }
-/* نسخة من رابط مشاركة: بيانات جاهزة بمطابقتها، فتمر على الحفظ والتحقق نفسه دون شاشة مراجعة */
-async function adopt(p,joining){
- if(importing)return{error:new Error('انتظر اكتمال العملية الجارية.')};if(sample)await endDemo();
- D={file:String(p.file||'سجل مشترك'),mod:+p.mod||0,src:null,sheets:[{name:String(p.sheet||'سجل المعاملات'),cols:p.cols.map(String),rows:p.rows.map(r=>r.map(v=>String(v??'')))}],si:0,map:Object.fromEntries(TX.FIELDS.map(k=>[k,Number.isInteger(p.map[k])&&p.map[k]<p.cols.length?p.map[k]:-1])),ignored:[]};
- if(p.fu&&(joining||Share.from)){const fu={};for(const k in p.fu)fu[k]=!!p.fu[k];if(joining){prefs.fu={...fu,...prefs.fu};await Store.set({prefs})}}
- const r=await apply();D=null;return r;
-}
 function pickSheet(i){const s=D.sheets[i];D.si=i;D.map=S.sheet===s.name&&sameCols(S.cols,s.cols)?{...S.map}:TX.mapCols(s.cols,s.rows)}
 async function apply(){
  if(!D||importing)return null;
@@ -347,7 +360,7 @@ async function apply(){
   const c=await Store.get('cur');
   if(!c||c.v!==rec.v||c.rows.length!==rec.rows.length)throw new Error('تمت الكتابة لكن التحقق من البيانات المحفوظة فشل.');
   if(d.src)await Drive.applied(d.src);
-  S=build(rec);prevInfo=pi;D=null;chan('data');prog(null);persist();setTimeout(Share.push,300);
+  S=build(rec);prevInfo=pi;D=null;chan('data');prog(null);persist();setTimeout(Admin.push,300);
   if(st.v==='review'){st={v:'home'};stack=[];history.replaceState({n:0},'')}draw(true,st.v!=='home');
   const p=[];if(add)p.push('جديدة '+nf(add));if(chg)p.push('معدّلة '+nf(chg));if(rem)p.push('محذوفة '+nf(rem));
   toast(had?`اكتمل التحديث: ${count(rec.rows.length)}. ${p.join('، ')||'تغيّر الترتيب أو مطابقة الأعمدة فقط'}`:`اكتمل الحفظ والتحقق: ${count(rec.rows.length)}`);
@@ -359,12 +372,12 @@ async function undo(){
  try{
   const p=await Store.get('prev');if(!p)return;
   const info={file:S.file,sheet:S.sheet,at:S.at,n:S.rows.length};
-  await Store.set({cur:p,prev:slim(S),prevInfo:info});S=build(p);prevInfo=info;if(Drive.link_)Drive.link_.last=null;chan('data');draw(false,true);Share.push();toast(`استُرجعت النسخة السابقة: ${count(S.rows.length)}`);
+  await Store.set({cur:p,prev:slim(S),prevInfo:info});S=build(p);prevInfo=info;if(Drive.link_)Drive.link_.last=null;chan('data');draw(false,true);Admin.push();toast(`استُرجعت النسخة السابقة: ${count(S.rows.length)}`);
  }catch(x){toast('تعذر الاسترجاع. '+errText(x))}
 }
 async function saveMap(){
  const n=build({...slim(S),map:{...st.map}});
- try{if(!sample)await Store.set({cur:slim(n)});S=n;chan('data');back();if(!sample)Share.push();toast('حُفظت مطابقة الأعمدة')}catch(x){toast('تعذر الحفظ. '+errText(x))}
+ try{if(!sample)await Store.set({cur:slim(n)});S=n;chan('data');back();if(!sample)Admin.push();toast('حُفظت مطابقة الأعمدة')}catch(x){toast('تعذر الحفظ. '+errText(x))}
 }
 async function migrate(){
  const o=OLD;if(!o||storeErr)return;
@@ -398,7 +411,7 @@ function moveV10(){
   }finally{importing=false}
  }}).then(async k=>{if(!k)return;chan('wiped');stack=[];st={v:'home'};await enter();toast(n?`اكتمل النقل والتحقق: ${count(n)}. يفتح التطبيق الآن دون رمز.`:'اكتمل النقل.');Drive.after()});
 }
-async function wipe(){Share.mark();history.replaceState(null,'',location.pathname);await Store.destroy();await Store.dropOld();for(const k of['tx2-gsilent','tx2-gsfail','tx2-theme'])try{localStorage.removeItem(k)}catch(e){}chan('wiped');location.reload()}
+async function wipe(){history.replaceState(null,'',location.pathname);await Store.destroy();await Store.dropOld();for(const k of['tx2-gsilent','tx2-gsfail','tx2-theme'])try{localStorage.removeItem(k)}catch(e){}chan('wiped');location.reload()}
 async function demo(){
  if(!window.TX_DEMO)await new Promise((ok,no)=>{const s=document.createElement('script');s.src='demo.js';s.onload=ok;s.onerror=()=>no();document.head.append(s)});
  const o=window.TX_DEMO(),map=TX.mapCols(o.cols,o.rows),recs=TX.records(o.cols,o.rows,map);TX.assignIds(recs);sample=true;prefs=structuredClone(PREF);S=build({...o,map,ids:recs.map(r=>r.id),v:'demo',at:Date.now()});Docs.demo(window.TX_DEMO_STAFF());st={v:'home'};draw(true);
@@ -409,26 +422,20 @@ async function persist(){try{if(navigator.storage&&navigator.storage.persist){if
 
 /* ---------- الأحداث ---------- */
 function twice(b,fn){if(b.dataset.sure){fn();return}const l=b.textContent;b.dataset.sure='1';b.textContent='اضغط ثانية للتأكيد';setTimeout(()=>{if(b.isConnected){delete b.dataset.sure;b.textContent=l}},4000)}
-const shareNow=async()=>{if(await Share.create()){draw(false,true);toast('أُنشئ رابط المشاركة. أرسله الآن أو انسخه.')}},unshareNow=async()=>{if(await Share.stop()){draw(false,true);toast('توقفت المشاركة')}};
 const DO={
- file(){hold=Date.now()+300000;$('#file').click()},sync(){Drive.link_||!Share.active?Drive.check(true):Share.check(true)},pick(){Drive.pick()},demo,demoend:endDemo,migrate,v10:moveV10,apply,undo,savemap:saveMap,
+ file(){hold=Date.now()+300000;$('#file').click()},sync(){Drive.check(true)},gsync(){Access.refresh(true)},pick(){Drive.pick()},demo,demoend:endDemo,migrate,v10:moveV10,apply,undo,savemap:saveMap,
  cancel(){D=null;back()},map(){go({v:'review',map:{...S.map}})},
  url(){ask({title:'ربط برابط ملف',text:'يعمل مع ملف سبق أن اخترته من منتقي Google بالحساب نفسه.',fields:[{n:'u',l:'رابط الملف في Google Drive',dir:'ltr'}],ok:'ربط الملف',run:async o=>{const id=Drive.parse(o.u.trim());if(!id)throw new Error('الرابط غير صحيح. انسخ رابط الملف من Google Drive.');setTimeout(()=>Drive.link(id))}})},
- share(){ask({title:'إنشاء رابط مشاركة؟',text:'كل من يصله الرابط يرى جميع المعاملات في سجلك، ومنها السرية، دون تسجيل دخول. أرسله لمن تثق به فقط، وتستطيع إيقافه لاحقًا. لا يشمل المفضلة ولا دليل الممارسين الصحيين، وملف Excel الأصلي يبقى خاصًا بك.',ok:'إنشاء الرابط',run:shareNow})},
- copylink(){copy(Share.url(),'نُسخ رابط المشاركة')},sendlink(){navigator.share({title:'دليل المعاملات',url:Share.url()}).catch(e=>{if(e.name!=='AbortError')DO.copylink()})},
- pushnow(){Drive.token()?Share.push():Drive.link_?Drive.check(true):Drive.signIn('sync')},
- unshare(){ask({title:'إيقاف المشاركة؟',text:'يُحذف الملف المشفّر من Google Drive ويتوقف الرابط نهائيًا. من فتح الرابط سابقًا تبقى لديه آخر نسخة وصلته، دون تحديثات جديدة.',ok:'إيقاف المشاركة',danger:true,run:unshareNow})},
- join(){ask({title:'فتح رابط مشاركة',text:'الصق الرابط الذي وصلك من صاحب السجل.',fields:[{n:'u',l:'رابط المشاركة',dir:'ltr'}],ok:'متابعة',run:async o=>{const u=o.u.trim();if(!Share.parse(u))throw new Error('الرابط غير صحيح. انسخه كاملًا من الرسالة.');setTimeout(()=>Share.join(u).catch(e=>toast(errText(e))),50)}})},
- leave(){ask({title:'إيقاف التحديث من الرابط؟',text:'تبقى المعاملات الحالية على هذا الجهاز، ولا تصلها تحديثات صاحب السجل بعد ذلك.',ok:'إيقاف التحديث',danger:true,run:()=>Share.leave()}).then(k=>{if(k){draw(false,true);toast('توقف التحديث من الرابط')}})},
  goff(b){twice(b,async()=>{await Drive.signOut();draw(false,true);toast('سُجّل الخروج وأُلغي الربط. المعاملات المحفوظة باقية.')})},
- wipe(){ask({title:'حذف كل البيانات؟',text:'تُحذف من هذا الجهاز نهائيًا: المعاملات ودليل الممارسين الصحيين ونسختاهما السابقتان والروابط والمفضلة والإعدادات وربط Google Drive. ملفات Excel الأصلية لا تتأثر.'+(Share.me?' رابط المشاركة يبقى يعمل عند من لديه، فأوقفه أولًا إذا أردت إبطاله.':''),ok:'حذف نهائي',danger:true,run:wipe})},
+ wipe(){ask({title:'حذف كل البيانات؟',text:'تُحذف من هذا الجهاز نهائيًا: المعاملات ودليل الممارسين الصحيين ونسختاهما السابقتان والروابط والمفضلة والإعدادات وربط Google Drive. ملفات Excel الأصلية لا تتأثر.'+(Share.old?' الرابط العام القديم يبقى يعمل عند من لديه، فألغه أولًا من «إدارة المشاركة».':Admin.count?' صلاحيات المستفيدين لا تتأثر، فألغها أولًا من «إدارة المشاركة» إذا أردت إيقافها.':''),ok:'حذف نهائي',danger:true,run:wipe})},
  v10drop(){ask({title:'حذف بيانات النسخة 10؟',text:'تُحذف البيانات المشفّرة القديمة ومفضلتها نهائيًا من هذا الجهاز. معاملاتك الحالية لا تتأثر.',ok:'حذف نهائي',danger:true,run:()=>Store.dropV10()}).then(k=>{if(k){V10=false;draw(false,true);toast('حُذفت بيانات النسخة 10')}})}
 };
 document.addEventListener('click',e=>{
  const b=e.target.closest('button');if(!b||b.disabled)return;const d=b.dataset;
- if(d.do)return DO[d.do](b);if(Docs.click(b))return;
+ if(Access.click(b))return;if(d.do){if(!guest||d.do==='gsync')DO[d.do](b);return}
+ if(!guest&&(Admin.click(b)||Docs.click(b)))return;
  if(d.th){Theme.set(d.th);draw(false,true);$(`[data-th=${d.th}]`)?.focus();return}
- if(d.v){if(d.v===st.v){const s=scr();if(s)s.scrollTo({top:0});return}const o=snap();if(d.v==='search'){f=TX.F0();sort='auto';adv=false}lim=30;sel=null;if(d.v==='docs'&&!/^doc/.test(st.v))Docs.restore();return go({v:d.v},o)}
+ if(d.v){if(d.v===st.v){const s=scr();if(s)s.scrollTo({top:0});return}const o=snap();if(d.v==='search'){f=TX.F0();sort='auto';adv=false}lim=30;sel=null;if(d.v==='docs'&&!/^doc/.test(st.v))Docs.restore();if(d.v==='people')Admin.open();return go({v:d.v},o)}
  if(d.go)return openSearch(JSON.parse(d.go));if(d.tx)return openTx(d.tx);if('back'in d)return back();
  if('adv'in d){adv=!adv;return draw(false,true)}
  if(d.tg){f[d.tg]=!f[d.tg];lim=30;return draw(false,true)}
@@ -442,12 +449,12 @@ document.addEventListener('click',e=>{
  if(d.ft){ftab=d.ft;sel=null;lim=30;return draw()}if('fuv'in d){fuv=d.fuv;sel=null;return draw()}
  if(d.mv){const i=res.findIndex(r=>r.id===sel)+ +d.mv;if(res[i])select(res[i].id);return}
  if(d.show){shown.add(d.show);return wide()?pane():draw(false,true)}
- const r=byId(d.cn||d.cd||d.fav);if(!r)return;
+ const r=byId(d.cn||d.cd||d.fav);if(!r||guest&&!d.cn)return;
  if(d.cn)return copy(r.num,'نُسخ رقم المعاملة');
  if(d.cd)return copy([['رقم المعاملة',r.noNum?'بدون':r.num],['التاريخ',r.day||r.date],['الموضوع',r.subj],['الجهة المرسلة',r.from],['التوجيه',r.route],['الملاحظات',r.note],['المتابعة',r.fu],...r.x].map(([k,v])=>`${k}: ${v||'لا يوجد'}`).join('\n'),'نُسخت تفاصيل المعاملة');
  if(d.fav){if(isFav(r))delete prefs.favs[r.id];else prefs.favs[r.id]=Date.now();savePrefs();if(MD()){const s=scr(),y=s.scrollTop;if(st.v==='follow')draw(false,true);else{results();s.scrollTop=y}}else draw(false,true);toast(isFav(r)?'أُضيفت إلى المفضلة':'أُزيلت من المفضلة')}
 });
-document.addEventListener('submit',e=>{const x=e.target;if(x.closest('dialog'))return;e.preventDefault();if('dunlock'in x.dataset)return Docs.submit(x);
+document.addEventListener('submit',e=>{const x=e.target;if(x.closest('dialog'))return;e.preventDefault();if('acf'in x.dataset)return Access.submit(x);if('dunlock'in x.dataset)return Docs.submit(x);
  if('qs'in x.dataset)openSearch({q:x.q.value});
  else if('gc'in x.dataset)Drive.config({clientId:x.clientId.value.trim(),apiKey:x.apiKey.value.trim(),appId:x.appId.value.trim()}).then(k=>{if(k){draw(false,true);toast('حُفظت إعدادات Google')}},z=>toast(z.message));
  else{adv=false;draw()}
@@ -478,16 +485,24 @@ document.addEventListener('pointerover',e=>{const b=e.target.closest&&e.target.c
 document.addEventListener('focusin',e=>{const b=e.target.closest&&e.target.closest('[data-tip]');if(b&&b.matches(':focus-visible'))showTip(b);else hideTip()});
 addEventListener('scroll',hideTip,{passive:true,capture:true});
 wideQ.addEventListener('change',()=>{if(st.v==='tx'&&wide()&&byId(st.id)){const id=st.id;st={v:'search'};f=TX.F0();sel=id}else if(st.v==='doc'&&wide()){const id=st.id;st={v:'docs'};Docs.only(id)}draw(false,true)});
-addEventListener('online',()=>{syncUI();Drive.poke(0);Share.poke(0)});addEventListener('offline',syncUI);
+addEventListener('online',()=>{syncUI();Drive.poke(0);Admin.push()});addEventListener('offline',syncUI);
 
 /* ---------- التشغيل ---------- */
 Docs.init({E,I,hl,stamp,wide,toast,prog,ask,copy,errText,chan,canStore,persist,readFile,inWorker,snap,go,draw,back,masked,row,endDemo,scr:()=>scr(),st:()=>st,recs:()=>S.recs,tx:byId,sample:()=>sample,busy:()=>importing,lock:v=>{importing=v},hold:t=>{hold=t===0?0:Date.now()+300000},
  home2(){st={v:'docs'};stack=stack.filter(h=>!/^doc/.test(h.st.v));history.replaceState({n:stack.length},'');draw(true)},swap(v){st={v};draw(true)},
  home(){if(st.v==='docrev'){st={v:'docs'};stack=[];history.replaceState({n:0},'')}draw(true)},
  openIds(ids,lb){openSearch({ids:new Set(ids),lb})}});
-Share.init({has:()=>has()&&!sample,importing:()=>importing||!!D||Docs.pending,changed(){if(!has()&&st.v==='home'&&phase==='open')draw(false,true);else syncUI()},note:m=>toast(m),adopt,joined:()=>draw(false,true),data:()=>({...slim(S),fu:prefs.fu}),
- confirm:()=>ask({title:'عرض السجل المشترك هنا؟',text:has()?'تحل المعاملات المشتركة محل السجل الحالي على هذا الجهاز، وتستطيع استرجاعه من «النسخة السابقة».'+(Drive.link_?' ويتوقف ربط Google Drive على هذا الجهاز.':''):'سبق أن أوقفت هذا الرابط أو حذفت بياناته من هذا الجهاز.',ok:'عرض السجل المشترك',run:()=>{}})});
-Drive.init({linked:()=>Share.leave(),synced:()=>{Share.push()},resume:k=>(k==='share'?shareNow:unshareNow)().catch(e=>toast(errText(e))),has:()=>has()&&!sample,importing:()=>importing||!!D||Docs.pending,canStore,importBuf,changed:syncUI,note:m=>toast(m),leaving(){hold=Date.now()+20000}});
+Share.init({on:()=>Access.on,changed:()=>{if(st.v==='people')draw(false,true)}});
+/* لا يُكتب شيء مما يصل هنا في التخزين: S في الذاكرة فقط */
+Access.init({I,E,ID,ask,note:m=>toast(m),own:()=>!member&&(has()||Docs.has()||!!Drive.link_||Drive.busy),
+ enter(){guest=true},leave(){guest=member;draw(true)},start(){guest=member=true;sample=false;prefs={...structuredClone(PREF)};S=blank();Store.set({prefs:null}).catch(()=>{})},
+ changed(){if(phase!=='open'||!guest)return;if(Access.open||!dlg.open)draw(false,true)},sync:()=>{if(phase==='open'&&Access.open)syncUI()},
+ clear(){S=blank();sel=null;res=[];stack=[];shown.clear();f=TX.F0();fuv='';lim=30;if(st.v==='tx')st={v:'search'};if(dlg.open)dlg.close();hideTip();if(member)M.innerHTML='';if(phase==='open')history.replaceState({n:0},'')},
+ show(p,at){
+  const cols=p.cols.map(String),rows=p.rows.map(r=>r.map(v=>String(v??''))),map=Object.fromEntries(TX.FIELDS.map(k=>[k,Number.isInteger(p.map[k])&&p.map[k]<cols.length?p.map[k]:-1])),recs=TX.records(cols,rows,map);TX.assignIds(recs,S.recs);
+  prefs.fu={};for(const k in p.fu||{})prefs.fu[k]=!!p.fu[k];S=build({v:'g',file:String(p.file||''),sheet:String(p.sheet||''),at,cols,rows,map,ids:recs.map(r=>r.id)});if(phase==='open'&&Access.open)draw(false,true)}});
+Admin.init({I,E,li,nf,stamp,ask,sheet,copy,note:m=>toast(m),has:()=>has()&&!sample,importing:()=>importing||!!D,data:()=>({...slim(S),fu:prefs.fu}),changed(){if(phase==='open'&&(st.v==='people'||st.v==='settings'&&!dlg.open))draw(false,true)}});
+Drive.init({linked:()=>{},synced:()=>{Share.retire();Admin.push()},resume(){Admin.open();go({v:'people'})},has:()=>has()&&!sample,importing:()=>importing||!!D||Docs.pending,canStore,importBuf,changed:syncUI,note:m=>toast(m),leaving(){hold=Date.now()+20000}});
 (async()=>{
  history.replaceState({n:0},'',location.pathname+location.search+location.hash);
  Drive.grab();
@@ -495,11 +510,12 @@ Drive.init({linked:()=>Share.leave(),synced:()=>{Share.push()},resume:k=>(k==='s
   if(!await Store.get('cur'))OLD=await Store.old();
   if(OLD)await migrate();
   if(phase!=='open')await enter();
-  Drive.after().catch(()=>{}).then(()=>{if(!OLD)return Share.after()}).catch(x=>toast(errText(x)));
+  if(Share.parse(location.hash)){history.replaceState({n:0},'',location.pathname+location.search);toast('هذا رابط من النظام القديم ولم يعد يعمل. اطلب من المسؤول رابطًا جديدًا خاصًا بك.')}
+  if(!guest)Drive.after().catch(()=>{}).then(()=>{if(!OLD){Share.retire();return Admin.push()}}).catch(x=>toast(errText(x)));
  }catch(x){storeErr=errText(x);phase='none';draw()}
  if('serviceWorker'in navigator&&location.protocol!=='file:'){
   const had=!!navigator.serviceWorker.controller;let re=false,pend=false,seen=Date.now();const offer=()=>toast('يتوفر إصدار أحدث من التطبيق.','تحديث',()=>location.reload());
-  navigator.serviceWorker.addEventListener('message',e=>{if(!e.data||!e.data.ver||re||e.data.ver==='tx2-v'+APP_VER)return;pend=true;if(importing||D||Docs.pending||Drive.busy||Share.busy)return;if(!acted||document.hidden){re=true;location.reload()}else offer()});
+  navigator.serviceWorker.addEventListener('message',e=>{if(!e.data||!e.data.ver||re||e.data.ver==='tx2-v'+APP_VER)return;pend=true;if(importing||D||Docs.pending||Drive.busy||Admin.busy||Access.busy||guest&&!member||dlg.open)return;if(!acted||document.hidden){re=true;location.reload()}else offer()});
   navigator.serviceWorker.addEventListener('controllerchange',()=>{if(had&&navigator.serviceWorker.controller)navigator.serviceWorker.controller.postMessage('ver')});
   navigator.serviceWorker.register('sw.js',{updateViaCache:'none'}).then(r=>{const ck=()=>r.update().catch(()=>{});ck();
    /* الآيفون يُبقي التطبيق مفتوحًا في الخلفية أيامًا: نبحث عن إصدار أحدث عند العودة إليه أيضًا */

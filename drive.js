@@ -50,7 +50,7 @@ async function signIn(next,silent,pend){
  if(silent)ls.set('tx2-gsilent',String(Date.now()));
  const q=new URLSearchParams({client_id:GC.clientId,redirect_uri:appUrl(),response_type:'token',scope:SCOPE,state:st,include_granted_scopes:'false'});
  if(silent)q.set('prompt','none');
- if(GL&&GL.email)q.set('login_hint',GL.email);
+ if(pend==='switch')q.set('prompt','select_account');else if(GL&&GL.email)q.set('login_hint',GL.email);
  go={silent:!!silent,at:Date.now()};if(GL)set('check');setTimeout(stay,Net.LIMIT);
  H.leaving();location.assign('https://accounts.google.com/o/oauth2/v2/auth?'+q);return true;
 }
@@ -169,8 +169,7 @@ async function check(manual){
 }
 return{
  init(h){H=h;addEventListener('pageshow',back);document.addEventListener('visibilitychange',()=>{if(!document.hidden)stay()});for(const k of['pointerdown','keydown'])addEventListener(k,touched,{capture:true,passive:true})},grab,signIn,token:tok,expired:tokClear,
- /* يلغي الربط على هذا الجهاز فقط، عند الانتقال إلى سجل مشترك */
- async drop(){tokClear();GL=null;await Store.set({glink:null});set('idle')},cfgOK,pick,link,check,
+ cfgOK,pick,link,check,
  /* نجح آخر اتصال بـ Google Drive منذ فتح التطبيق */
  get live(){return seen&&!!tok()},get link_(){return GL},get sync(){return sync},get busy(){return busy},get preset(){return preset},get conf(){return GC},hasToken:()=>!!tok(),
  async boot(){
@@ -186,7 +185,7 @@ return{
   if(r&&r.failed)return;
   if(r&&r.next==='pick')return pick();
   if(r&&r.next==='link'&&r.pend)return link(r.pend);
-  if(r&&(r.next==='share'||r.next==='unshare'))H.resume(r.next);
+  if(r&&r.next==='people')H.resume();
   if(GL&&(r||GL.auto!==false))return check(!!(r&&!r.silent));
  },
  poke(gap){if(GL&&GL.auto!==false&&tok()&&Date.now()-(GL.checked||0)>gap)check(false)},
