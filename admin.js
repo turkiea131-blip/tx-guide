@@ -32,7 +32,7 @@ const staff=c=>{const m=Docs.mapCols(c.cols);return['hf','cls','code','spec','hs
 function open(c){const w=staff(c),a=allowCols(c),rows=w?[]:c.rows.filter(r=>allowed(r,a)&&!secretRow(r)),fu={},i=c.map.fu;for(const k in c.fu||{})if(i<0||rows.some(r=>TX.norm(r[i])===TX.norm(k)))fu[k]=c.fu[k];return{rows,fu,staff:w,field:a.length>0,cut:c.rows.length-rows.length}}
 /* نسخة الاختبار (trial في config.js) ترسل بيانات وهمية دائمًا، فلا تصل المعاملات الحقيقية إلى الخادم التجريبي */
 const TRIAL=()=>!!(window.TX_CONFIG||{}).trial;
-let fake=null;
+let fake=null,none0=false;
 async function source(){
  if(!TRIAL())return H.data();
  if(!window.TX_DEMO)await new Promise((ok,no)=>{const s=document.createElement('script');s.src='demo.js';s.onload=ok;s.onerror=()=>no(new Error('تعذر تجهيز البيانات الوهمية.'));document.head.append(s)});
@@ -44,7 +44,7 @@ const sig=()=>{const c=H.data();return['allow1',TRIAL(),!!(adm&&adm.deny),c.v,JS
 const ready=()=>H.has()||TRIAL(),stale=()=>!!adm&&adm.n>0&&ready()&&adm.sig!==sig();
 async function push(){
  if(!Access.on||!stale()||busy||!navigator.onLine||H.importing()||!tk())return;
- busy=true;try{
+ busy=true;none0=false;try{
   /* وقت التغيير يتجدد فقط إذا تغيّرت معاملات هذا الجهاز. إعادة إرسال نسخة قديمة تحمل وقتها القديم، فيرفضها الخادم */
   const s=sig(),ver=(adm.last||adm.sig)===s?adm.ver||adm.at||1:Date.now(),k=await pack();if(adm.last!==s||adm.ver!==ver)await save({last:s,ver});
   /* لا شيء مسموح به: تُحذف النسخة السابقة من الخادم، فلا يبقى عند الموظفين ما سُحب السماح به */
@@ -52,7 +52,7 @@ async function push(){
   const key=Access.rnd(32),tag=Access.rnd(16),data=await Access.seal(k.p,key);
   if(data.length>MAX){await api('a.clear',{ver});throw new Error('المعاملات المسموح بها أكبر من سعة المشاركة (330 كيلوبايت بعد الضغط). لم تُرسل، وحُذفت النسخة السابقة من الخادم. قلّل المعاملات المسموح بمشاركتها.')}
   await api('a.push',{data,key,tag,at:k.at,ver},60000);await save({sig:s,at:Date.now(),cut:k.cut,sent:k.n,none:false,other:false,field:true});perr='';
- }catch(e){perr=e.auth?'':e.message;if(e.code==='nobody'){perr='';await save({n:0,sig:'',ends:[]})}if(e.code==='old'){perr='';await save({sig:sig(),other:true})}}finally{busy=false;H.changed()}
+ }catch(e){perr=e.auth?'':e.message;if(e.code==='nobody'){none0=true;perr='';await save({n:0,sig:'',ends:[]})}if(e.code==='old'){perr='';await save({sig:sig(),other:true})}}finally{busy=false;H.changed()}
 }
 
 /* ---------- القائمة ---------- */
@@ -124,7 +124,7 @@ ${D.people.length?`<div class="ppl">${[...D.people].sort((x,y)=>!!y.v-!!x.v||nea
 /* حالة الرابط العام من النظام القديم */
 const old=(li,b)=>Share.old?`<h2 class="sec">الرابط العام السابق</h2><ul class="panel set">${li('link',Access.on?'لم يُلغَ بعد':'سيُلغى بعد ربط الخادم',Access.on?(Share.err?H.E(Share.err)+' ':'')+'يُحذف ملفه من Google Drive ويبطل مفتاحه تلقائيًا بعد تسجيل الدخول.':'يُحذف ملفه من Google Drive ويبطل مفتاحه.',Access.on?tk()?b('إلغاء الآن','retire','red'):b('تسجيل الدخول','login'):'')}</ul>`:Share.gone?`<h2 class="sec">الرابط العام السابق</h2><ul class="panel set">${li('ok','أُلغي نهائيًا','حُذف ملفه من Google Drive وأُبطل مفتاحه.')}</ul>`:'';
 /* في نسخة الاختبار فقط: تجربة سحب السماح دون تعديل أي ملف */
-DO.deny=async()=>{if(!TRIAL())return;fake=null;await save({deny:!adm.deny});H.changed();await push();H.note(perr||(stale()?'سجّل الدخول لإكمال الإرسال.':adm.deny?'سُحب السماح، وحُذفت المعاملات من الخادم':'أُعيد السماح، وأُرسلت المعاملات'))};
+DO.deny=async()=>{if(!TRIAL())return;fake=null;await save({deny:!adm.deny});H.changed();await push();H.note(perr||(none0?'رفض الخادم حفظ النسخة: لا يوجد موظف بحساب فعّال.':!adm.n?'لا يوجد موظف بحساب فعّال، فلم يُرسل شيء.':stale()?'سجّل الدخول لإكمال الإرسال.':adm.deny?'سُحب السماح، وحُذفت المعاملات من الخادم':'أُعيد السماح، وأُرسلت المعاملات'))};
 DO.retire=async()=>H.note(await Share.retire()?'أُلغي الرابط العام السابق':'تعذر الإلغاء. '+(Share.err||'أعد المحاولة.'));
 return{
  secretRow,share:open,init(h){H=h;/* دعوة معلقة: تُحدَّث القائمة كل 15 ثانية حتى يظهر الجهاز المنتظر */setInterval(()=>{if(D&&H.here()&&D.people.some(p=>p.st==='new'&&p.cx>Date.now()||p.st==='on'&&!p.live&&!p.v))load()},15000)},async boot(){adm=await Store.get('adm')||null},view,load,push,
