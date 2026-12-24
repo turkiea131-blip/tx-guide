@@ -19,7 +19,7 @@ function fit(){
  const alone=navigator.standalone===true||matchMedia('(display-mode:standalone)').matches,g=alone&&innerHeight>innerWidth?screen.height-innerHeight:0,on=/iPhone|iPad|iPod/.test(navigator.userAgent)&&g>0&&g<=80;
  root.classList.toggle('gapfix',on);root.style.setProperty('--gap',(on?g:0)+'px');
 }
-/* رابط مستفيد مفتوح في Safari: بدون ملف التثبيت يحفظ الآيفون العنوان الحالي كاملًا، فيفتح التطبيق المثبّت على شاشة التفعيل مباشرة */
+/* رابط موظف مفتوح في Safari: بدون ملف التثبيت يحفظ الآيفون العنوان الحالي كاملًا، فيفتح التطبيق المثبّت على شاشة التفعيل مباشرة */
 if(/^#a=/.test(location.hash)&&navigator.standalone!==true&&(/iPhone|iPad|iPod/.test(navigator.userAgent)||/Macintosh/.test(navigator.userAgent)&&navigator.maxTouchPoints>1))document.querySelector('link[rel=manifest]')?.remove();
 fit();addEventListener('resize',fit);addEventListener('pageshow',fit);
 return{get value(){return cur},set(v){cur=v;try{v==='auto'?localStorage.removeItem(K):localStorage.setItem(K,v)}catch(e){}apply()}};

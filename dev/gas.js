@@ -1,5 +1,5 @@
 /* محاكاة محلية لخدمات Google Apps Script، تشغّل server/Code.gs نفسه دون تعديل. تعمل في Node وفي صفحة التجربة.
-   رموز دخول وهمية: ADMIN-TOKEN للمسؤول، وOTHER-TOKEN لحساب آخر، وFOREIGN-TOKEN صادر لتطبيق آخر. */
+   هوية موظف وهمية: idToken('a@example.com') تُقبل هنا فقط. رموز دخول وهمية: ADMIN-TOKEN للمسؤول، وOTHER-TOKEN لحساب آخر، وFOREIGN-TOKEN صادر لتطبيق آخر. */
 (root=>{
 'use strict';
 const te=new TextEncoder(),td=new TextDecoder();
@@ -30,6 +30,7 @@ function makeGas(code,o={}){
    base64EncodeWebSafe:b=>btoa(String.fromCharCode(...uns(b))).replace(/\+/g,'-').replace(/\//g,'_'),base64DecodeWebSafe:s=>{if(s.length%4)throw new Error('Could not decode string.');return signed(Uint8Array.from(atob(s.replace(/-/g,'+').replace(/_/g,'/')),c=>c.charCodeAt(0)))}},
   UrlFetchApp:{fetch(u,q={}){
    const x=new URL(u),m=q.method||'get',au=((q.headers||{}).Authorization||'').slice(7);log.push(m+' '+x.pathname);
+   if(x.pathname==='/tokeninfo'&&x.searchParams.has('id_token')){if(o.down)return J({},503);try{const[,b,s]=x.searchParams.get('id_token').split('.'),j=JSON.parse(td.decode(Uint8Array.from(atob(b.replace(/-/g,'+').replace(/_/g,'/')),c=>c.charCodeAt(0))));if(s==='FAKE'&&j.exp*1000>now())return J({...j,exp:String(j.exp),email_verified:String(j.email_verified)})}catch(e){}return J({error:'invalid_token'},400)}
    if(x.pathname==='/tokeninfo'){const t=TK[x.searchParams.get('access_token')];return t?J({aud:t[0],expires_in:'3000'}):J({error:'invalid_token'},400)}
    if(x.pathname==='/drive/v3/about')return TK[au]?J({user:{emailAddress:TK[au][1]}}):J({},401);
    if(au!=='SERVER')return J({},401);const id=x.pathname.split('/files/')[1];
@@ -38,5 +39,7 @@ function makeGas(code,o={}){
  const api=new Function(...Object.keys(env),code+'\nreturn{doGet,doPost,setup}')(...Object.values(env));if(!o.raw)api.setup();
  return{post:s=>api.doPost({postData:{contents:s}}).t,setup:api.setup,props:P,files:F,log,skip(ms){skew+=ms},now};
 }
-root.makeGas=makeGas;root.gasCrypto={sha256,hmac};if(typeof module!=='undefined')module.exports={makeGas,sha256,hmac};
+/* رمز هوية وهمي بصيغة رموز Google */
+const idToken=(email,x={})=>{const b=v=>btoa(String.fromCharCode(...te.encode(JSON.stringify(v)))).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,''),n=Math.floor(Date.now()/1000);return b({alg:'RS256'})+'.'+b({iss:'https://accounts.google.com',aud:'122422889674-i02nv60tbjnk1jv57ln8ouv1jcpnasfi.apps.googleusercontent.com',sub:'1'+[...sha256(te.encode(email.toLowerCase()))].slice(0,8).join(''),email,email_verified:true,iat:n,exp:n+3600,...x})+'.FAKE'};
+root.makeGas=makeGas;root.idToken=idToken;root.gasCrypto={sha256,hmac};if(typeof module!=='undefined')module.exports={makeGas,idToken,sha256,hmac};
 })(typeof self!=='undefined'?self:globalThis);

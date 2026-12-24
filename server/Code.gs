@@ -1,9 +1,9 @@
 /* خادم المشاركة الآمنة لدليل المعاملات. يعمل في Google Apps Script داخل حساب صاحب السجل.
    - لا يوجد في هذا الملف أي سر أو بيانات. الأسرار في «خصائص البرنامج» داخل حساب صاحب السجل فقط.
-   - المستفيد: يفعّل رابطه مرة واحدة برمز يستخدم مرة واحدة، ثم يوقّع كل طلب بمفتاح جهازه (HMAC-SHA256).
-     الخادم يتحقق من التوقيع والوقت وعدم التكرار والصلاحية قبل إرسال أي معاملة.
+   - الموظف: دعوته مرتبطة بحساب Google الذي سجّله المسؤول. يفعّلها مرة واحدة برمز يستخدم مرة واحدة، ثم يوقّع كل طلب
+     بمفتاح جهازه (HMAC-SHA256) ويرفق هوية Google. الخادم يتحقق من الحساب والتوقيع والوقت وعدم التكرار والصلاحية مع كل طلب.
    - المسؤول: يثبت هويته برمز دخول Google صادر لهذا التطبيق وللحساب المالك نفسه، ويُتحقق منه هنا.
-   - نسخة المعاملات محفوظة مشفّرة في تخزين هذا المشروع الخاص، ولا يصل المستفيد إليها إلا بعد التحقق.
+   - نسخة المعاملات محفوظة مشفّرة في تخزين هذا المشروع الخاص، ولا يصل الموظف إليها إلا بعد التحقق.
    - لا صلاحية لهذا البرنامج على Google Drive: لا يقرأ ملف Excel ولا أي ملف، ولا يعدّل ولا يحذف. */
 var CLIENT_ID = '122422889674-i02nv60tbjnk1jv57ln8ouv1jcpnasfi.apps.googleusercontent.com';
 var DRIFT = 5 * 60000, TRIES = 5, MAX_PEOPLE = 100, MAX_DATA = 330000, PART = 8500, PAGE = 7000, PAGES = 12;
@@ -17,7 +17,7 @@ function setup() {
   return me;
 }
 
-function doGet() { return out({ ok: true, v: 1 }); }
+function doGet() { return out({ ok: true, v: 2 }); }
 function doPost(e) {
   try {
     var raw = String(e && e.postData && e.postData.contents || '');
@@ -38,14 +38,17 @@ function doPost(e) {
   }
 }
 var OPS = {
-  /* ---------- المستفيد ---------- */
+  /* ---------- الموظف ---------- */
   act: function (q) {
     need(id(q.g) && tok(q.l, 22) && /^[A-HJ-NP-Z2-9]{8}$/.test(q.c) && tok(q.s, 43));
+    var u = identity(q.it);
     return locked(function () {
       var g = person(q.g);
       if (!g || !same(sha('L|' + q.g + '|' + q.l), g.lh)) fail('link');
       if (g.st === 'off') fail('revoked');
       if (g.exp && Date.now() >= g.exp) fail('expired');
+      /* الحساب قبل الرمز: حساب غير مصرح له لا يعرف حالة الرمز ولا يستهلك محاولاته */
+      if (!mine(u, g)) { note('account', g, u.m, 600); fail('account'); }
       if (g.st === 'on') { note('second', g, kind(q.d), 600); fail('used'); }
       if (g.st === 'lock') fail('locked');
       if (Date.now() > g.cx) fail('codeold');
@@ -54,7 +57,7 @@ var OPS = {
         keep(g); log(g.st === 'lock' ? 'lock' : 'code', g, kind(q.d));
         if (g.st === 'lock') fail('locked'); fail('code', TRIES - g.tries);
       }
-      g.st = 'on'; g.ch = ''; g.tries = 0; g.dev = { s: q.s, k: kind(q.d), at: Date.now() };
+      g.st = 'on'; g.ch = ''; g.tries = 0; g.dev = { s: q.s, k: kind(q.d), at: Date.now(), u: u.s };
       keep(g); seen(g.id); log('act', g, g.dev.k);
       return { name: g.name, exp: g.exp };
     });
@@ -80,14 +83,14 @@ var OPS = {
     return { people: people().map(view), log: logs(), tag: c.tag || '', at: c.at || 0 };
   },
   'a.add': function (q) {
-    need(id(q.g) && hash(q.lh) && hash(q.ch)); var name = text(q.name, 60), who = text(q.who, 80); need(name && who);
+    need(id(q.g) && hash(q.lh) && hash(q.ch)); var name = text(q.name, 60), who = text(q.mail, 80).toLowerCase(); need(name && /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(who));
     return locked(function () {
       if (person(q.g)) fail('bad'); if (people().length >= MAX_PEOPLE) fail('full');
       var g = { id: q.g, name: name, who: who, at: Date.now(), exp: until(q.exp), st: 'new', lh: q.lh, ch: q.ch, cx: codeEnd(q.cx), tries: 0, dev: null };
       keep(g); log('add', g); return { person: view(g) };
     });
   },
-  /* رابط ورمز جديدان للمستفيد نفسه: يبطل الجهاز السابق والرابط السابق فورًا */
+  /* رابط ورمز جديدان للموظف نفسه: يبطل الجهاز السابق والرابط السابق فورًا */
   'a.new': function (q) {
     need(id(q.g) && hash(q.lh) && hash(q.ch));
     return locked(function () {
@@ -127,8 +130,25 @@ function device(q) {
   var c = CacheService.getScriptCache(), k = 'N' + g.id + m.n;
   if (c.get(k)) fail('replay'); c.put(k, '1', 2 * DRIFT / 1000 + 60);
   if (g.exp && Date.now() >= g.exp) fail('expired');
+  var u = identity(q.it);
+  if (!mine(u, g) || g.dev.u !== u.s) { locked(function () { note('account', g, u.m, 600); }); fail('account'); }
   return { g: g, m: m };
 }
+/* هوية الموظف: رمز هوية موقّع من Google وصادر لهذا التطبيق. تُحفظ نتيجة التحقق 10 دقائق كحد أقصى ببصمة الرمز فقط */
+function identity(t) {
+  if (typeof t !== 'string' || t.length > 4096 || !/^[\w-]+\.[\w-]+\.[\w-]+$/.test(t)) fail('auth');
+  var c = CacheService.getScriptCache(), k = 'U' + sha('U|' + t), v = JSON.parse(c.get(k) || 'null');
+  if (v && v.x > Date.now()) return v;
+  var r = UrlFetchApp.fetch('https://oauth2.googleapis.com/tokeninfo?id_token=' + encodeURIComponent(t), { muteHttpExceptions: true }), n = r.getResponseCode();
+  if (n === 400 || n === 401) fail('auth'); if (n !== 200) fail('server');
+  var j = JSON.parse(r.getContentText()), x = +j.exp * 1000;
+  if (j.aud !== CLIENT_ID || (j.iss !== 'https://accounts.google.com' && j.iss !== 'accounts.google.com') || String(j.email_verified) !== 'true' || !j.email || !j.sub || !(x > Date.now())) fail('auth');
+  v = { m: String(j.email).toLowerCase(), s: String(j.sub), x: x };
+  c.put(k, JSON.stringify(v), Math.max(1, Math.min(600, Math.floor((x - Date.now()) / 1000)))); return v;
+}
+/* بريد Gmail واحد مهما اختلفت نقاطه */
+function box(m) { var p = String(m || '').toLowerCase().trim().split('@'); if (p.length !== 2) return ''; if (/^(gmail|googlemail)\.com$/.test(p[1])) return p[0].split('+')[0].replace(/\./g, '') + '@gmail.com'; return p[0] + '@' + p[1]; }
+function mine(u, g) { var a = box(u.m); return !!a && a === box(g.who); }
 /* رمز الدخول يجب أن يصدر لهذا التطبيق وللحساب المالك. نتيجة التحقق تُحفظ 5 دقائق ببصمة الرمز فقط */
 function admin(t) {
   if (typeof t !== 'string' || t.length < 10 || t.length > 4096) fail('admin');

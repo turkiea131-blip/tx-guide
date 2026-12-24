@@ -1,5 +1,6 @@
-/* المشاركة الآمنة: الاتصال بالخادم (server/Code.gs)، ووضع المستفيد على جهازه.
-   - الرابط #a=<المستفيد>.<رمز الرابط> لا يفتح شيئًا وحده. يلزم رمز تفعيل يستخدم مرة واحدة، والخادم يقبل جهازًا واحدًا.
+/* المشاركة الآمنة: الاتصال بالخادم (server/Code.gs)، ووضع الموظف على جهازه.
+   - الرابط #a=<الموظف>.<رمز الرابط> لا يفتح شيئًا وحده. يلزم الدخول بحساب Google الذي سجّله المسؤول، ورمز تفعيل
+     يستخدم مرة واحدة، والخادم يقبل جهازًا واحدًا. كل طلب يحمل هوية Google، والخادم هو من يتحقق منها.
    - عند التفعيل يُنشأ مفتاح خاص بهذا الجهاز، ويُحفظ بصيغة لا يمكن استخراجها، ويوقّع كل طلب.
    - لا تُعرض المعاملات إلا بعد موافقة الخادم، وتبقى في الذاكرة فقط: لا تُكتب في التخزين ولا في الذاكرة المؤقتة.
    مفتاح التخزين: acc (هوية الجهاز فقط، دون أي معاملة). */
@@ -10,9 +11,10 @@ const LEASE=300000,EVERY=120000,AWAY=30000;
 const MSG={bad:'رفض الخادم الطلب. حدّث التطبيق ثم أعد المحاولة.',server:'حدث خطأ في الخادم. أعد المحاولة بعد قليل.',busy:'الخادم مشغول الآن. أعد المحاولة بعد لحظات.',
  link:'هذا الرابط غير صحيح أو أُبطل. اطلب رابطًا جديدًا من المسؤول.',used:'هذا الرابط مفعّل على جهاز آخر، ولا يعمل على جهازين. اطلب من المسؤول رابطًا خاصًا بك.',codeold:'انتهت مدة رمز التفعيل. اطلب رابطًا ورمزًا جديدين من المسؤول.',locked:'أُقفل الرمز بعد 5 محاولات خاطئة. اطلب رابطًا ورمزًا جديدين من المسؤول.',
  revoked:'ألغى المسؤول صلاحيتك، ولم تعد المعاملات متاحة على هذا الجهاز.',expired:'انتهت مدة صلاحيتك. اطلب من المسؤول تمديدها.',device:'لم يعد هذا الجهاز معتمدًا. قد يكون المسؤول أصدر رابطًا جديدًا لك.',clock:'وقت الجهاز غير صحيح. اضبطه تلقائيًا من إعدادات الجهاز ثم أعد المحاولة.',replay:'رُفض طلب مكرر. أعد المحاولة.',
- admin:'هذا الحساب ليس حساب المسؤول عن السجل.',setup:'لم يكتمل إعداد خادم المشاركة بعد.',full:'بلغت القائمة حدها الأعلى (100). احذف مستفيدين أُلغيت صلاحياتهم.',gone:'لم يعد هذا المستفيد في القائمة.'};
-const FINAL=['revoked','device','expired','link'];
-let H=null,acc=null,link=null,st={k:'off'},busy=null,lease=0,tag='',exp=0,at=0,skew=0,gen=0,left=0,trust=false,busyGen=0;
+ auth:'سجّل الدخول بحساب Google للمتابعة.',account:'هذه الدعوة ليست لهذا الحساب. ادخل بحساب Google الذي سجّله المسؤول لك.',
+ admin:'هذا الحساب ليس حساب المسؤول عن السجل.',setup:'لم يكتمل إعداد خادم المشاركة بعد.',full:'بلغت القائمة حدها الأعلى (100). احذف موظفين أُلغيت صلاحياتهم.',gone:'لم يعد هذا الموظف في القائمة.'};
+const FINAL=['revoked','device','expired','link','account'];
+let boot_='',H=null,acc=null,link=null,st={k:'off'},busy=null,lease=0,tag='',exp=0,at=0,skew=0,gen=0,left=0,trust=false,busyGen=0,me=null,ret=null,going=0,act=0;
 
 /* ---------- أدوات ---------- */
 const te=new TextEncoder(),C=()=>crypto.subtle;
@@ -49,7 +51,7 @@ async function call(o,ms=25000){
 const err=(c,j)=>{const e=new Error(MSG[c]||MSG.server);e.code=c;if(j){e.left=j.left;e.now=j.now}return e};
 async function signed(op,x,again){
  const a=acc,p=JSON.stringify({op,t:Date.now()+skew,n:rnd(16),...x}),s=b64(await C().sign('HMAC',a.key,te.encode(p)));
- try{return await call({op,g:a.g,p,s})}catch(e){if(e.code==='clock'&&e.now&&!again){skew=e.now-Date.now();return signed(op,x,true)}throw e}
+ try{return await call({op,g:a.g,p,s,it:me?me.t:''})}catch(e){if(e.code==='clock'&&e.now&&!again){skew=e.now-Date.now();return signed(op,x,true)}throw e}
 }
 
 /* ---------- الرابط ---------- */
@@ -59,6 +61,31 @@ const ios=()=>/iPhone|iPad|iPod/.test(navigator.userAgent)||/Macintosh/.test(nav
 const kind=()=>{const u=navigator.userAgent;return/iPhone|iPod/.test(u)?'iphone':/iPad/.test(u)||/Macintosh/.test(u)&&navigator.maxTouchPoints>1?'ipad':/Android/.test(u)?'android':/Windows/.test(u)?'windows':/Macintosh/.test(u)?'mac':'other'};
 /* الرابط يبقى في العنوان على الآيفون حتى تُضاف الأيقونة، ويُمسح في غيره بعد التفعيل */
 const clean=()=>{if(parse(location.hash)&&(!ios()||alone()))history.replaceState(history.state,'',location.pathname+location.search)};
+
+/* ---------- حساب الموظف ---------- */
+/* رمز هوية من Google (ساعة كحد أقصى): بريد الحساب فقط، دون أي صلاحية على ملفاته. يبقى حتى إغلاق التطبيق ولا يفتح شيئًا دون مفتاح الجهاز */
+const KEY='tx2-id',ss={get(){try{return JSON.parse(sessionStorage.getItem(KEY))}catch(e){return null}},set(v){try{v?sessionStorage.setItem(KEY,JSON.stringify(v)):sessionStorage.removeItem(KEY)}catch(e){}}};
+const good=(ms=30000)=>!!me&&me.exp-Date.now()>ms;
+const setMe=v=>{me=v;ss.set(v)};
+async function login(silent,pick){
+ if(!navigator.onLine)return stop(Net.lost('لا يوجد اتصال بالإنترنت.'));
+ const s='m.'+rnd(16),nonce=rnd(16),q=new URLSearchParams({client_id:TX_CONFIG.clientId,redirect_uri:location.origin+location.pathname.replace(/index\.html$/,''),response_type:'id_token',scope:'openid email',nonce,state:s});
+ if(silent)q.set('prompt','none');else if(pick||!acc||!acc.mail)q.set('prompt','select_account');if(!pick&&acc&&acc.on&&acc.mail)q.set('login_hint',acc.mail);
+ try{await Store.set({glog:{s,nonce,silent:!!silent,at:Date.now(),l:link?link.s:'',trust}})}catch(e){return H.note('تعذر بدء تسجيل الدخول: '+e.message)}
+ const my=going=Date.now();setTimeout(()=>{if(going===my){going=0;try{window.stop()}catch(e){}needLogin('لم تفتح صفحة تسجيل الدخول. أعد المحاولة.')}},Net.LIMIT);
+ if(!link)set('wait');H.leaving();location.assign('https://accounts.google.com/o/oauth2/v2/auth?'+q);
+}
+const needLogin=m=>{if(link)return set('code',{m:m||''});drop();set('login',{m:m||''})};
+/* رد Google يحمل حالة تبدأ بـ m. حتى لا يختلط بدخول المسؤول إلى Google Drive. يُمسح من العنوان فورًا */
+function grab(){const q=new URLSearchParams(location.hash.slice(1));if(!/^m\./.test(q.get('state')||'')||!(q.has('id_token')||q.has('error')))return;ret=q;history.replaceState(history.state,'',location.pathname+location.search)}
+async function finish(){
+ const v=ss.get();if(v&&v.exp>Date.now())me=v;if(!ret)return'';
+ const q=ret,p=await Store.get('glog');ret=null;await Store.set({glog:null});
+ if(!p||p.s!==q.get('state')||Date.now()-p.at>6e5)return'تم تجاهل رد تسجيل دخول غير متوقع.';
+ if(p.l){history.replaceState(history.state,'',location.pathname+location.search+'#a='+p.l);trust=!!p.trust}
+ if(q.has('error'))return p.silent?'انتهت جلسة حسابك. سجّل الدخول للمتابعة.':q.get('error')==='access_denied'?'أُلغي تسجيل الدخول.':'تعذر تسجيل الدخول بحساب Google.';
+ try{const t=q.get('id_token'),j=JSON.parse(new TextDecoder().decode(un64(t.split('.')[1])));if(j.nonce!==p.nonce||j.aud!==TX_CONFIG.clientId||!j.email)throw 0;setMe({t,mail:String(j.email),exp:Date.now()+Math.min(3600,j.exp-j.iat)*1000});return''}catch(e){return'تعذر التحقق من رد Google. أعد المحاولة.'}
+}
 
 /* ---------- الحالة ---------- */
 const set=(k,o)=>{st={k,...o};H.changed()};
@@ -79,13 +106,13 @@ async function activate(v){
  if(acc&&!acc.on&&acc.g===l.g&&await signed('ping',{}).then(()=>true,()=>false))return done(acc,'');
  const raw=crypto.getRandomValues(new Uint8Array(32)),n={g:l.g,on:false,name:'',ig:[l.s,(parse(location.hash)||l).s],key:await C().importKey('raw',raw,{name:'HMAC',hash:'SHA-256'},false,['sign'])};
  if(!(was&&was.on)){acc=n;await Store.set({acc:n})}
- try{const r=await call({op:'act',g:l.g,l:l.l,c,s:b64(raw),d:kind()});return done(n,r.name)}
+ try{const r=await call({op:'act',g:l.g,l:l.l,c,s:b64(raw),d:kind(),it:me?me.t:''});return done(n,r.name)}
  catch(e){
   if(!e.code){const o=acc;acc=n;if(await signed('ping',{}).then(()=>true,()=>false))return done(n,'');acc=o}
   if(e.code==='code'){const k=e.left;throw new Error('الرمز غير صحيح. '+(k===1?'بقيت محاولة واحدة.':k===2?'بقيت محاولتان.':`بقيت ${k} محاولات.`))}throw e;
  }finally{raw.fill(0)}
 }
-async function done(n,name){acc={...n,on:true,name:name||n.name||''};await Store.set({acc});link=null;clean();H.start();await refresh();return true}
+async function done(n,name){acc={...n,on:true,name:name||n.name||'',mail:me?me.mail:''};await Store.set({acc});link=null;clean();H.start();await refresh();return true}
 
 /* التحقق من الخادم. عند أول فتح تصل المعاملات في الرد نفسه، وبعدها تحقق خفيف ما لم يصدر المسؤول نسخة أحدث */
 function refresh(manual){
@@ -94,6 +121,7 @@ function refresh(manual){
 }
 async function run(manual){
  if(!acc||!acc.on)return;const my=gen;
+ if(!good())return login(true);
  if(!lease)set('wait');else H.sync();
  try{
   let r;if(lease){r=await signed('ping',{});if(my!==gen)return;if(r.tag!==tag)r=await signed('open',{have:tag});else r.same=true}else r=await signed('open',{});
@@ -104,6 +132,7 @@ async function run(manual){
   if(manual&&tag)H.note(o?'وصلت أحدث نسخة من المعاملات.':'لديك أحدث نسخة، وصلاحيتك سارية.');
  }catch(e){
   if(my!==gen)return;
+  if(e.code==='auth'){setMe(null);return needLogin()}
   if(FINAL.includes(e.code)||!fresh())return stop(e);
   if(manual)H.note(e.message);
  }
@@ -114,7 +143,10 @@ function tick(){
  if(!acc||!acc.on||!lease)return;
  if(exp&&Date.now()+skew>=exp)return stop(err('expired'));
  if(!fresh())return stop(Net.lost('انقطع الاتصال، ولم يمكن التحقق من صلاحيتك.'));
- if(!document.hidden&&Date.now()-lease>EVERY)refresh();
+ if(document.hidden||going)return;
+ /* تجديد الهوية: أثناء توقف المستخدم قبل انتهائها بعشر دقائق، أو قبيل انتهائها */
+ if(!good(90000)||!good(6e5)&&Date.now()-act>60000)return login(true);
+ if(Date.now()-lease>EVERY)refresh();
 }
 function seen(){
  if(!acc||!acc.on)return;
@@ -126,34 +158,37 @@ function seen(){
 
 /* ---------- الشاشات ---------- */
 function view(){
+ const who=()=>`<p class="hint">حسابك: <bdi dir="ltr">${H.E(me.mail)}</bdi></p>`,say=st.m&&/^(code|login)$/.test(st.k)?`<p class="err" role="alert">${H.E(st.m)}</p>`:'';
  const{I,E,ID}=H,box=(ic,h,p,b='')=>`<div class="nar start gst"><header>${ID}</header><section class="panel">${I(ic)}<h2>${h}</h2>${p}${b?`<div class="c1">${b}</div>`:''}</section></div>`,btn=(l,a,c='')=>`<button class="btn ${c}" data-ac="${a}">${l}</button>`,P=t=>`<p>${t}</p>`;
  if(st.k==='wait')return box('shield','جارٍ التحقق من صلاحيتك',P('تظهر المعاملات بعد موافقة الخادم.')+'<i class="ld" aria-hidden="true"></i>');
  if(st.k==='ios')return box('phone','أضف التطبيق إلى الشاشة الرئيسية أولًا',P('التفعيل يعمل مرة واحدة وعلى جهاز واحد، وتطبيق الشاشة الرئيسية على الآيفون منفصل عن Safari. لذلك فعّله من الأيقونة:')+'<ol><li>اضغط زر المشاركة في Safari.</li><li>اختر «إضافة إلى الشاشة الرئيسية».</li><li>افتح الأيقونة الجديدة وأدخل رمز التفعيل.</li></ol>',btn('المتابعة في المتصفح دون أيقونة','trust'));
  if(st.k==='code'){
-  if(st.e==='own')return box('warn','على هذا الجهاز سجل خاص به',P('رابط المستفيد يُفعّل على جهاز لا يحتوي على سجل معاملات أو دليل ممارسين. افتحه على الجهاز المخصص له.'),btn('الرجوع إلى سجلي','quit','p'));
-  return box('lock','تفعيل هذا الجهاز',P('أدخل رمز التفعيل الذي أرسله لك المسؤول. يُستخدم الرمز مرة واحدة، ويعمل الرابط بعدها على هذا الجهاز فقط.')+`<form data-acf><label>رمز التفعيل<input class="fld code" name="c" dir="ltr" autocomplete="one-time-code" autocapitalize="characters" spellcheck="false" maxlength="12" placeholder="XXXX-XXXX" required></label><p class="err" role="alert"></p><button class="btn p">تفعيل الجهاز</button></form>`,acc&&acc.on?btn('الرجوع دون تفعيل','back'):'');
+  if(st.e==='own')return box('warn','على هذا الجهاز سجل خاص به',P('رابط الموظف يُفعّل على جهاز لا يحتوي على سجل معاملات أو دليل ممارسين. افتحه على الجهاز المخصص له.'),btn('الرجوع إلى سجلي','quit','p'));
+  if(!good())return box('shield','سجّل الدخول بحسابك',P('هذه الدعوة خاصة بحساب Google الذي سجّله المسؤول لك، ولا تعمل بأي حساب آخر. يصلنا بريد الحساب فقط، دون أي صلاحية على ملفاتك.')+say,btn('المتابعة بحساب Google','login','p')+(acc&&acc.on?btn('الرجوع دون تفعيل','back'):''));
+  return box('lock','تفعيل هذا الجهاز',who()+P('أدخل رمز التفعيل الذي أرسله لك المسؤول. يُستخدم الرمز مرة واحدة، ويعمل الرابط بعدها على هذا الجهاز فقط.')+`<form data-acf><label>رمز التفعيل<input class="fld code" name="c" dir="ltr" autocomplete="one-time-code" autocapitalize="characters" spellcheck="false" maxlength="12" placeholder="XXXX-XXXX" required></label><p class="err" role="alert"></p><button class="btn p">تفعيل الجهاز</button></form>`,btn('الدخول بحساب آخر','switch')+(acc&&acc.on?btn('الرجوع دون تفعيل','back'):''));
  }
+ if(st.k==='login')return box('shield','سجّل الدخول للمتابعة',P('تظهر المعاملات بعد التحقق من حسابك وصلاحيتك.')+say,btn('المتابعة بحساب Google','login','p')+btn('الدخول بحساب آخر','switch'));
  if(st.k==='empty')return box('files','لا توجد معاملات متاحة الآن',P(`صلاحيتك سارية${acc.name?'، '+E(acc.name):''}. تظهر المعاملات عندما يرسل المسؤول نسخة منها.`),btn('إعادة المحاولة','retry','p'));
- if(st.k==='stop')return box(st.net?'off':'lock',st.net?'يلزم الاتصال بالإنترنت':st.c==='revoked'?'أُلغيت صلاحيتك':st.c==='expired'?'انتهت صلاحيتك':st.c==='device'?'الجهاز غير معتمد':'تعذر التحقق من الصلاحية',P(E(st.m))+(st.net?P('لا تُحفظ المعاملات على هذا الجهاز، وتظهر بعد التحقق من صلاحيتك.'):''),st.fin?btn('لدي رابط جديد','paste','p')+btn('إعادة المحاولة','retry')+btn('إزالة التفعيل من هذا الجهاز','forget'):btn('إعادة المحاولة','retry','p')+btn('لدي رابط جديد','paste'));
+ if(st.k==='stop')return box(st.net?'off':'lock',st.net?'يلزم الاتصال بالإنترنت':st.c==='revoked'?'أُلغيت صلاحيتك':st.c==='expired'?'انتهت صلاحيتك':st.c==='device'?'الجهاز غير معتمد':st.c==='account'?'حساب غير مصرح له':'تعذر التحقق من الصلاحية',P(E(st.m))+(st.net?P('لا تُحفظ المعاملات على هذا الجهاز، وتظهر بعد التحقق من صلاحيتك.'):''),st.c==='account'?btn('الدخول بحساب آخر','switch','p')+btn('لدي رابط جديد','paste'):st.fin?btn('لدي رابط جديد','paste','p')+btn('إعادة المحاولة','retry')+btn('إزالة التفعيل من هذا الجهاز','forget'):btn('إعادة المحاولة','retry','p')+btn('لدي رابط جديد','paste'));
  return'';
 }
 const DO={
- trust(){trust=true;start(link)},retry(){refresh()},back(){link=null;clean();refresh()},
+ trust(){trust=true;start(link)},login(){login(false)},switch(){login(false,true)},retry(){refresh()},back(){link=null;clean();refresh()},
  quit(){link=null;history.replaceState(history.state,'',location.pathname+location.search);set('off');H.leave()},
- paste(){H.ask({title:'فتح رابط مستفيد',text:'الصق الرابط الذي أرسله لك المسؤول.',fields:[{n:'u',l:'رابط المستفيد',dir:'ltr'}],ok:'متابعة',run:async o=>{const x=parse(o.u);if(!x)throw new Error(Share.parse(o.u)?'هذا رابط من النظام القديم وقد أُلغي. اطلب رابطًا جديدًا من المسؤول.':'الرابط غير صحيح. انسخه كاملًا من الرسالة.');if(!sid())throw err('setup');trust=true;setTimeout(()=>{H.enter();start(x)})}})},
- forget(){H.ask({title:'إزالة التفعيل من هذا الجهاز؟',text:'تختفي المعاملات من هذا الجهاز، ولا يمكن فتحها عليه إلا برابط ورمز جديدين من المسؤول.',ok:'إزالة التفعيل',danger:true,run:async()=>{await Store.set({acc:null});acc=null;drop();history.replaceState(null,'',location.pathname);location.reload()}})}
+ paste(){H.ask({title:'فتح رابط موظف',text:'الصق الرابط الذي أرسله لك المسؤول.',fields:[{n:'u',l:'رابط الموظف',dir:'ltr'}],ok:'متابعة',run:async o=>{const x=parse(o.u);if(!x)throw new Error(Share.parse(o.u)?'هذا رابط من النظام القديم وقد أُلغي. اطلب رابطًا جديدًا من المسؤول.':'الرابط غير صحيح. انسخه كاملًا من الرسالة.');if(!sid())throw err('setup');trust=true;setTimeout(()=>{H.enter();start(x)})}})},
+ forget(){H.ask({title:'إزالة التفعيل من هذا الجهاز؟',text:'تختفي المعاملات من هذا الجهاز، ولا يمكن فتحها عليه إلا برابط ورمز جديدين من المسؤول.',ok:'إزالة التفعيل',danger:true,run:async()=>{await Store.set({acc:null});acc=null;setMe(null);drop();history.replaceState(null,'',location.pathname);location.reload()}})}
 };
 async function submit(f){
  const e=f.querySelector('.err'),b=f.querySelector('.btn');e.textContent='';b.disabled=true;b.textContent='جارٍ التفعيل';
- try{await activate(f.c.value)}catch(x){if(f.isConnected){e.textContent=x.message;b.disabled=false;b.textContent='تفعيل الجهاز'}}
+ try{await activate(f.c.value)}catch(x){if(x.code==='auth'){setMe(null);return needLogin(x.message)}if(f.isConnected){e.textContent=x.message;b.disabled=false;b.textContent='تفعيل الجهاز'}}
 }
 return{
- init(h){H=h;addEventListener('hashchange',()=>{const x=parse(location.hash);if(x&&sid()&&!(acc&&acc.on&&acc.ig.includes(x.s))){H.enter();start(x)}});document.addEventListener('visibilitychange',seen);addEventListener('pageshow',e=>{if(e.persisted&&acc&&acc.on){drop();set('wait');refresh()}});addEventListener('online',()=>{if(st.k==='stop'&&!st.fin)refresh()});setInterval(tick,3000)},
- /* يعيد true إذا كان هذا الجهاز جهاز مستفيد */
- async boot(){acc=await Store.get('acc')||null;const x=parse(location.hash);link=sid()&&x&&!(acc&&acc.on&&acc.ig.includes(x.s))?x:null;return!!(acc&&acc.on||link)},
- begin(){return link?start(link):refresh()},
+ init(h){H=h;addEventListener('hashchange',()=>{const x=parse(location.hash);if(x&&sid()&&!(acc&&acc.on&&acc.ig.includes(x.s))){H.enter();start(x)}});document.addEventListener('visibilitychange',seen);for(const t of['pointerdown','keydown'])addEventListener(t,()=>{act=Date.now()},{passive:true});addEventListener('pageshow',e=>{if(e.persisted&&going){going=0;return needLogin()}if(e.persisted&&acc&&acc.on){drop();set('wait');refresh()}});addEventListener('online',()=>{if(st.k==='stop'&&!st.fin)refresh()});setInterval(tick,3000)},
+ /* يعيد true إذا كان هذا الجهاز جهاز موظف */
+ grab,async boot(){acc=await Store.get('acc')||null;const m=await finish();if(m)boot_=m;const x=parse(location.hash);link=sid()&&x&&!(acc&&acc.on&&acc.ig.includes(x.s))?x:null;return!!(acc&&acc.on||link)},
+ begin(){const m=boot_;boot_='';if(link){start(link);if(m&&st.k==='code')set('code',{...st,m});return}return m?needLogin(m):refresh()},
  click(b){const a=b.dataset.ac;if(!a)return false;DO[a](b);return true},submit,view,refresh,parse,url,call,sha,rnd,seal,unseal,
- get on(){return!!sid()},get state(){return st},get open(){return st.k==='open'},get busy(){return!!busy},get name(){return acc?acc.name:''},get exp(){return exp},get at(){return at},get lease(){return lease},get hash(){return!!parse(location.hash)},
+ get on(){return!!sid()},get state(){return st},get open(){return st.k==='open'},get busy(){return!!busy},get name(){return acc?acc.name:''},get mail(){return me?me.mail:''},get exp(){return exp},get at(){return at},get lease(){return lease},get hash(){return!!parse(location.hash)},
  get member(){return!!(acc&&acc.on)}
 };
 })();

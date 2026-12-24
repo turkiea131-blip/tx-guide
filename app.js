@@ -15,7 +15,7 @@ const today=()=>TX.iso(new Date());
 const PREF={favs:{},fu:{},secret:true,veil:true};
 const blank=()=>({v:'',file:'',mod:0,sheet:'',at:0,cols:[],rows:[],ids:[],map:{},recs:[]});
 let S=blank(),prefs=structuredClone(PREF),prevInfo=null,sample=false,D=null,OLD=null,V10=false;
-/* guest: شاشات المستفيد. member: جهاز مستفيد مفعّل، فلا تُقرأ ولا تُكتب أي معاملة في التخزين */
+/* guest: شاشات الموظف. member: جهاز موظف مفعّل، فلا تُقرأ ولا تُكتب أي معاملة في التخزين */
 let guest=false,member=false;
 let phase='boot',storeErr='',persisted=false,offline=false,importing=false,day=today();
 let st={v:'home'},f=TX.F0(),adv=false,lim=30,sort='auto',sel=null,auto=false,shown=new Set(),res=[],stack=[],ftab='need',fuv='',fsort='new';
@@ -98,7 +98,7 @@ function detail(r){
 }
 function first(){
  if(storeErr)return`<div class="nar start"><header style="padding:20px 0 0">${ID}</header><section class="panel"><h2>التخزين المحلي غير متاح</h2><p>${E(storeErr)}</p><p>جرّب فتح التطبيق خارج وضع التصفح الخاص، ومن عنوان آمن (https).</p><div class="c1"><button class="btn" data-do="demo">تجربة ببيانات وهمية</button></div></section></div>`;
- return`<div class="nar start"><header style="padding:calc(20px + env(safe-area-inset-top)) 0 0">${ID}</header>${OLD&&OLD.cur?`<section class="panel"><h2>انقل بياناتك من الإصدار السابق</h2><p>على هذا الجهاز ${E(count(OLD.cur.rows.length))} لم يكتمل نقلها. بياناتك القديمة باقية كما هي.</p><div class="c1"><button class="btn p" data-do="migrate">${I('undo')}إعادة المحاولة</button></div></section>`:''}${V10?`<section class="panel"><h2>انقل بياناتك من النسخة 10</h2><p>على هذا الجهاز بيانات مشفّرة من النسخة 10. أدخل رمزها مرة واحدة لنقلها مع المفضلة والنسخة السابقة، وبعدها يفتح التطبيق دون رمز.</p><div class="c1"><button class="btn p" data-do="v10">${I('undo')}نقل البيانات</button></div></section>`:''}<section class="panel"><h2>أضف سجل المعاملات للبدء</h2><p>تُحفظ البيانات على هذا الجهاز فقط، وتعمل دون إنترنت. ولا يتغير ملف Excel الأصلي.</p><div class="c1"><button class="btn ${OLD&&OLD.cur||V10?'':'p'}" data-do="file">${I('up')}اختيار ملف Excel</button><button class="btn" data-do="pick">${I('cloud')}${Drive.link_?'اختيار الملف من Google Drive':'تسجيل الدخول بحساب Google'}</button>${Access.on?`<button class="btn" data-ac="paste">${I('link')}لدي رابط مستفيد</button>`:''}<button class="btn" data-do="demo">تجربة ببيانات وهمية</button></div></section>${Drive.link_||Drive.sync.k!=='idle'?syncLine():''}<p class="chips"><a class="lnk" href="privacy.html">سياسة الخصوصية</a><a class="lnk" href="terms.html">شروط الاستخدام</a></p></div>`;
+ return`<div class="nar start"><header style="padding:calc(20px + env(safe-area-inset-top)) 0 0">${ID}</header>${OLD&&OLD.cur?`<section class="panel"><h2>انقل بياناتك من الإصدار السابق</h2><p>على هذا الجهاز ${E(count(OLD.cur.rows.length))} لم يكتمل نقلها. بياناتك القديمة باقية كما هي.</p><div class="c1"><button class="btn p" data-do="migrate">${I('undo')}إعادة المحاولة</button></div></section>`:''}${V10?`<section class="panel"><h2>انقل بياناتك من النسخة 10</h2><p>على هذا الجهاز بيانات مشفّرة من النسخة 10. أدخل رمزها مرة واحدة لنقلها مع المفضلة والنسخة السابقة، وبعدها يفتح التطبيق دون رمز.</p><div class="c1"><button class="btn p" data-do="v10">${I('undo')}نقل البيانات</button></div></section>`:''}<section class="panel"><h2>أضف سجل المعاملات للبدء</h2><p>تُحفظ البيانات على هذا الجهاز فقط، وتعمل دون إنترنت. ولا يتغير ملف Excel الأصلي.</p><div class="c1"><button class="btn ${OLD&&OLD.cur||V10?'':'p'}" data-do="file">${I('up')}اختيار ملف Excel</button><button class="btn" data-do="pick">${I('cloud')}${Drive.link_?'اختيار الملف من Google Drive':'تسجيل الدخول بحساب Google'}</button>${Access.on?`<button class="btn" data-ac="paste">${I('link')}لدي رابط موظف</button>`:''}<button class="btn" data-do="demo">تجربة ببيانات وهمية</button></div></section>${Drive.link_||Drive.sync.k!=='idle'?syncLine():''}<p class="chips"><a class="lnk" href="privacy.html">سياسة الخصوصية</a><a class="lnk" href="terms.html">شروط الاستخدام</a></p></div>`;
 }
 
 /* ---------- الإحصاءات ---------- */
@@ -138,9 +138,9 @@ const li=(i,t,p,x='')=>`<li>${I(i)}<div><b>${t}</b><p>${p}</p></div>${x}</li>`,b
 const looks=()=>`<ul class="panel set"><li class="wr">${I('moon')}<div><b>وضع العرض</b><p>يبقى اختيارك محفوظًا بعد إغلاق التطبيق</p></div><div class="ths" role="group" aria-label="وضع العرض">${[['light','فاتح'],['dark','داكن'],['fx','<bdi>Futuristic 3D</bdi>'],['aurora','<bdi>Aurora</bdi>']].map(([k,l])=>`<button data-th="${k}" class="${Theme.value===k?'on':''}" aria-pressed="${Theme.value===k}"><span class="pv ${k}" aria-hidden="true"><i></i><i></i><i></i><i></i></span><span>${l}</span></button>`).join('')}</div></li>${li('phone','حسب إعداد الجهاز','يتبدل بين الفاتح والداكن مع الجهاز',`<button class="btn s ${Theme.value==='auto'?'p':''}" data-th="auto" aria-pressed="${Theme.value==='auto'}">${Theme.value==='auto'?'مفعّل':'تفعيل'}</button>`)}</ul>`;
 const secretSw=()=>li('shield','إخفاء مواضيع المعاملات السرية','التي جهتها أو توجيهها «سري» أو «سري للغاية»، حتى تضغط لعرضها',sw('secret',prefs.secret,'إخفاء مواضيع المعاملات السرية')),veilSw=()=>li('phone','إخفاء المحتوى عند مغادرة التطبيق','حتى لا تظهر المعاملات في مبدّل التطبيقات',sw('veil',prefs.veil,'إخفاء المحتوى عند مغادرة التطبيق'));
 const LEGAL='<p class="chips"><a class="btn s" href="privacy.html">سياسة الخصوصية</a><a class="btn s" href="terms.html">شروط الاستخدام</a></p>';
-/* إعدادات المستفيد: صلاحيته ومظهر التطبيق فقط */
+/* إعدادات الموظف: صلاحيته ومظهر التطبيق فقط */
 function mine(){
- return`<div class="nar"><div class="bar"><h1>الإعدادات</h1></div><h2 class="sec" style="margin-top:4px">صلاحيتك</h2><ul class="panel set">${li('shield',E(Access.name)||'مستفيد',`عرض وبحث وإحصاءات فقط. ${Access.exp?'تنتهي '+E(stamp(Access.exp)):'دون تاريخ انتهاء'}`)}${li('sync','التحقق من الخادم',`آخر تحقق ${E(stamp(Access.lease))}. نسخة المعاملات ${E(stamp(S.at))}`,b('تحديث الآن','gsync'))}${li('phone','هذا الجهاز وحده','لا يعمل رابطك على جهاز آخر. لا تُحفظ المعاملات هنا، وتحتاج اتصالًا بالإنترنت لعرضها','<button class="btn s red" data-ac="forget">إزالة التفعيل</button>')}</ul>
+ return`<div class="nar"><div class="bar"><h1>الإعدادات</h1></div><h2 class="sec" style="margin-top:4px">صلاحيتك</h2><ul class="panel set">${li('shield',E(Access.name)||'موظف',`عرض وبحث وإحصاءات فقط. ${Access.exp?'تنتهي '+E(stamp(Access.exp)):'دون تاريخ انتهاء'}`)}${li('sync','التحقق من الخادم',`آخر تحقق ${E(stamp(Access.lease))}. نسخة المعاملات ${E(stamp(S.at))}`,b('تحديث الآن','gsync'))}${li('phone','هذا الجهاز وحده','لا يعمل رابطك على جهاز آخر. لا تُحفظ المعاملات هنا، وتحتاج اتصالًا بالإنترنت لعرضها','<button class="btn s red" data-ac="forget">إزالة التفعيل</button>')}</ul>
 <h2 class="sec">المظهر</h2>${looks()}<h2 class="sec">الخصوصية</h2><ul class="panel set">${secretSw()}${veilSw()}</ul><h2 class="sec">التطبيق</h2><ul class="panel set">${li('ok','الإصدار '+APP_VER,'تصل التحديثات تلقائيًا')}</ul>${LEGAL}</div>`;
 }
 function settings(){
@@ -427,7 +427,7 @@ const DO={
  cancel(){D=null;back()},map(){go({v:'review',map:{...S.map}})},
  url(){ask({title:'ربط برابط ملف',text:'يعمل مع ملف سبق أن اخترته من منتقي Google بالحساب نفسه.',fields:[{n:'u',l:'رابط الملف في Google Drive',dir:'ltr'}],ok:'ربط الملف',run:async o=>{const id=Drive.parse(o.u.trim());if(!id)throw new Error('الرابط غير صحيح. انسخ رابط الملف من Google Drive.');setTimeout(()=>Drive.link(id))}})},
  goff(b){twice(b,async()=>{await Drive.signOut();draw(false,true);toast('سُجّل الخروج وأُلغي الربط. المعاملات المحفوظة باقية.')})},
- wipe(){ask({title:'حذف كل البيانات؟',text:'تُحذف من هذا الجهاز نهائيًا: المعاملات ودليل الممارسين الصحيين ونسختاهما السابقتان والروابط والمفضلة والإعدادات وربط Google Drive. ملفات Excel الأصلية لا تتأثر.'+(Share.old?' الرابط العام القديم يبقى يعمل عند من لديه، فألغه أولًا من «إدارة المشاركة».':Admin.count?' صلاحيات المستفيدين لا تتأثر، فألغها أولًا من «إدارة المشاركة» إذا أردت إيقافها.':''),ok:'حذف نهائي',danger:true,run:wipe})},
+ wipe(){ask({title:'حذف كل البيانات؟',text:'تُحذف من هذا الجهاز نهائيًا: المعاملات ودليل الممارسين الصحيين ونسختاهما السابقتان والروابط والمفضلة والإعدادات وربط Google Drive. ملفات Excel الأصلية لا تتأثر.'+(Share.old?' الرابط العام القديم يبقى يعمل عند من لديه، فألغه أولًا من «إدارة المستخدمين والمشاركة».':Admin.count?' صلاحيات الموظفين لا تتأثر، فألغها أولًا من «إدارة المستخدمين والمشاركة» إذا أردت إيقافها.':''),ok:'حذف نهائي',danger:true,run:wipe})},
  v10drop(){ask({title:'حذف بيانات النسخة 10؟',text:'تُحذف البيانات المشفّرة القديمة ومفضلتها نهائيًا من هذا الجهاز. معاملاتك الحالية لا تتأثر.',ok:'حذف نهائي',danger:true,run:()=>Store.dropV10()}).then(k=>{if(k){V10=false;draw(false,true);toast('حُذفت بيانات النسخة 10')}})}
 };
 document.addEventListener('click',e=>{
@@ -494,7 +494,7 @@ Docs.init({E,I,hl,stamp,wide,toast,prog,ask,copy,errText,chan,canStore,persist,r
  openIds(ids,lb){openSearch({ids:new Set(ids),lb})}});
 Share.init({on:()=>Access.on,changed:()=>{if(st.v==='people')draw(false,true)}});
 /* لا يُكتب شيء مما يصل هنا في التخزين: S في الذاكرة فقط */
-Access.init({I,E,ID,ask,note:m=>toast(m),own:()=>!member&&(has()||Docs.has()||!!Drive.link_||Drive.busy),
+Access.init({leaving(){hold=Date.now()+20000},I,E,ID,ask,note:m=>toast(m),own:()=>!member&&(has()||Docs.has()||!!Drive.link_||Drive.busy),
  enter(){guest=true},leave(){guest=member;draw(true)},start(){guest=member=true;sample=false;prefs={...structuredClone(PREF)};S=blank();Store.set({prefs:null}).catch(()=>{})},
  changed(){if(phase!=='open'||!guest)return;if(Access.open||!dlg.open)draw(false,true)},sync:()=>{if(phase==='open'&&Access.open)syncUI()},
  clear(){S=blank();sel=null;res=[];stack=[];shown.clear();f=TX.F0();fuv='';lim=30;if(st.v==='tx')st={v:'search'};if(dlg.open)dlg.close();hideTip();if(member)M.innerHTML='';if(phase==='open')history.replaceState({n:0},'')},
@@ -505,7 +505,7 @@ Admin.init({I,E,li,nf,stamp,ask,sheet,copy,note:m=>toast(m),has:()=>has()&&!samp
 Drive.init({linked:()=>{},synced:()=>{Share.retire();Admin.push()},resume(){Admin.open();go({v:'people'})},has:()=>has()&&!sample,importing:()=>importing||!!D||Docs.pending,canStore,importBuf,changed:syncUI,note:m=>toast(m),leaving(){hold=Date.now()+20000}});
 (async()=>{
  history.replaceState({n:0},'',location.pathname+location.search+location.hash);
- Drive.grab();
+ Access.grab();Drive.grab();
  try{
   if(!await Store.get('cur'))OLD=await Store.old();
   if(OLD)await migrate();
