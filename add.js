@@ -55,9 +55,12 @@ async function scan(){
   if(ar<3){await W.end();W=null;step(60,'تحميل القراءة الإنجليزية');W=await reader(['ara','eng'],log);if(!on())return;all=await go(64,12,'4');if(!on())return}
   const sp=await go(74,10,'11');if(!on())return;
   /* أعلى الورقة مكبّرًا مع الحبر الملون: الترويسة قد تكون زرقاء أو خضراء أو في الوسط */
-  const G={sets:[left,all,sp],head,hand:c.hand,w,h},k=Math.min(2,Math.max(1.35,2600/w)),q=canvas(c.top,w,c.th),u=document.createElement('canvas');u.width=Math.round(w*k);u.height=Math.round(c.th*k);const ux=u.getContext('2d');ux.imageSmoothingQuality='high';ux.drawImage(q,0,0,u.width,u.height);const up=await blob(u,'image/png'),uw=u.width,uh=u.height;q.width=u.width=0;
+  const G={sets:[left,all,sp],head,hand:c.hand,w,h},k=Math.min(2,Math.max(1.35,2600/w)),th=Math.round(h*.36),q=canvas(c.top,w,h),u=document.createElement('canvas');u.width=Math.round(w*k);u.height=Math.round(th*k);const ux=u.getContext('2d');ux.imageSmoothingQuality='high';ux.drawImage(q,0,0,w,th,0,0,u.width,u.height);const up=await blob(u,'image/png'),uw=u.width,uh=u.height;u.width=0;
   const big=async(b0,s,psm,r)=>{base=b0;span=s;const l=await W.read(up,psm,r),z=o=>{for(const f of['x0','x1','y0','y1'])o[f]/=k};for(const x of l){z(x);x.words.forEach(z)}return l};
   G.tops=[await big(84,6,'11')];if(!on())return;G.tops.push(await big(90,6,'6',[Math.round(uw*.45),0,Math.round(uw*.55),uh]));if(!on())return;let o=Extract.extract(G,V,today());
+  /* لم تُحسم الجهة: تُقرأ بقية الورقة مع الحبر الملون بحثًا عن «الجهة المرسلة» */
+  if(has('from')&&!o.from.said&&o.from.s!=='ok'){const full=await blob(q,'image/png');base=90;span=6;G.low=await W.read(full,'11',[0,Math.round(h*.3),w,h-Math.round(h*.3)]);if(!on())return;o=Extract.extract(G,V,today())}
+  q.width=0;
   const nb=o.subj.box2;if(nb){const q=(nb[3]-nb[1])*.7,x0=Math.max(0,nb[0]-q*2.5),y0=Math.max(0,nb[1]-q);G.cell=await go(96,3,'7',[Math.round(x0),Math.round(y0),Math.round(Math.min(w,nb[2]+q*2.5)-x0),Math.round(Math.min(h,nb[3]+q)-y0)]);if(!on())return;o=Extract.extract(G,V,today())}
   for(const k of KEYS){const q=o[k];if(k==='from'||k==='route'||k==='fu'||k==='note'){if(!has(k)){D.f[k]={v:'',s:'',why:'',box:null};continue}}D.f[k]={v:q.v,s:q.v||q.s==='low'?q.s:'',why:q.why,box:q.box,box2:q.box2,op:q.op}}
   D.ink=c.hand.other>2||c.hand.ink>.004;D.step='form';H.draw();
@@ -109,7 +112,7 @@ ${has('fu')?wrap('fu',`<select class="fld" id="a-fu" name="fu"><option value="">
 /* أسماء من السجل: اقتراحات القراءة أولًا، ثم ما يطابق المكتوب. لا يُستبدل شيء قبل اختيارك */
 let SS=null,SR=null;const senders=()=>{const r=H.recs();if(SR!==r){SR=r;SS=Extract.senders(r)}return SS};
 function sugs(){
- const q=D.f.from,S=senders(),v=nz(q.v),hit=S.L.find(x=>x.label===v),l=[...new Set([...(q.typed?[]:q.op||[]),...Extract.suggest(S,v)])].filter(x=>x!==v).slice(0,4);
+ const q=D.f.from;if(!q.typed&&q.v&&q.s!=='low')return'';const S=senders(),v=nz(q.v),hit=S.L.find(x=>x.label===v),l=[...new Set([...(q.typed?[]:q.op||[]),...Extract.suggest(S,v)])].filter(x=>x!==v).slice(0,4);
  if(!l.length)return'';const one=!hit&&v&&q.typed;
  return`<span>${v?hit?'أسماء قريبة في سجلك':one?'الاسم في سجلك':'أسماء قريبة في سجلك':'اقتراحات من سجلك'}</span>${l.map(x=>`<button type="button" class="chip" data-pick="${H.E(x)}">${H.E(x)}</button>`).join('')}`;
 }

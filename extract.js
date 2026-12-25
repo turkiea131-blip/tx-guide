@@ -102,7 +102,7 @@ function senders(recs){
  for(const g of TX.group(recs.filter(r=>r.from&&!TX.isSecret(r)),r=>r.from)){const t=ftok(g.label);if(!t.length)continue;const k=t.join(' '),x=m.get(k);if(x)x.n+=g.n;else m.set(k,{k,label:g.label,n:g.n,t})}
  const L=[...m.values()].sort((a,b)=>b.n-a.n);for(const x of L)for(const t of x.t)df.set(t,(df.get(t)||0)+1);
  /* كلمة مفردة مثل طريقة الورود ليست اسم إدارة، فلا يبحث عنها قارئ الصورة */
- return{L,R:L.filter(x=>x.t.length>1),w:t=>Math.log(1+(L.length+1)/(df.get(t)||.5))};
+ return{L,df,R:L.filter(x=>x.t.length>1),w:t=>Math.log(1+(L.length+1)/(df.get(t)||.5))};
 }
 const eq=(a,b)=>a===b?1:a.length>3&&b.length>3&&lev(a,b)<=1?a.length>5?.9:.75:0;
 /* درجة تطابق كلمات مقروءة مع اسم في السجل: من 0 إلى 1، والكلمات النادرة أثقل من «إدارة» و«قسم» */
@@ -116,18 +116,52 @@ const rank=(S,t,L=S.R)=>t.length?L.map(x=>({x,s:match(S,t,x)})).filter(q=>q.s>.3
 function suggest(S,q){
  const t=ftok(q),n=norm(q).trim();if(n.length<2)return[];const a=new Map();
  for(const x of S.L)if(norm(x.label).includes(n))a.set(x,1+x.n/1e4);
- for(const r of rank(S,t,S.L))if(r.s>=.5)a.set(r.x,Math.max(a.get(r.x)||0,r.s));
+ for(const r of rank(S,t,S.L))if(r.s>=.5&&related(S,t,r.x))a.set(r.x,Math.max(a.get(r.x)||0,r.s));
  return[...a].sort((x,y)=>y[1]-x[1]).slice(0,4).map(x=>x[0].label);
 }
 const PARENT=/(^| )(المملكه|وزاره|وكاله|مدينه|الاداره العامه للخدمات)( |$)|(^| )العامه للخدمات|^(للخدمات )?الصحيه$/,STOPL=/(سعاد[هة]|المكرم|السلام عليكم|اسم الموظف|الرقم الوظيفي|اشاره الي|تحيه طيبه)/,ROLE=/^(مساعد |نائب )?(مدير[هة]?|ر[ئي]يس[هة]?|مشرف[هة]?|المشرف[هة]? علي) +/;
+/* هل الاسم في السجل مرتبط فعلًا بما قُرئ؟ الاشتراك في «إدارة» أو «قسم» أو «طبية» وحدها لا يكفي */
+function related(S,t,x){
+ const key=l=>{const k=l.filter(w=>(S.df.get(w)||0)<=S.L.length*.06);return k.length?k:l},a=key(t),b=key(x.t),A=a.filter(p=>x.t.some(q=>eq(p,q))).length/a.length,B=b.filter(p=>t.some(q=>eq(p,q))).length/b.length;
+ return A>=.75||A>=.5&&B===1;
+}
+/* النص الصريح «الجهة المرسلة: …» في أي مكان من الورقة. له الأولوية على كل ما سواه */
+const NEXT=/^(الموضوع|التاريخ|تاريخ|الرقم|رقم|التوجيه|الملاحظات|ملاحظات|المتابعه|المرفقات|المشفوعات|التسلسل|الجهه|جهه|الي|اسم|السلام)$/;
+function stated(D){
+ const o=[],nw=w=>norm(trimW(w.t)),near=(a,b)=>a===b||a.length>3&&lev(skel(a),skel(b))<=1;
+ for(const L of[...(D.sets||[]),...(D.tops||[]),D.head||[],D.low||[]])for(const l of L){
+  const W=l.words.flatMap(w=>w.t.split(/(?<=[:：؛])/).filter(Boolean).map(t=>({...w,t})));
+  for(let i=0;i<W.length;i++){
+   const a=nw(W[i]),b=W[i+1]?nw(W[i+1]):'';let n=0;
+   if((near(a,'الجهه')||a==='جهه')&&(near(b,'المرسله')||near(b,'الارسال')||near(b,'المصدره')))n=2;else if(near(a.replace(/ /g,''),'الجههالمرسله'))n=1;
+   if(!n||/^ا?ل?ي(ها|ه)?$|^اليها$|^اليه$/.test(W[i+n]?nw(W[i+n]):''))continue;
+   const lab=W.slice(i,i+n),h=l.y1-l.y0,lx=Math.min(...lab.map(w=>w.x0)),take=ws=>{const r=[];for(const w of ws){const t=trimW(w.t);if(!t){if(r.length&&/[|\]\[]/.test(w.t))break;continue}if(NEXT.test(norm(t)))break;r.push({...w,t})}return r.some(w=>AR.test(w.t))?r:[]};
+   let v=take(W.slice(i+n)),at=v.length?3:0;
+   /* القيمة في خانة مجاورة، أو في السطر الذي يلي العبارة */
+   if(!v.length){const q=L.filter(r=>r!==l&&Math.min(r.y1,l.y1)-Math.max(r.y0,l.y0)>h*.4&&r.x1<lx+h).sort((x,y)=>y.x1-x.x1)[0];if(q){v=take(q.words);at=2}}
+   if(!v.length&&W.length<=i+n+1){const q=L.filter(r=>r!==l&&r.y0>=l.y0+h*.6&&r.y0-l.y1<h*1.8&&r.x1>lx-h*2).sort((x,y)=>x.y0-y.y0)[0];if(q){v=take(q.words);at=1}}
+   if(v.length)o.push({ws:v,t:v.map(w=>w.t).join(' '),c:v.reduce((s,w)=>s+w.c,0)/v.length,at});
+  }
+ }
+ /* القراءات المتفقة أولًا، ثم الأوضح */
+ const same=(a,b)=>norm(a.t)===norm(b.t);return o.sort((a,b)=>b.at-a.at||o.filter(x=>same(x,b)).length-o.filter(x=>same(x,a)).length||b.c-a.c)[0]||null;
+}
+function fromText(V,g){
+ const S=V.S,k=ftok(g.t),R=rank(S,k,S.L).filter(r=>related(S,k,r.x)),raw=trimW(g.t);
+ /* اسم السجل يحل محل المقروء فقط إذا كانت كلماته نفسها، مع فرق إملائي أو حرف مقروء خطأ */
+ const m=R.find(r=>r.x.k===k.join(' '))||R.find(r=>r.x.t.length===k.length&&k.every((p,i)=>eq(p,r.x.t[i]))),exact=m&&m.x.k===k.join(' ');
+ const v=m?m.x.label:raw,ok=exact&&g.c>=60,o=F(v,ok?'ok':'low',ok?'':m?`كُتبت حسب سجلك. المقروء: «${raw}»`:g.c>=75?'مقروءة من «الجهة المرسلة»، وليست في سجلك بهذا الاسم':'مقروءة من «الجهة المرسلة» دون وضوح كافٍ',boxOf(g.ws));
+ o.op=R.map(r=>r.x.label).filter(x=>x!==v).slice(0,3);o.said=true;return o;
+}
 function sender(D,V){
+ const said=stated(D);if(said)return fromText(V,said);
  const S=V.S,segs=[],all=[...(D.tops||[]),D.head||[],...D.sets];let stop=D.h*.36;
  const part=l=>cells(l).map(ws=>({ws,t:trimW(ws.map(w=>w.t).join(' ')),c:ws.reduce((a,w)=>a+w.c,0)/ws.length,x0:Math.min(...ws.map(w=>w.x0)),x1:Math.max(...ws.map(w=>w.x1)),y0:Math.min(...ws.map(w=>w.y0)),y1:Math.max(...ws.map(w=>w.y1))})).filter(q=>AR.test(q.t));
  const P=all.map(L=>L.flatMap(part));
  for(const L of P)for(const q of L)if(q.y0>D.h*.08&&STOPL.test(norm(q.t)))stop=Math.min(stop,q.y0-(q.y1-q.y0)*.3);
  for(const L of P){
   L.forEach(q=>{
-   const n=norm(q.t),m=q.t.match(/^(من|الجهة المرسلة|جهة الإرسال|المرسل)\s*[:\/]\s*(.{4,})/);
+   const n=norm(q.t),m=q.t.match(/^(من|المرسل)\s*[:\/]\s*(.{4,})/);
    if(m&&q.y0<D.h*.55)segs.push({q,t:m[2],z:'label'});
    if(q.y0>D.h*.42&&ROLE.test(n)&&!STOPL.test(n))segs.push({q,t:n.replace(ROLE,''),z:'sign'},{q,t:q.t,z:'sign'});
    if(q.y1<stop&&!/\d{3}|[٠-٩]{3}/.test(q.t)&&!q.ws.some(w=>LAB.test(trimW(w.t)))&&!/^(ا?ل?رقم|ا?ل?تاريخ|المشفوعات|المرفقات|من|الي)([^\u0621-\u064a]|$)/.test(norm(q.t))){
@@ -141,7 +175,7 @@ function sender(D,V){
  const B={label:.08,head:.04,sign:-.08},C=[];
  for(const g of segs){if(g.q.c<35)continue;const par=PARENT.test(norm(g.t)),k=ftok(g.t);for(const r of rank(S,k))C.push({...r,g,par,k,same:k.join(' ')===r.x.k,p:r.s+(k.join(' ')===r.x.k?.03:0)+B[g.z]+(g.z==='head'?.1*g.q.y0/D.h:0)+(g.two&&r.s>=.93?.07:0)-(par?.5:0)})}
  C.sort((a,b)=>b.p-a.p);const seen=new Map();for(const c of C)if(!seen.has(c.x))seen.set(c.x,c);
- const U=[...seen.values()],a=U.find(c=>!c.par),b=a&&U.find(c=>c!==a&&!c.par&&c.g.q===a.g.q),op=U.filter(c=>!c.par&&c.s>=.45).slice(0,3).map(c=>c.x.label);
+ const U=[...seen.values()],a=U.find(c=>!c.par),b=a&&U.find(c=>c!==a&&!c.par&&c.g.q===a.g.q),op=U.filter(c=>!c.par&&c.s>=.6&&related(S,c.k,c.x)).slice(0,3).map(c=>c.x.label);
  let o=F();
  if(a&&(a.s>=.9||a.s>=.78&&(!b||a.p-b.p>=.05))){
   const sure=a.same&&a.g.z!=='sign'&&a.g.q.c>=60&&(!b||a.p-b.p>=.05);
@@ -174,8 +208,8 @@ function extract(D,V,today){
   if(t&&!V.lead.has(norm(t).split(/[ \/]/)[0])&&V.about&&!/^(طلب|شكوي|استدعاء|الحاقي)/.test(norm(t)))t=(spell(V,'بشان')||'بشأن')+' '+t;
   const nm=b?b.t:'';if(a)fix.push(...a.fix);if(b)fix.push(...b.fix);
   if(nm&&!norm(t).includes(norm(nm)))t=t?p.title?`${t} ${p.title}${V.sep}${nm}`:t+V.sep+nm:(p.title?p.title+V.sep:'')+nm;
-  const ok=a&&a.ok&&s.label&&b&&b.ok&&!fix.length;
-  o.subj=F(t,ok?'ok':'low',!a?'لم يُعثر على سطر «الموضوع»':!b?'لم يُعثر على اسم صاحب المعاملة':fix.length?'صُحّحت حسب سجلك: '+fix.map(x=>`«${x[0]}» إلى «${x[1]}»`).join('، '):ok?'':'راجع الاسم والكلمات',boxOf(s?s.ws:p.ws));o.subj.box2=s&&p?boxOf(p.ws):null;
+  const ok=a&&a.ok&&s.label&&(!b||b.ok)&&!fix.length;
+  o.subj=F(t,ok?'ok':'low',!a?'لم يُعثر على سطر «الموضوع»':fix.length?'صُحّحت حسب سجلك: '+fix.map(x=>`«${x[0]}» إلى «${x[1]}»`).join('، '):ok?'':b?'راجع الاسم والكلمات':'راجع الكلمات',boxOf(s?s.ws:p.ws));o.subj.box2=s&&p?boxOf(p.ws):null;
  }
  o.from=sender(D,V);
  /* التوجيه: فقط إذا ورد اسمه صراحة في الورقة */
