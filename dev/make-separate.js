@@ -30,5 +30,5 @@ for(const f of fs.readdirSync(__dirname+'/test-icons'))fs.copyFileSync(path.join
 /* قارئ الصور يُنسخ كما هو */
 fs.cpSync(R+'/ocr',path.join(O,'ocr'),{recursive:true});
 fs.writeFileSync(path.join(O,'.nojekyll'),'');
-fs.writeFileSync(path.join(O,'README.md'),'# TX Guide - نسخة اختبار 22\n\nنسخة تجريبية منفصلة، ولا تحتوي على أي بيانات معاملات.\n');
+fs.writeFileSync(path.join(O,'README.md'),'# TX Guide - نسخة اختبار 23\n\nنسخة تجريبية منفصلة، ولا تحتوي على أي بيانات معاملات.\n');
 console.log(list.length,'ملفًا');
