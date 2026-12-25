@@ -6,7 +6,7 @@ const id=process.argv[2]||'',git=(a,o={})=>x('git',a,{cwd:R,maxBuffer:1e9,...o})
 must(/^AKfycb[\w-]{40,120}$/.test(id),'معرّف نشر الخادم غير صحيح.');must(id!==TEST,'هذا معرّف الخادم التجريبي. النسخة النهائية تحتاج خادمًا مستقلًا.');
 must(!git(['status','--porcelain']),'توجد تعديلات غير محفوظة.');git(['merge-base','--is-ancestor',V20,'HEAD']);
 const show=f=>git(['show','HEAD:'+f]),cfg=x('git',['show','HEAD:config.js'],{cwd:R}).toString();
-must(cfg.split('server: ""').length===2&&!/trial/.test(cfg),'config.js ليس بحالة ما قبل النشر.');must(/tx2-v21'/.test(show('sw.js')),'رقم التخزين المؤقت غير متوقع.');
+must(cfg.split('server: ""').length===2&&!/trial/.test(cfg),'config.js ليس بحالة ما قبل النشر.');must(/tx2-v23\.0'/.test(show('sw.js')),'رقم التخزين المؤقت غير متوقع.');
 must(!git(['ls-tree','-r','--name-only','HEAD']).split('\n').some(f=>/\.(xls\w*|csv|zip|env|pem|key)$/i.test(f)),'يوجد ملف بيانات أو مفاتيح داخل المستودع.');
 const env={...process.env,GIT_INDEX_FILE:path.join(fs.mkdtempSync(path.join(os.tmpdir(),'txrel-')),'index'),GIT_AUTHOR_NAME:'Claude',GIT_AUTHOR_EMAIL:'noreply@anthropic.com',GIT_COMMITTER_NAME:'Claude',GIT_COMMITTER_EMAIL:'noreply@anthropic.com'},BY='\n\nCo-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>';
 git(['read-tree','HEAD'],{env});const b=git(['hash-object','-w','--stdin'],{input:cfg.replace('server: ""',`server: "${id}"`)});git(['update-index','--cacheinfo','100644,'+b+',config.js'],{env});

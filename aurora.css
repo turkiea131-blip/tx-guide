@@ -64,7 +64,7 @@
 [data-theme=aurora] .seg{border-radius:24px;padding:4px;border-color:#fff;background:#eef0fa;box-shadow:var(--lift)}[data-theme=aurora] .seg button{border-radius:20px;min-height:40px}[data-theme=aurora] .seg button.on{background:var(--band2)}
 [data-theme=aurora] .fld{height:46px;border-radius:14px}[data-theme=aurora] .dl.e:not(:focus-within)::after{line-height:46px}[data-theme=aurora] .set select{border-radius:14px}
 [data-theme=aurora] .adv{padding:18px;gap:14px;margin-top:14px}
-[data-theme=aurora] .sw:checked{background:var(--g)}[data-theme=aurora] .sw{background:#8b95b1}
+[data-theme=aurora] .sw:is(:checked,[aria-checked=true]){background:var(--g)}[data-theme=aurora] .sw{background:#8b95b1}
 [data-theme=aurora] .ths button{border-radius:18px;background:var(--sf)}
 
 /* ---------- القوائم: ما يحتاج متابعة بخلفية خوخية ---------- */

@@ -4,13 +4,17 @@
      الجهاز يوقّع كل طلب بمفتاح لا يُستخرج من المتصفح (HMAC-SHA256)، ومعه رمز جلسة يتجدد مع كل فتح، فإذا نُسخت الجلسة تعارضت النسختان وأُنهيت.
      مدة اعتماد الجهاز يحددها المسؤول، والجلسة القصيرة تتجدد تلقائيًا خلالها. إذا انتهت المدة أو أُلغيت الجلسة، يطلب الجهاز نفسه موافقة جديدة، ولا يعود دونها.
    - المسؤول: يثبت هويته برمز دخول Google صادر لهذا التطبيق وللحساب المالك نفسه، ويُتحقق منه هنا.
-   - نسخة المعاملات محفوظة مشفّرة في تخزين هذا المشروع الخاص، ولا يصل الموظف إليها إلا بعد التحقق.
+   - الصلاحيات محفوظة هنا لكل معاملة ولكل موظف، مستقلة عن ملف Excel وعن نسخة المعاملات، فلا يغيّرها أي تحديث للسجل. الأصل هو المنع.
+     المعاملة تُعرف برمز مشتق منها (rid)، لا برقمها ولا موضوعها. ما لا يوجد له إذن لا يُحفظ هنا ولا يُرسل إلى أي جهاز.
+   - كل معاملة مشفّرة وحدها، ويختار الخادم لكل موظف ما أُذن له به فقط عند كل فتح.
    - لا صلاحية لهذا البرنامج على Google Drive: لا يقرأ ملف Excel ولا أي ملف، ولا يعدّل ولا يحذف. */
 var CLIENT_ID = '122422889674-i02nv60tbjnk1jv57ln8ouv1jcpnasfi.apps.googleusercontent.com';
 /* الرابط والرمز يوم واحد، ومثله انتظار الموافقة.
    مدتان منفصلتان: مدة اعتماد الجهاز (g.exp) يحددها المسؤول، ولا تتغير بالاستخدام. والجلسة (SESSION) يوم واحد، وتتجدد وحدها برمز يُستخدم مرة واحدة ما دام الاعتماد ساريًا */
 var DAY = 864e5, LINK = DAY, SESSION = DAY, TERMS = [7, 30, 90, 180, 365];
-var DRIFT = 5 * 60000, TRIES = 5, MAX_PEOPLE = 100, MAX_DATA = 330000, PART = 8500, PAGE = 7000, PAGES = 12;
+var DRIFT = 5 * 60000, TRIES = 5, MAX_PEOPLE = 100, MAX_DATA = 290000, PART = 8500, PAGE = 7000, PAGES = 10;
+/* الصلاحيات: 32 خانة، وحد مجموعها، وأكبر عدد معاملات في الطلب الواحد */
+var SLOTS = 32, MAX_PERM = 60000, MAX_PICK = 1500, ABC = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_';
 var KINDS = ['iphone', 'ipad', 'android', 'windows', 'mac', 'other'];
 
 /* يشغّلها صاحب السجل مرة واحدة من محرر Apps Script: تثبّت حسابه مسؤولًا وحيدًا */
@@ -31,14 +35,14 @@ function resetAll() {
 }
 
 /* فحص الحالة فقط: رقم الإصدار، وهل شُغّلت setup */
-function doGet() { return out({ ok: true, v: 7, ready: !!props().getProperty('OWNER') }); }
+function doGet() { return out({ ok: true, v: 8, ready: !!props().getProperty('OWNER') }); }
 function doPost(e) {
   try {
     var raw = String(e && e.postData && e.postData.contents || '');
-    if (!raw || raw.length > MAX_DATA + 5000) fail('bad');
+    if (!raw || raw.length > MAX_DATA + 40000) fail('bad');
     var q; try { q = JSON.parse(raw); } catch (x) { fail('bad'); }
     if (!q || typeof q !== 'object' || typeof q.op !== 'string') fail('bad');
-    if (q.op !== 'a.push' && raw.length > 9000) fail('bad');
+    if (q.op !== 'a.put' && raw.length > (q.op === 'a.perm' || q.op === 'a.move' ? 60000 : 9000)) fail('bad');
     var fn = OPS.hasOwnProperty(q.op) ? OPS[q.op] : null;
     if (!fn) fail('bad');
     if (q.op.slice(0, 2) === 'a.') admin(q.tk);
@@ -77,32 +81,32 @@ var OPS = {
     });
   },
   out: function (q) { var g = device(q).g; return locked(function () { var n = again(g); n.dev.ses = 0; keep(n); log('out', n); return {}; }); },
-  /* فتح التطبيق أو وصول تحديث: يعيد نسخة المعاملات المشفّرة ومفتاحها بعد التحقق */
+  /* فتح التطبيق أو وصول تحديث: يعيد المعاملات المأذون بها لهذا الموظف وحده، مشفّرة مع مفتاحها. تطبيق أقدم لا يفهم هذه الصيغة فيُطلب منه التحديث */
   open: function (q) {
-    var d = device(q), g = d.g; chain(g, d.m); visit(g);
-    var r = { name: g.name, exp: g.exp }, c = conf();
-    if (c.tag && d.m.have === c.tag) { r.tag = c.tag; r.at = c.at; return r; }
-    /* نسخة جديدة تُكتب الآن: ننتظر اكتمالها ثم نقرأ */
-    c = load() || locked(load); if (!c) return r;
-    r.tag = c.tag; r.at = c.at;
+    var d = device(q), g = d.g; if (d.m.v !== 3) fail('bad'); chain(g, d.m); visit(g);
+    var r = { name: g.name, exp: g.exp };
+    if (d.m.have && d.m.have === stampOf(g)) { r.tag = d.m.have; r.at = conf().at || 0; return r; }
+    /* نسخة أو صلاحية تُكتب الآن: ننتظر اكتمالها ثم نقرأ من جديد */
+    var c = take(g); if (!c || c.tag !== stampOf(g)) c = locked(function () { return take(g) || { tag: stampOf(g), at: 0, rows: [] }; });
     /* أُلغيت الصلاحية أو الجلسة أثناء القراءة: لا تُرسل */
     if (!valid(again(g))) fail('session');
-    r.key = c.key; r.data = c.data; return r;
+    r.tag = c.tag; r.at = c.at; r.n = c.rows.length; if (r.n) { r.key = c.key; r.head = c.head; r.rows = c.rows; } return r;
   },
-  /* تحقق خفيف أثناء الاستخدام */
-  ping: function (q) { var d = device(q), c = conf(); visit(d.g); return { exp: d.g.exp, tag: c.tag || '' }; },
+  /* تحقق خفيف أثناء الاستخدام. الرمز tag يتغير إذا تغيّرت المعاملات أو صلاحيات هذا الموظف */
+  ping: function (q) { var d = device(q); visit(d.g); return { exp: d.g.exp, tag: stampOf(d.g) }; },
 
   /* ---------- المسؤول ---------- */
   'a.list': function () {
+    if (!props().getProperty('SALT') || people().some(function (g) { return !g.n; })) locked(function () { salt(); people().forEach(number); });
     var c = conf();
-    return { people: people().map(view), log: logs(), tag: c.tag || '', at: c.at || 0 };
+    return share({ people: people().map(view), log: logs(), tag: c.tag || '', at: c.at || 0, salt: salt() });
   },
   'a.add': function (q) {
     need(id(q.g) && hash(q.lh) && hash(q.ch)); var name = text(q.name, 60), u = user(q.u); need(name && u);
     return locked(function () {
       if (person(q.g)) fail('bad'); if (people().length >= MAX_PEOPLE) fail('full'); if (byUser(u)) fail('taken');
       var g = { id: q.g, name: name, u: u, at: Date.now(), exp: 0, days: 0, st: 'new', lh: q.lh, ch: q.ch, cx: Date.now() + LINK, tries: 0, dev: null };
-      term(g, q); keep(g); log('add', g); return { person: view(g) };
+      number(g); term(g, q); keep(g); log('add', g); return { person: view(g) };
     });
   },
   /* الموافقة على الجهاز الذي فعّل الدعوة. الرقم v يعرضه الجهاز نفسه، فإن تغيّر الجهاز رُفضت الموافقة.
@@ -145,21 +149,56 @@ var OPS = {
     });
   },
   'a.off': function (q) { need(id(q.g)); return locked(function () { var g = must(q.g); if (g.st !== 'off') { off(g); log('off', g); } return { person: view(g) }; }); },
-  'a.del': function (q) { need(id(q.g)); return locked(function () { var g = person(q.g); if (!g) fail('gone'); if (g.st !== 'off' && g.u) fail('bad'); props().deleteProperty('G_' + g.id); props().deleteProperty('A_' + g.id); log('del', g); return {}; }); },
+  'a.del': function (q) { need(id(q.g)); return locked(function () { var g = person(q.g); if (!g) fail('gone'); if (g.st !== 'off' && g.u) fail('bad'); props().deleteProperty('G_' + g.id); props().deleteProperty('A_' + g.id); forget(g); log('del', g); return share({}); }); },
   /* إلغاء الجميع: تُبطل كل الأجهزة والجلسات والروابط، وتُحذف نسخة المشاركة ومفتاحها */
   'a.alloff': function () {
     return locked(function () {
       var n = 0; people().forEach(function (g) { if (g.st !== 'off' || g.dev) { g.dev = null; off(g); n++; } });
-      wipe(); props().deleteProperty('VER');
-      log('alloff', null, String(n)); return { n: n };
+      wipe(); props().deleteProperty('VER3'); eachPerm(function () { return null; });
+      log('alloff', null, String(n)); return share({ n: n });
     });
   },
-  /* لا توجد معاملات مسموح بمشاركتها: تُحذف النسخة ومفتاحها، وتبقى صلاحيات الموظفين */
-  'a.clear': function (q) { return locked(function () { newer(q.ver); wipe(); return {}; }); },
-  /* نسخة جديدة من المعاملات بمفتاح جديد كل مرة، تحل محل السابقة. لا تُحفظ نسخة إذا لم يبقَ موظف بحساب غير موقوف */
-  'a.push': function (q) {
-    need(typeof q.data === 'string' && q.data.length > 40 && q.data.length <= MAX_DATA && /^[\w-]+$/.test(q.data) && tok(q.key, 43) && tok(q.tag, 22) && q.at > 0);
-    return locked(function () { if (!people().some(function (g) { return g.u && g.st !== 'off'; })) fail('nobody'); newer(q.ver); save(q.data, q.key, q.tag, Math.floor(q.at)); return { tag: q.tag }; });
+  /* الصلاحيات: السماح بمعاملات (r) لموظفين (add)، أو إلغاؤها عنهم (del). all: كل المعاملات، للإلغاء فقط.
+     التغيير لا يمس غير المذكور، فلا يلغي جهاز للمسؤول ما فعله جهازه الآخر. الإلغاء نافذ من هذه اللحظة لأن كل فتح يقرأ الصلاحيات من هنا */
+  'a.perm': function (q) {
+    var add = q.add || [], del = q.del || [], r = q.r || [], all = q.all === true;
+    need(Array.isArray(add) && Array.isArray(del) && Array.isArray(r) && add.length + del.length > 0 && add.length <= MAX_PEOPLE && del.length <= MAX_PEOPLE && add.concat(del).every(id));
+    need(all ? !add.length && !r.length : r.length > 0 && r.length <= MAX_PICK && r.every(rid));
+    return locked(function () {
+      add = add.map(must); del = del.map(must); add.concat(del).forEach(function (g) { if (!g.n) { number(g); keep(g); } });
+      var A = add.map(num), X = del.map(num), hit = {}; r.forEach(function (k) { hit[k] = 1; });
+      var n = {}, grew = eachPerm(function (l, k) {
+        if (!all && !hit[k]) return l;
+        var o = l.filter(function (x) { if (X.indexOf(x) < 0 || A.indexOf(x) >= 0) return true; n[x] = (n[x] || 0) + 1; return false; });
+        A.forEach(function (x) { if (o.indexOf(x) < 0) { o.push(x); n[x] = (n[x] || 0) + 1; } });
+        return o;
+      }, r);
+      told(add, n, 'share'); told(del.filter(function (g) { return A.indexOf(g.n) < 0; }), n, 'unshare');
+      return share({ grew: grew });
+    });
+  },
+  /* عُدّل رقم معاملة أو تاريخها أو موضوعها في ملف Excel فتغيّر رمزها: ينتقل الإذن إلى الرمز الجديد */
+  'a.move': function (q) {
+    need(Array.isArray(q.m) && q.m.length > 0 && q.m.length <= MAX_PICK && q.m.every(function (x) { return Array.isArray(x) && x.length === 2 && rid(x[0]) && rid(x[1]) && x[0] !== x[1]; }));
+    return locked(function () {
+      var P = perms(), to = {}, gone = {}, n = 0;
+      q.m.forEach(function (x) { if (P[x[0]] && !gone[x[0]]) { gone[x[0]] = 1; n++; if (!P[x[1]] && !to[x[1]]) to[x[1]] = P[x[0]]; } });
+      if (n) { eachPerm(function (l, k) { return to[k] || (gone[k] ? null : l); }, Object.keys(to)); log('carry', null, String(n)); }
+      return share({});
+    });
+  },
+  /* لا يوجد ما يُشارك: تُحذف نسخة المعاملات ومفتاحها، وتبقى صلاحيات الموظفين */
+  'a.clear': function (q) { return locked(function () { fits(q); newer(q.ver); wipe(); return share({}); }); },
+  /* نسخة جديدة من المعاملات بمفتاح جديد كل مرة، تحل محل السابقة. ما ليس له إذن هنا لا يُحفظ ولو أُرسل.
+     pv رقم آخر تغيير في الصلاحيات عرفه الجهاز المرسل: إذا أُضيف إذن بعده تُرفض، ليعيد الإرسال بالصلاحيات الحالية */
+  'a.put': function (q) {
+    need(Array.isArray(q.rows) && q.rows.length > 0 && blob(q.head, 1) && tok(q.key, 43) && tok(q.tag, 22) && q.at > 0);
+    var t = 0; need(q.rows.every(function (x) { t += x.length + 1; return blob(x, 40); }) && t <= MAX_DATA);
+    return locked(function () {
+      if (!people().some(function (g) { return g.u && g.st !== 'off'; })) fail('nobody');
+      fits(q); newer(q.ver); var P = perms(), rows = q.rows.filter(function (x) { return P[x.slice(0, RID)]; });
+      save(rows, q.head, q.key, q.tag, Math.floor(q.at)); return share({ tag: q.tag, n: rows.length });
+    });
   }
 };
 
@@ -237,26 +276,69 @@ function get(u, t) {
   try { return JSON.parse(r.getContentText()); } catch (x) { return null; }
 }
 
+/* ---------- صلاحيات المشاركة ---------- */
+/* {رمز المعاملة: [أرقام الموظفين]} موزعة على خانات P_ صغيرة. رقم الموظف n لا يُعاد استخدامه أبدًا، فلا يرث موظف جديد صلاحية موظف محذوف.
+   PV عدّاد كل تغيير، وPA قيمته عند آخر إذن أُضيف، وV_<الموظف> قيمته عند آخر تغيير في صلاحيات الموظف نفسه */
+var RID = 12;
+function rid(v) { return tok(v, RID); }
+function blob(v, min) { return typeof v === 'string' && v.length >= min && v.length < PART && /^[\w-]+$/.test(v); }
+function num(g) { return g.n; }
+function number(g) { if (g.n) return; g.n = +(props().getProperty('PNX') || 0) + 1; props().setProperty('PNX', String(g.n)); if (person(g.id)) keep(g); }
+function salt() { var s = props().getProperty('SALT'); if (!s) { s = sha(Utilities.getUuid() + Utilities.getUuid()).slice(0, 22); props().setProperty('SALT', s); } return s; }
+function slot(k) { return 'P_' + (ABC.indexOf(k.charAt(0)) % SLOTS); }
+function perms(a) { a = a || props().getProperties(); var o = {}; for (var i = 0; i < SLOTS; i++) if (a['P_' + i]) { var x = JSON.parse(a['P_' + i]); for (var k in x) o[k] = x[k]; } return o; }
+/* يمر على كل إذن (وعلى المعاملات الجديدة add)، ويكتب ما تغيّر فقط. fn تعيد القائمة الجديدة، وفارغة أو null تعني المنع.
+   تُكتب الخانات وأرقام التغيير معًا. ثم تُحذف من نسخة المعاملات كل معاملة لم يبق لها أي إذن */
+function eachPerm(fn, add) {
+  var a = props().getProperties(), P = perms(a), who = {}, dead = {}, dirty = {}, grew = false, any = false;
+  Object.keys(P).concat((add || []).filter(function (k, i, l) { return !P[k] && l.indexOf(k) === i; })).forEach(function (k) {
+    var o = P[k] || [], n = (fn(o.slice(), k) || []).slice().sort(function (x, y) { return x - y; }); if (o.join() === n.join()) return;
+    o.concat(n).forEach(function (x) { if (o.indexOf(x) < 0 || n.indexOf(x) < 0) who[x] = 1; if (o.indexOf(x) < 0) grew = true; });
+    any = dirty[slot(k)] = true; if (n.length) P[k] = n; else { delete P[k]; dead[k] = 1; }
+  });
+  if (!any) return false;
+  var by = {}, set = {}, t = 0, v = +(a.PV || 0) + 1; for (var k in P) { var s = slot(k); (by[s] = by[s] || {})[k] = P[k]; }
+  for (var i = 0; i < SLOTS; i++) { var j = by['P_' + i] ? JSON.stringify(by['P_' + i]) : '{}'; t += j.length; if (dirty['P_' + i]) set['P_' + i] = j; if (grew && j.length > 9000) fail('many'); }
+  if (grew && t > MAX_PERM) fail('many');
+  set.PV = String(v); if (grew) set.PA = String(v); people().forEach(function (g) { if (who[g.n]) set['V_' + g.id] = String(v); });
+  props().setProperties(set); purge(dead); return grew;
+}
+function purge(dead) {
+  var a = props().getProperties(), set = {}, any = false;
+  for (var k in a) if (/^D_.*_\d+$/.test(k)) { var l = a[k].split('\n'), n = l.filter(function (x) { return !dead[x.slice(0, RID)]; }); if (n.length !== l.length) { set[k] = n.join('\n') || '-'; any = true; } }
+  if (any) props().setProperties(set);
+}
+function forget(g) { if (g.n) eachPerm(function (l) { return l.filter(function (x) { return x !== g.n; }); }); props().deleteProperty('V_' + g.id); }
+/* ما يحتاجه المسؤول بعد كل إجراء: الصلاحيات كاملة، وهل نسخة المعاملات تشمل آخر إذن */
+function share(r) { var a = props().getProperties(), c = JSON.parse(a.CONF3 || '{}'); r.perms = perms(a); r.pv = +(a.PV || 0); r.pa = +(a.PA || 0); r.cpv = c.tag ? c.pv : -1; return r; }
+function told(l, n, t) { l = l.filter(function (g) { return n[g.n]; }); if (l.length > 3) log(t, null, Math.max.apply(null, l.map(function (g) { return n[g.n]; })) + '|' + l.length); else l.forEach(function (g) { log(t, g, String(n[g.n])); }); }
+function fits(q) { need(q.pv >= 0); if (q.pv < +(props().getProperty('PA') || 0)) fail('perm'); }
+/* رمز ما لدى الموظف: نسخة المعاملات وآخر تغيير في صلاحياته */
+function stampOf(g) { return (conf().tag || '-') + '.' + (props().getProperty('V_' + g.id) || 0); }
+
 /* ---------- نسخة المشاركة ---------- */
-/* محفوظة في تخزين هذا المشروع نفسه، مقسمة لأن حد القيمة الواحدة 9 كيلوبايت. لا يستخدم الخادم Google Drive إطلاقًا.
-   CONF يُحذف أولًا ويُكتب أخيرًا، فلا تُقرأ نسخة ناقصة أبدًا */
-function save(data, key, tag, at) {
+/* محفوظة في تخزين هذا المشروع نفسه، في صفحات لأن حد القيمة الواحدة 9 كيلوبايت. كل سطر معاملة واحدة: رمزها ثم محتواها المشفّر.
+   لا يستخدم الخادم Google Drive إطلاقًا. CONF3 يُحذف أولًا ويُكتب أخيرًا، فلا تُقرأ نسخة ناقصة أبدًا */
+function save(rows, head, key, tag, at) {
   wipe();
-  var o = {}, n = Math.ceil(data.length / PART); for (var i = 0; i < n; i++) o['D_' + tag + '_' + i] = data.substr(i * PART, PART);
-  props().setProperties(o); props().setProperty('CONF', JSON.stringify({ n: n, key: key, tag: tag, at: at }));
+  var o = {}, n = 0, s = ''; rows.forEach(function (x) { if (s && s.length + 1 + x.length > PART) { o['D_' + tag + '_' + n++] = s; s = ''; } s = s ? s + '\n' + x : x; });
+  o['D_' + tag + '_' + n++] = s; o['D_' + tag + '_h'] = head;
+  props().setProperties(o); props().setProperty('CONF3', JSON.stringify({ n: n, key: key, tag: tag, at: at, pv: +(props().getProperty('PV') || 0) }));
 }
-/* للمسؤول أكثر من جهاز: ver وقت آخر تغيير على الجهاز المرسل. نسخة أقدم من آخر ما اعتُمد تُرفض، فلا يعيد جهاز آخر معاملات سُحب السماح بها */
-function newer(v) { need(v > 0); v = Math.min(Math.floor(v), Date.now()); if (v < +(props().getProperty('VER') || 0)) fail('old'); props().setProperty('VER', String(v)); }
-function wipe() { var p = props(); p.deleteProperty('CONF'); p.getKeys().forEach(function (k) { if (k.slice(0, 2) === 'D_') p.deleteProperty(k); }); }
-function load() {
-  var a = props().getProperties(); if (!a.CONF) return null;
-  var c = JSON.parse(a.CONF), t = ''; for (var i = 0; i < c.n; i++) { var x = a['D_' + c.tag + '_' + i]; if (!x) return null; t += x; }
-  c.data = t; return c;
+/* نسخة موظف واحد: الأسطر التي له إذن بها فقط. null إذا لم تكتمل كتابة النسخة */
+function take(g) {
+  var a = props().getProperties(); if (!a.CONF3) return null;
+  var c = JSON.parse(a.CONF3), P = perms(a), me = person(g.id), rows = [], head = a['D_' + c.tag + '_h']; if (!head || !me) return null;
+  for (var i = 0; i < c.n; i++) { var x = a['D_' + c.tag + '_' + i]; if (x == null) return null; x.split('\n').forEach(function (l) { var p = P[l.slice(0, RID)]; if (me.n && p && p.indexOf(me.n) >= 0) rows.push(l); }); }
+  return { tag: c.tag + '.' + (a['V_' + g.id] || 0), at: c.at, key: c.key, head: head, rows: rows };
 }
+/* للمسؤول أكثر من جهاز: ver وقت السجل على الجهاز المرسل. نسخة أقدم من آخر ما اعتُمد تُرفض، فلا يحل سجل قديم محل الأحدث */
+function newer(v) { need(v > 0); v = Math.min(Math.floor(v), Date.now()); if (v < +(props().getProperty('VER3') || 0)) fail('old'); props().setProperty('VER3', String(v)); }
+function wipe() { var p = props(); p.deleteProperty('CONF3'); p.getKeys().forEach(function (k) { if (k === 'CONF' || k === 'VER' || k.slice(0, 2) === 'D_') p.deleteProperty(k); }); }
 
 /* ---------- السجلات ---------- */
 function props() { return PropertiesService.getScriptProperties(); }
-function conf() { return JSON.parse(props().getProperty('CONF') || '{}'); }
+function conf() { return JSON.parse(props().getProperty('CONF3') || '{}'); }
 function person(i) { var v = props().getProperty('G_' + i); return v ? JSON.parse(v) : null; }
 function must(i) { var g = person(i); if (!g || !g.u) fail('gone'); return g; }
 function keep(g) { delete g.pw; props().setProperty('G_' + g.id, JSON.stringify(g)); }
@@ -265,7 +347,7 @@ function people() { var a = props().getProperties(), o = []; for (var k in a) if
 /* ما يراه المسؤول: دون مفتاح الجهاز ولا أي بصمة. حساب من النظام السابق (دون اسم مستخدم) يظهر موقوفًا */
 function view(g) {
   var last = +(props().getProperty('A_' + g.id) || 0), d = g.dev, u = !!g.u && !!d, w = g.u ? waits(g) : null;
-  return { id: g.id, name: g.name, u: g.u || '', at: g.at, exp: g.exp || 0, days: g.days || 0, st: g.u ? g.st : 'off', cx: g.st === 'new' ? g.cx : 0, back: u && back(g), live: u && g.st === 'on' && valid(g), kind: u ? d.k : '', act: u ? d.at : 0, ok: u ? d.ok : 0, v: w ? w.v : '', dat: w ? w.at : 0, late: !!w && Date.now() - w.at > LINK, offAt: g.offAt && g.st === 'off' ? g.offAt : 0, last: last };
+  return { id: g.id, n: g.n || 0, name: g.name, u: g.u || '', at: g.at, exp: g.exp || 0, days: g.days || 0, st: g.u ? g.st : 'off', cx: g.st === 'new' ? g.cx : 0, back: u && back(g), live: u && g.st === 'on' && valid(g), kind: u ? d.k : '', act: u ? d.at : 0, ok: u ? d.ok : 0, v: w ? w.v : '', dat: w ? w.at : 0, late: !!w && Date.now() - w.at > LINK, offAt: g.offAt && g.st === 'off' ? g.offAt : 0, last: last };
 }
 function seen(i) { props().setProperty('A_' + i, String(Date.now())); }
 /* آخر دخول محفوظ في خانة مستقلة، فلا يمكن لطلب متأخر أن يعيد صلاحية أُلغيت */
