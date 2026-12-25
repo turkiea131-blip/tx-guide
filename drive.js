@@ -1,5 +1,6 @@
 /* Google Drive: تسجيل دخول Google + منتقي الملفات + صلاحية drive.file (المحرك الأصلي للتطبيق)
    - يصل التطبيق فقط إلى الملف الذي تختاره من المنتقي، وبطلبات قراءة فقط.
+   - الاستثناء الوحيد append: يضيف صفًا إلى الملف نفسه بعد تفعيلك لذلك وموافقتك على كل معاملة. لا يحذف ولا يعدّل صفًا سابقًا.
    - رمز الدخول مؤقت (ساعة كحد أقصى)، ويُحفظ على الجهاز حتى ينتهي. لا يوجد رمز تجديد ولا مفتاح سري. */
 const Drive=(()=>{
 'use strict';
@@ -8,7 +9,7 @@ const GSHEET='application/vnd.google-apps.spreadsheet',XLSX_MIME='application/vn
 const XL=[XLSX_MIME,'application/vnd.ms-excel.sheet.macroenabled.12','application/vnd.ms-excel','text/csv','application/csv','text/comma-separated-values',GSHEET];
 const GENERIC=['','application/octet-stream','application/zip','application/x-zip-compressed','application/x-zip','binary/octet-stream','text/plain','application/vnd.ms-office'];
 const PICK=[...new Set([...XL,'application/vnd.ms-excel.sheet.macroEnabled.12','application/octet-stream'])];
-const FIELDS='id,name,mimeType,modifiedTime,size,md5Checksum,version,trashed';
+const FIELDS='id,name,mimeType,modifiedTime,size,md5Checksum,version,trashed',WFIELDS=FIELDS+',headRevisionId,sha256Checksum,capabilities(canEdit)';
 const AUTH_TTL=600000,SILENT_GAP=1800000;
 /* H: وظائف التطبيق {has, importing, canStore, importBuf, changed, note} */
 let H=null,GL=null,GC=null,TK=null,preset=false,busy=false,sync={k:'idle',m:''},pickerP=null,ret=null,seen=false,go=null,used=false;
@@ -167,9 +168,56 @@ async function check(manual){
   if(r&&r.same&&manual)H.note('لا يوجد تغيير في المعاملات.');
  }catch(e){fail(e)}finally{busy=false;H.synced()}
 }
+/* إضافة معاملة إلى الملف نفسه في Google Drive.
+   make تستقبل أحدث نسخة من الملف وتعيد النسخة المضاف إليها الصف، أو ترفض (رقم مكرر مثلًا).
+   قبل الرفع يُتحقق أن الملف لم يتغير، وبعده يُتحقق من وصوله كاملًا، ومن أن جهازًا آخر لم يحفظ في اللحظة نفسها. */
+const verOf=m=>({version:String(m.version||''),modified:Date.parse(m.modifiedTime)||0,md5:m.md5Checksum||'',size:+m.size||0}),same=(a,b)=>a.headRevisionId===b.headRevisionId&&a.md5Checksum===b.md5Checksum;
+async function append(make){
+ if(!GL)throw new Error('اربط ملف Google Drive أولًا من الإعدادات.');
+ if(!navigator.onLine)throw Net.lost('لا يوجد اتصال بالإنترنت. لم تُحفظ المعاملة.');
+ const t=tok();if(!t){const e=new Error('سجّل الدخول بحساب Google أولًا.');e.auth=true;throw e}
+ for(let i=0;(busy||H.importing())&&i<60;i++)await new Promise(r=>setTimeout(r,400));if(busy||H.importing())throw new Error('انتظر اكتمال التحديث الجاري ثم أعد المحاولة.');
+ busy=true;const id=encodeURIComponent(GL.fileId),meta=()=>dget(`files/${id}?fields=${encodeURIComponent(WFIELDS)}&supportsAllDrives=true`,t),
+  body=p=>dget(p,t,{raw:true,onp(){},ms:Net.DOWN}),sha=async b=>Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',b)),x=>x.toString(16).padStart(2,'0')).join('');
+ try{
+  let base=null;
+  for(let k=0;k<4;k++){
+   let m=await meta();const ext=(String(m.name).match(/\.(\w+)$/)||[])[1];
+   if(m.trashed)throw new Error('الملف في سلة المحذوفات في Google Drive.');
+   if(xlKind(m)!=='excel'||!/^xls[xm]$/i.test(ext||''))throw new Error('الحفظ يعمل مع ملفات xlsx وxlsm فقط.');
+   if(m.capabilities&&m.capabilities.canEdit===false)throw new Error('حسابك لا يملك صلاحية التعديل على هذا الملف في Google Drive.');
+   const src=base||await body(`files/${id}?alt=media&supportsAllDrives=true`);base=null;sniff(src,'excel');
+   const r=await make(src),n=await meta();if(!same(m,n))continue;m=n;
+   const h=await sha(r.buf),good=x=>+x.size===r.buf.length&&(!x.sha256Checksum||x.sha256Checksum===h);let u;
+   try{u=await put(id,t,r.buf,m.mimeType)}
+   catch(e){
+    if(e.auth||e.no)throw e;
+    /* انقطع الرد: قد يكون الملف وصل فعلًا */
+    const x=await meta().catch(()=>null);if(x&&good(x)&&!same(x,m))u=x;else if(x&&same(x,m))throw Net.lost('انقطع الاتصال ولم تُحفظ المعاملة. أعد المحاولة.');
+    else{const z=Net.lost('انقطع الاتصال قبل تأكيد الحفظ. لا تعد إدخالها قبل أن تحدّث وتتأكد من السجل.');throw z}
+   }
+   if(!good(u))throw new Error('وصل الملف إلى Google Drive بشكل مختلف عما أُرسل. راجع «سجل الإصدارات» في Google Drive.');
+   /* هل حفظ جهاز آخر بين الفحص والرفع؟ تُستعاد إضافته وتُضاف معاملتنا بعدها */
+   const L=await dget(`files/${id}/revisions?pageSize=1000&fields=${encodeURIComponent('revisions(id)')}`,t).then(x=>x.revisions||[],()=>[]),i=L.findIndex(x=>x.id===u.headRevisionId),p=i>0&&L[i-1].id;
+   if(p&&m.headRevisionId&&p!==m.headRevisionId&&L.some(x=>x.id===m.headRevisionId)){base=await body(`files/${id}/revisions/${encodeURIComponent(p)}?alt=media`);continue}
+   GL.checked=Date.now();GL.name=u.name;seen=true;await save();
+   return{...r,name:u.name,ver:verOf(u)};
+  }
+  throw new Error('الملف يتغير الآن من جهاز آخر. انتظر قليلًا ثم أعد المحاولة.');
+ }finally{busy=false}
+}
+async function put(id,t,buf,mime){
+ const g=Net.guard(90000);let r;
+ try{
+  try{r=await g.run(fetch(`https://www.googleapis.com/upload/drive/v3/files/${id}?uploadType=media&supportsAllDrives=true&fields=${encodeURIComponent(WFIELDS)}`,{method:'PATCH',headers:{Authorization:'Bearer '+t,'Content-Type':mime||XLSX_MIME},body:buf,credentials:'omit',cache:'no-store',signal:g.signal}))}catch(e){throw Net.lost('انقطع الاتصال.')}
+  if(r.status===401){tokClear();const e=new Error('انتهت جلسة تسجيل الدخول بحساب Google.');e.auth=true;throw e}
+  if(!r.ok){if(r.status>=500)throw Net.lost('رد غير مكتمل.');let m='';try{m=(await g.run(r.json())).error.message}catch(x){}const e=new Error(r.status===403?'رفض Google Drive التعديل على الملف. تأكد من صلاحية حسابك عليه.':`رد Google Drive برمز ${r.status}${m?': '+m:''}`);e.no=true;throw e}
+  return await g.run(r.json());
+ }catch(e){throw g.late||e}finally{g.done()}
+}
 return{
  init(h){H=h;addEventListener('pageshow',back);document.addEventListener('visibilitychange',()=>{if(!document.hidden)stay()});for(const k of['pointerdown','keydown'])addEventListener(k,touched,{capture:true,passive:true})},grab,signIn,token:tok,expired:tokClear,
- cfgOK,pick,link,check,
+ cfgOK,pick,link,check,append,
  /* نجح آخر اتصال بـ Google Drive منذ فتح التطبيق */
  get live(){return seen&&!!tok()},get link_(){return GL},get sync(){return sync},get busy(){return busy},get preset(){return preset},get conf(){return GC},hasToken:()=>!!tok(),
  async boot(){
@@ -185,7 +233,7 @@ return{
   if(r&&r.failed)return;
   if(r&&r.next==='pick')return pick();
   if(r&&r.next==='link'&&r.pend)return link(r.pend);
-  if(r&&r.next==='people')H.resume();
+  if(r&&(r.next==='people'||r.next==='add'))H.resume(r.next);
   if(GL&&(r||GL.auto!==false))return check(!!(r&&!r.silent));
  },
  poke(gap){if(GL&&GL.auto!==false&&tok()&&Date.now()-(GL.checked||0)>gap)check(false)},

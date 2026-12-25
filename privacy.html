@@ -13,7 +13,7 @@
 </head>
 <body>
 <header><div class="w">
- <div><h1>سياسة الخصوصية</h1><p>TX Guide (دليل المعاملات) · آخر تحديث: ٢٤ ديسمبر ٢٠٢٦</p></div>
+ <div><h1>سياسة الخصوصية</h1><p>TX Guide (دليل المعاملات) · آخر تحديث: ٢٥ ديسمبر ٢٠٢٦</p></div>
  <nav><a href="./">التطبيق</a><a href="privacy.html" aria-current="page">الخصوصية</a><a href="terms.html">شروط الاستخدام</a></nav>
 </div></header>
 <main><div class="w">
@@ -23,7 +23,7 @@
 <div class="sum"><b>الخلاصة</b>
 <ul>
  <li>التطبيق يعمل بالكامل داخل متصفحك. ما عندنا خادم يستقبل بياناتك، ولا نرسلها لأي جهة. وإذا فعّلت المشاركة فهي تمر بخادم داخل حساب Google الخاص بك أنت.</li>
- <li>من Google Drive يصل فقط إلى ملف Excel الذي تختاره بنفسك، ويقرؤه بدون أي تعديل.</li>
+ <li>من Google Drive يصل فقط إلى ملف Excel الذي تختاره بنفسك، ويقرؤه فقط. ولا يضيف إليه معاملة إلا إذا سمحت بذلك ووافقت على كل معاملة.</li>
  <li>البيانات تُحفظ على جهازك، وتقدر تحذفها وتسحب صلاحية التطبيق في أي وقت.</li>
 </ul></div>
 
@@ -37,7 +37,7 @@
  <li><b>بيانات وصف الملف:</b> المعرّف والاسم والنوع وتاريخ آخر تعديل والحجم ورقم النسخة، لمعرفة هل تغيّر الملف قبل تنزيله من جديد.</li>
  <li><b>عنوان بريد حساب Google:</b> لعرض الحساب المربوط داخل التطبيق، ولتسهيل إعادة تسجيل الدخول بنفس الحساب.</li>
 </ul>
-<p>التطبيق يقرأ ملفك فقط، وما يعدّله ولا يحذفه ولا يغيّر صلاحياته. ولا يرفع أي شيء إلى Google Drive. وما يطلب ولا يرى كلمة مرور حسابك، لأن تسجيل الدخول يتم في صفحة Google الرسمية.</p>
+<p>التطبيق يقرأ ملفك فقط ما لم تفعّل بنفسك «السماح بالإضافة إلى ملف Excel». عندها يضيف صفًا جديدًا إلى الملف نفسه بعد موافقتك على كل معاملة، ولا يعدّل صفًا سابقًا ولا يحذف الملف ولا يغيّر صلاحياته، وتبقى النسخة السابقة في سجل إصدارات Google Drive. وصور المعاملات تُقرأ داخل جهازك فقط: لا تُرسل إلى أي خدمة، ولا يحفظها التطبيق، وتُمحى من الذاكرة بعد الحفظ أو الإلغاء. وما يطلب ولا يرى كلمة مرور حسابك، لأن تسجيل الدخول يتم في صفحة Google الرسمية.</p>
 <p><b>المشاركة مع موظف (اختيارية، ومتوقفة حتى تفعّلها بنفسك):</b> تعمل عبر خادم صغير داخل حساب Google الخاص بصاحب السجل (Google Apps Script)، وليس لدينا. عند إضافة موظف يرسل التطبيق إلى هذا الخادم نسخة من المعاملات التي سمحت بمشاركتها فقط في عمود «السماح بالمشاركة»، دون السرية منها ودون دليل الممارسين، مشفّرة على جهازك (AES-256) مع مفتاحها، وتُحفظ في التخزين الخاص بذلك الخادم. ولا يملك الخادم أي صلاحية على Google Drive أو ملف Excel. ويحفظ الخادم اسم الموظف واسم المستخدم أو رقمه الوظيفي، ومفتاح جهازه المعتمد ونوعه، وأوقات التفعيل والموافقة والدخول والإيقاف والمحاولات المرفوضة، لتراها أنت في «إدارة المستخدمين والمشاركة». ويُرسل رمز دخولك المؤقت إلى خادمك أنت ليتأكد أنك صاحب السجل. لكل موظف رابط ورمز لمرة واحدة وجهاز واحد توافق عليه أنت، دون بريد أو حساب Google. ولا يستخدم كلمة مرور: يدخل جهازه المعتمد تلقائيًا حتى تنتهي المدة التي تحددها أو تلغي جلسته. وتُعرض له المعاملات بعد موافقة الخادم فقط، ولا تُحفظ على جهازه. و«إلغاء جميع المشاركات» يحذف نسخة المشاركة ومفتاحها.</p>
 
 <h2>٣. كيف نستخدم هذه البيانات</h2>
@@ -80,7 +80,7 @@
 
 <section class="en" id="en" lang="en" dir="ltr">
 <h2>Privacy Policy (English)</h2>
-<p>TX Guide · Last updated: December 24, 2026</p>
+<p>TX Guide · Last updated: December 25, 2026</p>
 
 <h3>1. About the app</h3>
 <p>TX Guide is a free web app at <code>https://turkiea131-blip.github.io/tx-guide/</code>. It reads an Excel file containing a register of administrative transactions and their procedures, and lets you search it and view each transaction's steps on your phone or computer, including offline. Connecting Google Drive is optional and is used only to keep the data updated from your own file.</p>
@@ -92,7 +92,7 @@
  <li><b>That file's metadata</b> (ID, name, type, modified time, size, version), to download it again only when it has changed.</li>
  <li><b>Your Google account email address</b>, to show which account is connected and to pre-fill the same account when you sign in again.</li>
 </ul>
-<p>The app only reads your file. It never modifies it, deletes it or changes its permissions, and uploads nothing to your Google Drive. It never sees your password: sign-in happens on Google's own page.</p>
+<p>The app only reads your file unless you turn on "Allow adding to the Excel file" yourself. It then adds one new row to that same file after you approve each transaction; it never changes existing rows, deletes the file or changes its permissions, and the previous version stays in Google Drive version history. Photos of transactions are read on your device only: they are not sent to any service, the app does not store them, and they are cleared from memory after you save or cancel. It never sees your password: sign-in happens on Google's own page.</p>
 <p><b>Sharing with an employee (optional, off until you enable it):</b> sharing runs through a small server inside the register owner's own Google account (Google Apps Script), not ours. When you add an employee, the app sends that server a copy of only the transactions you marked as shareable in the Excel column «السماح بالمشاركة», excluding confidential ones and the practitioners directory, encrypted on your device (AES-256) together with its key; it is kept in that server's own private storage. The server has no permission to access Google Drive or the Excel file. The server also keeps the employee's name, username or employee number, the key and type of their approved device, and the times of activation, approval, sign-in, suspension and rejected attempts, so that you can see them. Your short-lived access token is sent to your own server to confirm that you are the owner. Each employee gets a single-use link and code and one device that you approve, and needs no email or Google account; there is no password: the approved device signs in automatically until the period you set ends or you revoke it; transactions are shown only after the server approves and are not stored on their device. "Revoke all sharing" deletes the shared copy and its key.</p>
 
 <h3>3. How we use Google user data</h3>

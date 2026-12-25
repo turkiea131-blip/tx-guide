@@ -1,7 +1,7 @@
 /* خادم محلي للتجربة على هذا الجهاز فقط:  node dev/serve.js  ثم افتح http://localhost:8317 */
 const http=require('http'),fs=require('fs'),path=require('path');
 const ROOT=path.join(__dirname,'..'),PORT=+process.env.PORT||8317;
-const T={'.html':'text/html; charset=utf-8','.js':'text/javascript; charset=utf-8','.css':'text/css; charset=utf-8','.png':'image/png','.woff2':'font/woff2','.webmanifest':'application/manifest+json'};
+const T={'.html':'text/html; charset=utf-8','.js':'text/javascript; charset=utf-8','.css':'text/css; charset=utf-8','.png':'image/png','.woff2':'font/woff2','.webmanifest':'application/manifest+json','.gz':'application/gzip','.txt':'text/plain; charset=utf-8'};
 http.createServer((q,s)=>{
  let p=decodeURIComponent(new URL(q.url,'http://x').pathname);if(p==='/')p='/index.html';
  const f=path.join(ROOT,p);
