@@ -189,3 +189,4 @@ main.md{padding:0;overflow:hidden;scrollbar-gutter:auto}main.md>*{max-width:none
 .af.miss .fld{border-color:var(--red);border-width:2px}.dup{color:var(--red);font-weight:500;font-size:14px}.dup:not(:empty){margin-top:6px}
 .sum{border:1px solid var(--ln);border-radius:10px;max-height:44dvh;overflow:auto}dl.k.sum div{padding:9px 12px;grid-template-columns:96px 1fr}.sum .low{background:var(--amb)}.sum .low dt{color:var(--am)}
 @media(min-width:960px){.newtx{width:auto;min-width:220px;min-height:46px}.cols2{display:grid;gap:20px}.two .cols2{grid-template-columns:minmax(0,1fr) minmax(0,1fr);align-items:start}.sp{top:0;margin:0;padding:0}.shot{max-height:calc(100dvh - 190px)}.ff{margin:0}.nar .shot{max-height:60dvh}}
+.sug:not(:empty){display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}.sug>span{flex:1 0 100%;font-size:13.5px;color:var(--ink2)}.sug .chip{min-height:44px;text-align:start;max-width:100%;overflow-wrap:anywhere;padding:6px 12px}

@@ -1,6 +1,6 @@
 'use strict';
 {
-const APP_VER='22',{norm,nf,count}=TX;
+const APP_VER='22.1',{norm,nf,count}=TX;
 const $=s=>document.querySelector(s),M=$('main'),NAV=$('nav'),dlg=$('#dlg');
 const wideQ=matchMedia('(min-width:960px)'),wide=()=>wideQ.matches;
 const P={home:'M3 10.5 12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z',search:'M11 4a7 7 0 1 0 0 14 7 7 0 0 0 0-14zM20.5 20.5 16 16',stats:'M4 20V11M10 20V4M16 20v-7M21 20H3',flag:'M5 21V4M5 4h13l-3 4.5L18 13H5',gear:'M4 7h9M19 7h1M4 17h1M11 17h9M16 4.5a2.500 2.500 0 1 0 0 5 2.500 2.500 0 0 0 0-5zM8 14.500a2.500 2.500 0 1 0 0 5 2.500 2.500 0 0 0 0-5z',copy:'M9 9h11v11H9zM15 9V4H4v11h5',star:'M12 3.500l2.600 5.400 5.900.8-4.300 4.100 1 5.900L12 16.900l-5.200 2.800 1-5.900L3.500 9.700l5.900-.8z',back:'M9 5l7 7-7 7',x:'M6 6l12 12M18 6 6 18',ok:'M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zM8 12.200l2.800 2.800L16 9.500',warn:'M12 4 2.800 20h18.400zM12 10v4.500M12 17.300v.1',sync:'M20 11a8 8 0 0 0-14.500-3.500L4 9M4 4v5h5M4 13a8 8 0 0 0 14.500 3.500L20 15M20 20v-5h-5',cloud:'M7 19a4.500 4.500 0 0 1-.5-9A6 6 0 0 1 18 11.200 4 4 0 0 1 17.500 19z',off:'M7 19a4.500 4.500 0 0 1-.5-9M9.500 6A6 6 0 0 1 18 11.200a4 4 0 0 1 1.800 6.300M4 4l16 16',up:'M12 16V4M7 9l5-5 5 5M4 17v3h16v-3',undo:'M4 9h11a5 5 0 0 1 0 10H9M8 5 4 9l4 4',phone:'M8 2.500h8a1 1 0 0 1 1 1v17a1 1 0 0 1-1 1H8a1 1 0 0 1-1-1v-17a1 1 0 0 1 1-1zM11 18.500h2',lock:'M6 11h12v9H6zM8.500 11V8a3.500 3.500 0 0 1 7 0v3',trash:'M4 7h16M9 7V4h6v3M6.500 7l1 13h9l1-13',shield:'M12 3l8 3v6c0 4.500-3.200 7.700-8 9-4.800-1.300-8-4.500-8-9V6z',files:'M8 3h7l4 4v10H8zM15 3v4h4M5 7v14h11',route:'M5 12h13M13 7l5 5-5 5M5 6v12',note:'M5 4h14v11l-5 5H5zM14 20v-5h5M8.500 8.500h7M8.500 12h4',cols:'M4 5h16v14H4zM9.500 5v14M15 5v14'};
@@ -17,7 +17,7 @@ const blank=()=>({v:'',file:'',mod:0,sheet:'',at:0,cols:[],rows:[],ids:[],map:{}
 let S=blank(),prefs=structuredClone(PREF),prevInfo=null,sample=false,D=null,OLD=null,V10=false;
 /* guest: شاشات الموظف. member: جهاز موظف مفعّل، فلا تُقرأ ولا تُكتب أي معاملة في التخزين */
 let guest=false,member=false;
-let phase='boot',storeErr='',persisted=false,offline=false,importing=false,day=today();
+let xl=null,phase='boot',storeErr='',persisted=false,offline=false,importing=false,day=today();
 let st={v:'home'},f=TX.F0(),adv=false,lim=30,sort='auto',sel=null,auto=false,shown=new Set(),res=[],stack=[],ftab='need',fuv='',fsort='new';
 const SS0=()=>({mode:'d',anchor:'',a:'',b:'',cmp:'none',ca:'',cb:'',tbl:false});let SS=SS0();
 
@@ -283,7 +283,7 @@ let hold=0,acted=false;
 async function load(){
  if(member){prefs={...structuredClone(PREF),...(await Store.get('gp')||{})};return}
  const [c,pi,pr]=[await Store.get('cur'),await Store.get('prevInfo'),await Store.get('prefs')];
- S=c&&Array.isArray(c.rows)?build(c):blank();prevInfo=pi||null;prefs={...structuredClone(PREF),...(pr||{})};await Docs.load();await Add.boot();
+ S=c&&Array.isArray(c.rows)?build(c):blank();prevInfo=pi||null;prefs={...structuredClone(PREF),...(pr||{})};await Docs.load();await Add.boot();xl=await Store.get('xl')||null;
 }
 async function enter(){
  const old=await Share.boot();guest=await Access.boot();member=Access.member;await Admin.boot();await load();V10=!member&&await Store.hasV10();await Drive.boot();phase='open';history.replaceState({n:0},'');
@@ -323,7 +323,7 @@ const J1='\u0001',sameCols=(a,b)=>a.join(J1)===b.join(J1);
 async function importBuf(get,info,quiet){
  if(importing)return null;importing=true;D=null;if(sample)await endDemo();
  try{
-  prog(2,'قراءة الملف');const buf=await get(),out=await inWorker(buf.slice(0)),sh=out.sheets;
+  prog(2,'قراءة الملف');const buf=await get(),out=await inWorker(buf.slice(0)),sh=out.sheets;let li=null;
   let si=sh.findIndex(s=>/سجل/.test(s.name)&&s.rows.length);
   if(si<0&&S.sheet)si=sh.findIndex(s=>s.name===S.sheet&&s.rows.length);
   if(si<0)si=sh.reduce((b,s,i)=>!s.hidden&&s.rows.length>(sh[b]?sh[b].rows.length:0)?i:b,-1);
@@ -332,6 +332,8 @@ async function importBuf(get,info,quiet){
   if(si<0)throw new Error('لم أجد صفوف بيانات تحت العناوين في أي ورقة.');
   D={file:info.file,mod:info.mod||0,src:info.src||null,sheets:sh,ignored:out.ignored,si,map:{}};pickSheet(si);
   const s=sh[si];
+  /* القوائم المنسدلة في الملف (التوجيه والمتابعة) لشاشة إضافة المعاملات */
+  try{li=await XLAdd.lists(buf,s.name)}catch(e){}xl={sheet:s.name,...li};await Store.set({xl}).catch(()=>{});
   if(has()&&s.name===S.sheet&&sameCols(s.cols,S.cols)){importing=false;return await apply()}
   prog(null);importing=false;
   if(st.v==='review')draw();else go({v:'review'});
@@ -507,7 +509,7 @@ Access.init({I,E,ID,ask,note:m=>toast(m),own:()=>!member&&(has()||Docs.has()||!!
   prefs.fu={};for(const k in p.fu||{})prefs.fu[k]=!!p.fu[k];S=build({v:'g',file:String(p.file||''),sheet:String(p.sheet||''),at,cols,rows,map,ids:recs.map(r=>r.id)});if(phase==='open'&&Access.open)draw(false,true)}});
 Admin.init({I,E,li,nf,stamp,day:t=>TX.midDate(TX.iso(new Date(t))),ask,sheet,copy,note:m=>toast(m),here:()=>phase==='open'&&st.v==='people'&&!dlg.open&&!document.hidden,has:()=>has()&&!sample,importing:()=>importing||!!D,data:()=>({...slim(S),fu:prefs.fu}),changed(){if(phase==='open'&&(st.v==='people'||st.v==='settings'&&!dlg.open))draw(false,true)}});
 /* إضافة المعاملات: للمسؤول وحده. guest لا تصل إليه الشاشة ولا أزرارها */
-Add.init({E,I,errText,inWorker,recs:()=>S.recs,map:()=>S.map,sheet:()=>S.sheet,sample:()=>sample,on:()=>!guest&&phase==='open',hold:t=>{hold=t?Date.now()+300000:0},
+Add.init({E,I,errText,inWorker,recs:()=>S.recs,map:()=>S.map,sheet:()=>S.sheet,lists:()=>sample||xl&&xl.sheet!==S.sheet?null:xl,ago:t=>live('ago',t),sample:()=>sample,on:()=>!guest&&phase==='open',hold:t=>{hold=t?Date.now()+300000:0},
  go(){st.v==='add'?draw():go({v:'add'})},back:()=>{if(st.v==='add')back()},draw(){if(st.v==='add')draw(false,true)},
  allowed:()=>!!prefs.write,async allow(v){prefs.write=v;await savePrefs()},
  ask:o=>ask(o),prog(p,m){const b=dlg.open&&dlg.querySelector('.btn:last-child');if(b){b.dataset.l??=b.textContent;b.textContent=p==null?b.dataset.l:m;prog(null)}else prog(p,m)},

@@ -42,10 +42,15 @@ const RC=/<c\s([^>]*?)(?:\/>|>([\s\S]*?)<\/c>)/g,cellsOf=r=>{const o=[];for(cons
 const serial=(iso,d4)=>Math.round((Date.UTC(+iso.slice(0,4),iso.slice(5,7)-1,+iso.slice(8,10))-Date.UTC(1899,11,30))/864e5)-(d4?1462:0);
 
 /* يفتح الملف ويحدد الأعمدة وآخر معاملة والصف التالي */
+const pathOf=(wb,rl,sheet)=>{const sh=[...wb.matchAll(/<sheet\s[^>]*>/g)].map(m=>m[0]).find(s=>at(s,'name')===sheet);if(!sh)return null;const id=at(sh,'r:id'),r=[...rl.matchAll(/<Relationship\s[^>]*>/g)].map(m=>m[0]).find(x=>at(x,'Id')===id),p=at(r,'Target');return p[0]==='/'?p.slice(1):'xl/'+p};
+/* خلايا ورقة أخرى تُقرأ منها قائمة */
+async function grid(k,name){
+ const p=pathOf(k.wb,await k.z.read('xl/_rels/workbook.xml.rels'),name),x=p&&await k.z.read(p);if(!x)return null;const m=new Map();
+ for(const r of x.matchAll(/<row\s([^>]*?)(?:\/>|>([\s\S]*?)<\/row>)/g))for(const c of cellsOf(r[2]||''))m.set(c.c+at(' '+r[1],'r'),c);return(c,n)=>{const q=m.get(c+n);return q?k.val(q):''};
+}
 async function look(buf,sheet){
  const z=open(buf),wb=await z.read('xl/workbook.xml'),rl=await z.read('xl/_rels/workbook.xml.rels');if(!wb||!rl)fail('الملف ليس بصيغة xlsx أو xlsm.');
- const sh=[...wb.matchAll(/<sheet\s[^>]*>/g)].map(m=>m[0]).find(s=>at(s,'name')===sheet);if(!sh)fail(`لم أجد ورقة «${sheet}» في الملف.`);
- const id=at(sh,'r:id'),r=[...rl.matchAll(/<Relationship\s[^>]*>/g)].map(m=>m[0]).find(x=>at(x,'Id')===id);let path=at(r,'Target');path=path[0]==='/'?path.slice(1):'xl/'+path;
+ const path=pathOf(wb,rl,sheet);if(!path)fail(`لم أجد ورقة «${sheet}» في الملف.`);
  const xml=await z.read(path),ss=await z.read('xl/sharedStrings.xml'),SS=ss?[...ss.matchAll(/<si>([\s\S]*?)<\/si>|<si\/>/g)].map(m=>texts(m[1]||'')):[];
  const val=c=>{const t=at(c.a,'t'),v=(c.x.match(/<v>([\s\S]*?)<\/v>/)||[])[1];return t==='s'?SS[+v]||'':t==='inlineStr'?texts(c.x):v==null?'':un(v)};
  const rows=[];for(const m of xml.matchAll(/<row\s([^>]*?)(?:\/>|>([\s\S]*?)<\/row>)/g))rows.push({n:+at(' '+m[1],'r'),i:m.index,len:m[0].length,a:m[1],x:m[2]||''});
@@ -57,7 +62,19 @@ async function look(buf,sheet){
  /* حد الجدول: لا نكتب خارجه */
  let end=1048576;const rel=await z.read(path.replace(/([^\/]+)$/,'_rels/$1.rels'));
  if(rel)for(const m of rel.matchAll(/<Relationship\s[^>]*>/g)){const t=at(m[0],'Target')||'';if(!/tables\//.test(t))continue;const tb=await z.read('xl/'+t.replace(/^\.\.\/|^\/xl\//,''));if(!tb)continue;const f=at((tb.match(/<table\s[^>]*>/)||[''])[0],'ref'),k=f&&f.match(/^[A-Z]+(\d+):[A-Z]+(\d+)$/);if(k&&+k[1]===hd.n)end=+k[2]}
- return{z,wb,path,xml,rows,hd,last,prev,seq:Math.max(seq,hd.col.seq?seq:cnt),cnt,next:last+1,end,d4:/date1904="(1|true)"/.test(wb)};
+ return{z,wb,val,path,xml,rows,hd,last,prev,seq:Math.max(seq,hd.col.seq?seq:cnt),cnt,next:last+1,end,d4:/date1904="(1|true)"/.test(wb)};
+}
+/* القوائم المنسدلة كما هي في الملف لعمودي التوجيه والمتابعة، أو null إن لم توجد */
+async function lists(buf,sheet){
+ const k=await look(buf,sheet),o={},V=[...k.xml.matchAll(/<(x14:)?dataValidation\s([^>]*)>([\s\S]*?)<\/(?:x14:)?dataValidation>/g)].map(m=>({a:' '+m[2],f:un((m[3].match(m[1]?/<x14:formula1>\s*<xm:f>([\s\S]*?)<\/xm:f>/:/<formula1>([\s\S]*?)<\/formula1>/)||[])[1]||''),s:m[1]?(m[3].match(/<xm:sqref>([^<]*)/)||[])[1]||'':at(' '+m[2],'sqref')||''}));
+ const has=(s,c,n)=>s.split(/\s+/).some(r=>{const m=r.match(/^([A-Z]+)(\d+)(?::([A-Z]+)(\d+))?$/);return m&&ci(c)>=ci(m[1])&&ci(c)<=ci(m[3]||m[1])&&n>=+m[2]&&n<=+(m[4]||m[2])});
+ for(const f of['route','fu']){
+  const c=k.hd.col[f],v=c&&V.find(v=>at(v.a,'type')==='list'&&has(v.s,c,k.next));if(!v)continue;let l=[];const q=v.f.match(/^"([\s\S]*)"$/),r=v.f.match(/^(?:'?((?:[^'!]|'')+)'?!)?\$?([A-Z]+)\$?(\d+):\$?([A-Z]+)\$?(\d+)$/);
+  if(q)l=q[1].replace(/""/g,'"').split(',');
+  else if(r&&r[2]===r[4]){const s=await grid(k,r[1]?r[1].replace(/''/g,"'"):sheet);if(s)for(let n=+r[3];n<=+r[5]&&l.length<200;n++)l.push(s(r[2],n))}
+  l=[...new Set(l.map(x=>String(x).trim()).filter(Boolean))];if(l.length)o[f]=l;
+ }
+ return o.route||o.fu?o:null;
 }
 /* v: {num,date,subj,from,route,note,fu} */
 async function add(buf,sheet,v){
@@ -80,6 +97,6 @@ async function add(buf,sheet,v){
  const ch={[k.path]:xml};if(wb!==k.wb)ch['xl/workbook.xml']=wb;
  return{buf:await rebuild(k.z,ch),seq,row:n};
 }
-const X={look,add,open,serial};
+const X={look,add,lists,rebuild,open,serial};
 G.XLAdd=X;if(typeof module!=='undefined'&&module.exports)module.exports=X;
 })(typeof globalThis!=='undefined'?globalThis:this);

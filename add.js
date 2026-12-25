@@ -43,7 +43,7 @@ async function scan(){
  const me=++job,on=()=>me===job&&D,step=(p,m)=>{if(on()){D.pc=p;D.msg=m;const e=$('#scp');if(e){e.querySelector('b').textContent=m;e.querySelector('i').style.width=p+'%'}}};let W=null;
  D.step='work';D.err='';D.pc=4;D.msg='تحسين الصورة وتصحيح الميلان';H.draw();
  try{
-  const V=Extract.learn(H.recs()),y=+today().slice(0,4),c=await clean(D.src,{turn:D.turn,crop:D.crop,lens:V.lens,years:[y-1,y,y+1]});if(!on())return;
+  const V=Extract.learn(H.recs(),H.lists()),y=+today().slice(0,4),c=await clean(D.src,{turn:D.turn,crop:D.crop,lens:V.lens,years:[y-1,y,y+1]});if(!on())return;
   const v=canvas(c.view,c.w,c.h);const b=await blob(v,'image/jpeg',.85);v.width=v.height=0;if(!on())return;if(url)URL.revokeObjectURL(url);url=URL.createObjectURL(b);D.img={w:c.w,h:c.h};H.draw();
   step(12,'تحميل قارئ النص');const p=canvas(c.plain,c.w,c.h),png=await blob(p,'image/png');p.width=p.height=0;
   let base=12,span=0;const log=m=>{if(m.status==='recognizing text'&&span)step(Math.round(base+span*m.progress),'قراءة النص')};
@@ -53,10 +53,13 @@ async function scan(){
   /* ورقة إنجليزية: تُعاد القراءة باللغتين */
   const ar=all.filter(l=>l.c>65&&l.words.length>2).length;
   if(ar<3){await W.end();W=null;step(60,'تحميل القراءة الإنجليزية');W=await reader(['ara','eng'],log);if(!on())return;all=await go(64,12,'4');if(!on())return}
-  const sp=await go(76,20,'11');if(!on())return;
-  const G={sets:[left,all,sp],head,hand:c.hand,w,h};let o=Extract.extract(G,V,today());
+  const sp=await go(74,10,'11');if(!on())return;
+  /* أعلى الورقة مكبّرًا مع الحبر الملون: الترويسة قد تكون زرقاء أو خضراء أو في الوسط */
+  const G={sets:[left,all,sp],head,hand:c.hand,w,h},k=Math.min(2,Math.max(1.35,2600/w)),q=canvas(c.top,w,c.th),u=document.createElement('canvas');u.width=Math.round(w*k);u.height=Math.round(c.th*k);const ux=u.getContext('2d');ux.imageSmoothingQuality='high';ux.drawImage(q,0,0,u.width,u.height);const up=await blob(u,'image/png'),uw=u.width,uh=u.height;q.width=u.width=0;
+  const big=async(b0,s,psm,r)=>{base=b0;span=s;const l=await W.read(up,psm,r),z=o=>{for(const f of['x0','x1','y0','y1'])o[f]/=k};for(const x of l){z(x);x.words.forEach(z)}return l};
+  G.tops=[await big(84,6,'11')];if(!on())return;G.tops.push(await big(90,6,'6',[Math.round(uw*.45),0,Math.round(uw*.55),uh]));if(!on())return;let o=Extract.extract(G,V,today());
   const nb=o.subj.box2;if(nb){const q=(nb[3]-nb[1])*.7,x0=Math.max(0,nb[0]-q*2.5),y0=Math.max(0,nb[1]-q);G.cell=await go(96,3,'7',[Math.round(x0),Math.round(y0),Math.round(Math.min(w,nb[2]+q*2.5)-x0),Math.round(Math.min(h,nb[3]+q)-y0)]);if(!on())return;o=Extract.extract(G,V,today())}
-  for(const k of KEYS){const q=o[k];if(k==='from'||k==='route'||k==='fu'||k==='note'){if(!has(k)){D.f[k]={v:'',s:'',why:'',box:null};continue}}D.f[k]={v:q.v,s:q.v?q.s:'',why:q.why,box:q.box,box2:q.box2}}
+  for(const k of KEYS){const q=o[k];if(k==='from'||k==='route'||k==='fu'||k==='note'){if(!has(k)){D.f[k]={v:'',s:'',why:'',box:null};continue}}D.f[k]={v:q.v,s:q.v||q.s==='low'?q.s:'',why:q.why,box:q.box,box2:q.box2,op:q.op}}
   D.ink=c.hand.other>2||c.hand.ink>.004;D.step='form';H.draw();
  }catch(e){if(on()){D.err=H.errText(e);D.step=D.img?'form':'start';H.draw()}}
  finally{if(W)W.end().catch(()=>{})}
@@ -84,7 +87,7 @@ function view(){
  return form(r);
 }
 function form(r){
- const E=H.E,I=H.I,f=D.f,rs=H.recs(),ls=lastSeq(rs),V={froms:TX.group(rs.filter(x=>x.from&&!TX.isSecret(x)),x=>x.from).slice(0,60),routes:TX.group(rs.filter(x=>x.route),x=>x.route),fus:TX.group(rs.filter(x=>x.fu),x=>x.fu)};
+ const E=H.E,I=H.I,f=D.f,rs=H.recs(),ls=lastSeq(rs),xl=H.lists()||{},pick=(k)=>xl[k]?xl[k].map(label=>({label})):TX.group(rs.filter(x=>x[k]),x=>x[k]),V={routes:pick('route'),fus:pick('fu')};
  if(!V.fus.length)V.fus=[{label:'متابعة'},{label:'تمت المتابعة'}];
  const wrap=(k,ctl,o='')=>{const q=f[k],low=q.s==='low';return`<div class="af ${low?'low':''} ${D.miss&&D.miss.includes(k)?'miss':''}" data-af="${k}"><label for="a-${k}">${TX.LABEL[k]}</label>${ctl}<p class="why" ${low?'':'hidden'}>${I('flag')}<span>${E(q.why?'راجعها. '+q.why:'راجعها قبل الحفظ')}</span><button type="button" class="lnk" data-ok="${k}">صحيحة</button></p>${o}</div>`};
  const c=clash(rs,vals()),box=['num','date','subj','from','route'].flatMap(k=>[f[k].box,f[k].box2].filter(Boolean).map(b=>`<i class="${f[k].s==='low'?'low':''}" data-bx="${k}" style="left:${b[0]/D.img.w*100-.6}%;top:${b[1]/D.img.h*100-.4}%;width:${(b[2]-b[0])/D.img.w*100+1.2}%;height:${(b[3]-b[1])/D.img.h*100+.8}%"></i>`)).join('');
@@ -93,15 +96,30 @@ function form(r){
  return`<div class="add ${D.img?'two':'nar'}">${head('مراجعة المعاملة')}<div class="cols2">${pic}<form class="ff" data-addf autocomplete="off">
 ${D.err?`<div class="panel tipb low">${I('warn')}<div><b>لم تكتمل القراءة</b><p>${E(D.err)} يمكنك إكمال الحقول يدويًا.</p></div></div>`:''}${r?`<div class="panel tipb">${I('flag')}<div>${r}</div></div>`:''}
 ${D.img?`<p class="hint" id="acount" role="status">${count(n)}</p>`:''}
-<div class="panel fp"><div class="af sq"><span>التسلسل</span><b><bdi>${TX.nf(ls+1).replace(/,/g,'')}</bdi></b><small>التالي بعد آخر تسلسل في سجلك (${ls}). يُتحقق منه مرة أخرى من ملف Excel عند الحفظ.</small></div>
+<div class="panel fp"><div class="af sq"><span>التسلسل</span><b><bdi>${TX.nf(ls+1).replace(/,/g,'')}</bdi></b><small>التالي بعد آخر تسلسل (${ls}) في ${fresh()}. يُحسب مرة أخرى من أحدث نسخة عند الحفظ.</small></div>
 ${wrap('num',`<div class="rw"><input class="fld" id="a-num" name="num" value="${E(f.num.v)}" dir="ltr" maxlength="60" enterkeyhint="next"><button type="button" class="btn s" data-nx="nonum">بدون رقم</button></div>`,`<p class="dup" id="adup" role="alert">${c?dupText(c):''}</p>`)}
 ${wrap('date',`<div class="rw"><span class="dl ${f.date.v?'':'e'}"><input class="fld" id="a-date" type="date" name="date" value="${E(f.date.v)}"></span><button type="button" class="btn s" data-nx="today">اليوم</button></div>`)}
 ${wrap('subj',`<textarea class="fld ta" id="a-subj" name="subj" rows="3" maxlength="1000">${E(f.subj.v)}</textarea>`)}
-${has('from')?wrap('from',`<input class="fld" id="a-from" name="from" value="${E(f.from.v)}" list="afrom" maxlength="200"><datalist id="afrom">${V.froms.map(g=>`<option value="${E(g.label)}"></option>`).join('')}</datalist>`):''}
+${has('from')?wrap('from',`<input class="fld" id="a-from" name="from" value="${E(f.from.v)}" maxlength="200" aria-describedby="sfrom">`,`<div id="sfrom" class="sug" role="group" aria-label="أسماء الجهات في سجلك">${sugs()}</div>`):''}
 ${has('route')?wrap('route',`<select class="fld" id="a-route" name="route"><option value="">بدون توجيه</option>${opts(V.routes,f.route.v)}</select>`):''}
 ${has('note')?wrap('note',`<textarea class="fld ta" id="a-note" name="note" rows="2" maxlength="1000">${E(f.note.v)}</textarea>`,D.ink?'<p class="hint">في الورقة كتابة يدوية لم تُقرأ. أضفها هنا إن كانت مهمة.</p>':''):''}
 ${has('fu')?wrap('fu',`<select class="fld" id="a-fu" name="fu"><option value="">فارغة</option>${opts(V.fus,f.fu.v)}</select>`):''}</div>
 <p class="err" id="aerr" role="alert"></p><div class="acts"><button type="button" class="btn f" data-nx="close">إلغاء</button><button class="btn p f" id="asave">مراجعة وحفظ</button></div></form></div></div>`;
+}
+/* أسماء من السجل: اقتراحات القراءة أولًا، ثم ما يطابق المكتوب. لا يُستبدل شيء قبل اختيارك */
+let SS=null,SR=null;const senders=()=>{const r=H.recs();if(SR!==r){SR=r;SS=Extract.senders(r)}return SS};
+function sugs(){
+ const q=D.f.from,S=senders(),v=nz(q.v),hit=S.L.find(x=>x.label===v),l=[...new Set([...(q.typed?[]:q.op||[]),...Extract.suggest(S,v)])].filter(x=>x!==v).slice(0,4);
+ if(!l.length)return'';const one=!hit&&v&&q.typed;
+ return`<span>${v?hit?'أسماء قريبة في سجلك':one?'الاسم في سجلك':'أسماء قريبة في سجلك':'اقتراحات من سجلك'}</span>${l.map(x=>`<button type="button" class="chip" data-pick="${H.E(x)}">${H.E(x)}</button>`).join('')}`;
+}
+const fresh=()=>{const L=Drive.link_;return H.sample()||!L?'سجلك':L.checked?`نسخة الملف التي فُحصت ${H.ago(L.checked)}`:'سجلك'};
+/* عند فتح الإضافة: يُجلب أحدث إصدار من Google Drive حتى يكون التسلسل والقوائم والتكرار منه */
+async function renew(){
+ if(H.sample()||!Drive.link_||!Drive.hasToken()||!navigator.onLine||Drive.busy)return;
+ if(!H.lists()&&!D.asked){D.asked=1;Drive.link_.last=null}
+ await Drive.check(false).catch(()=>{});if(D&&D.step==='start')return H.draw();
+ if(D&&D.step==='form'&&!document.activeElement?.closest?.('[data-addf]'))H.draw();
 }
 const count=n=>n?`${n===1?'حقل واحد يحتاج':n===2?'حقلان يحتاجان':n+' حقول تحتاج'} مراجعتك، باللون البرتقالي. الحقول الفارغة لم ترد في الورقة.`:'لا حقول برتقالية. راجع البيانات ثم احفظ.';
 const dupText=r=>`هذه المعاملة مسجلة من قبل بالتسلسل ${H.E(r.seq||'—')}${r.day?' بتاريخ '+H.E(TX.midDate(r.day)):''}. لن تُحفظ مرة أخرى.`;
@@ -109,7 +127,7 @@ const dirty=()=>!!D&&(D.step==='work'||D.step==='form');
 const vals=()=>Object.fromEntries(KEYS.map(k=>[k,k==='subj'||k==='note'?String(D.f[k].v||'').replace(/[ \t]+/g,' ').trim():nz(D.f[k].v)]));
 function sync(){const n=KEYS.filter(k=>D.f[k].s==='low').length,c=$('#acount');if(c)c.textContent=count(n);const d=$('#adup'),x=clash(H.recs(),vals());if(d)d.innerHTML=x?dupText(x):''}
 function good(k){D.f[k].s='';const e=$(`[data-af=${k}]`);if(e){e.classList.remove('low','miss');e.querySelector('.why').hidden=true}document.querySelectorAll(`[data-bx=${k}]`).forEach(b=>b.classList.remove('low'));sync()}
-function setv(k,v){D.f[k].v=v;const e=$('#a-'+k);if(e){e.value=v;e.dispatchEvent(new Event('input',{bubbles:true}))}else good(k)}
+function setv(k,v){if(k==='from')D.f.from.typed=0;D.f[k].v=v;const e=$('#a-'+k);if(e){e.value=v;e.dispatchEvent(new Event('input',{bubbles:true}))}else good(k)}
 /* عند التركيز على حقل تظهر موضعه في الصورة */
 function focus(k){const b=D&&D.img&&D.f[k]&&D.f[k].box,e=$('#shot');document.querySelectorAll('[data-bx]').forEach(i=>i.classList.toggle('on',i.dataset.bx===k));if(!b||!e)return;const s=e.querySelector('.in').offsetWidth/D.img.w;e.scrollTo({top:Math.max(0,(b[1]+b[3])/2*s-e.clientHeight/2),left:e.scrollWidth>e.clientWidth?((b[0]+b[2])/2*s-e.clientWidth/2)-(getComputedStyle(e).direction==='rtl'?e.scrollWidth-e.clientWidth:0):0,behavior:'smooth'})}
 
@@ -158,8 +176,8 @@ return{
  view,drop,clash,lastSeq,build,get open(){return!!D},
  get dirty(){return dirty()},
  click(b){
-  const a=b.dataset.nx,k=b.dataset.ok;if(k&&D){good(k);return true}if(!a)return false;
-  if(a==='open'){if(!dirty()){drop();D=blank()}H.go()}
+  const a=b.dataset.nx,k=b.dataset.ok;if(b.dataset.pick!=null&&D){const v=b.dataset.pick;D.f.from.v=v;$('#a-from').value=v;D.f.from.typed=1;good('from');$('#sfrom').innerHTML=sugs();return true}if(k&&D){good(k);return true}if(!a)return false;
+  if(a==='open'){if(!dirty()){drop();D=blank()}H.go();renew()}
   else if(a==='cam'||a==='alb'){H.hold(1);$('#'+a).click()}
   else if(a==='hand'){D=blank();D.step='form';D.hand=true;H.draw()}
   else if(a==='login')Drive.signIn('add');
@@ -172,7 +190,8 @@ return{
   else if(a==='nonum')setv('num','بدون');else if(a==='today')setv('date',today());
   return true;
  },
- input(x){const k=x.closest&&x.closest('[data-addf]')&&x.name;if(!k||!D||!D.f[k])return false;D.f[k].v=x.value;D.fut=0;if(k==='date')x.parentElement.classList.toggle('e',!x.value);good(k);const er=$('#aerr');if(er)er.textContent='';return true},
+ input(x){const k=x.closest&&x.closest('[data-addf]')&&x.name;if(!k||!D||!D.f[k])return false;D.f[k].v=x.value;D.fut=0;if(k==='date')x.parentElement.classList.toggle('e',!x.value);/* مغادرة الحقل ترسل القيمة نفسها مرة أخرى: لا يُعاد رسم الاقتراحات وإلا ضاعت لمسة الاختيار */
+  if(k==='from'&&(!D.f.from.typed||D.f.from.shown!==x.value)){D.f.from.typed=1;D.f.from.shown=x.value;const s=$('#sfrom');if(s)s.innerHTML=sugs()}good(k);const er=$('#aerr');if(er)er.textContent='';return true},
  submit(x){if(!('addf'in x.dataset))return false;if(D)submit();return true},
  /* العودة من تسجيل الدخول: تعود البيانات المكتوبة دون الصورة */
  async resume(){const d=await Store.get('adraft');await Store.set({adraft:null});drop();D=blank();if(d&&Date.now()-d.at<900000){D.step='form';D.hand=true;for(const k of KEYS)D.f[k].v=d.v[k]||''}H.go()},
