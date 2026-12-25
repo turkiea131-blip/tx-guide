@@ -30,14 +30,18 @@ const SEC=/(^|[^\p{L}])(و?[بلك]?(ال)?|لل)سري(ه|ين|ا|ات)?(?![\p{
 const staff=c=>{const m=Docs.mapCols(c.cols);return['hf','cls','code','spec','hs','birth','cs','ce','no','mail'].filter(k=>m[k]>=0).length>=3};
 /* نسخة الاختبار (trial في config.js) تشارك البيانات الوهمية وحدها، والنسخة المنشورة لا تشاركها. فلا تصل المعاملات الحقيقية إلى الخادم التجريبي */
 const TRIAL=()=>!!(window.TX_CONFIG||{}).trial,usable=()=>H.any()&&H.sample()===TRIAL();
-let sf={c:null,v:false};const isStaff=()=>{const c=H.data();if(sf.c!==c.cols)sf={c:c.cols,v:staff(c)};return sf.v};
+/* وما لا يبدو سجل معاملات أصلًا (أقل من نصف صفوفه له تاريخ) لا يُشارك أيضًا، مثل كشف ممارسين مختصر */
+let sf={c:null,v:false};const isStaff=()=>{const s=H.recs();if(sf.c!==s)sf={c:s,v:staff(H.data())||s.length>0&&s.filter(r=>r.day||r.date).length*2<s.length};return sf.v};
 const why=r=>isStaff()?'staff':secretRow(H.data().rows[r.i])?'secret':'';
 
 /* ---------- رمز المعاملة ---------- */
 /* مشتق من رقم المعاملة وتاريخها وموضوعها، مع رقم سري يصدره الخادم، فيكون واحدًا على كل أجهزة المسؤول ولا يكشف شيئًا.
-   لا يتغير بتحديث الملف أو ترتيبه أو تعديل التوجيه والملاحظات والمتابعة. والمعاملة الجديدة رمزها جديد، فتبقى ممنوعة */
-const SEP='\u0001',base=r=>[r.noNum?'':TX.norm(r.num),r.day||TX.norm(r.date),TX.norm(r.subj)];
-async function rids(recs){const n=new Map(),k=recs.map(r=>{const b=base(r).join(SEP),i=(n.get(b)||0)+1;n.set(b,i);return i>1?b+SEP+i:b});return(await Promise.all(k.map(x=>Access.sha(`R|${adm.salt}|${x}`)))).map(x=>x.slice(0,12))}
+   لا يتغير بتحديث الملف أو ترتيبه أو تعديل التوجيه والملاحظات والمتابعة. والمعاملة الجديدة رمزها جديد، فتبقى ممنوعة.
+   إذا تشابهت معاملات في الثلاثة معًا دخل بقية محتواها في الرمز، فلا تأخذ إحداها إذن الأخرى مهما تغيّر الترتيب */
+const FIELD='السماح بالمشاركة',SEP='\u0001',base=r=>[r.noNum?'':TX.norm(r.num),r.day||TX.norm(r.date),TX.norm(r.subj)];
+const rest=r=>[r.from,r.route,r.note,r.fu,...r.x.filter(e=>TX.norm(e[0])!==TX.norm(FIELD)).map(e=>e[1])].map(TX.norm).join(SEP);
+const groups=recs=>{const n=new Map();for(const r of recs){const b=base(r).join(SEP);n.has(b)?n.get(b).push(r):n.set(b,[r])}return n};
+async function rids(recs){const n=groups(recs),k=recs.map(r=>{const b=base(r).join(SEP);return n.get(b).length>1?b+SEP+SEP+rest(r):b});return(await Promise.all(k.map(x=>Access.sha(`R|${adm.salt}|${x}`)))).map(x=>x.slice(0,12))}
 let ix={s:null,salt:'',m:new Map()},ixp=null;
 const indexed=()=>!!adm&&!!adm.salt&&ix.s===H.recs()&&ix.salt===adm.salt;
 function index(){
@@ -45,17 +49,33 @@ function index(){
  return ixp||(ixp=(async()=>{const s=H.recs(),salt=adm.salt,k=await rids(s);ix={s,salt,m:new Map(s.map((r,i)=>[r,k[i]]))}})().finally(()=>{ixp=null}).then(()=>indexed()?H.changed():index()));
 }
 const NONE=[],aud=r=>indexed()&&adm.P&&adm.P[ix.m.get(r)]||NONE;
-/* عُدّلت معاملة مسموح بها في ملف Excel: تنتقل صلاحيتها إلى رمزها الجديد إذا بقي اثنان من رقمها وتاريخها وموضوعها كما هما. وإلا فهي معاملة جديدة ممنوعة */
+/* عُدّلت معاملة مسموح بها في ملف Excel: تنتقل صلاحيتها إلى رمزها الجديد إذا بقي اثنان من رقمها وتاريخها وموضوعها كما هما. وإلا فهي معاملة جديدة ممنوعة.
+   تغيير الرقم وحده يُعد معاملة جديدة، لأن معاملتين مختلفتين قد تتفقان في التاريخ والموضوع. والمتشابهة تمامًا تنتقل صلاحيتها فقط إذا لم يبق شك أيها هي.
+   النقل mv: [الرمز السابق، الجديد، أرقام من كان مسموحًا لهم وقتها]، فلا ينقل إذنًا أُعطي بعده */
+let hold=null;
+const pend=k=>{const mv=adm.mv||[],out=mv.filter(m=>m[0]===k).flatMap(m=>m[2]);return[...new Set([...(adm.P[k]||[]).filter(n=>!out.includes(n)),...mv.filter(m=>m[1]===k).flatMap(m=>m[2])])]};
 async function carry(old,now){
- if(!adm||!adm.salt||!adm.P||!usable()||!old.length||!now.length)return;const P=adm.P,A=await rids(old),B=await rids(now),was=new Map(old.map((r,i)=>[r.id,i])),live=new Set(B),mv=[];
- now.forEach((r,j)=>{const i=was.get(r.id);if(i==null||A[i]===B[j]||!P[A[i]]||P[B[j]]||live.has(A[i]))return;const x=base(old[i]),y=base(r);if(x.filter((v,k)=>v&&v===y[k]).length>1)mv.push([A[i],B[j]])});
- if(mv.length)await save({mv:[...(adm.mv||[]),...mv]});
+ if(!adm||!adm.salt||!adm.P||!usable()||!old.length||!now.length)return;const A=await rids(old),B=await rids(now),was=new Map(old.map((r,i)=>[r.id,i])),live=new Set(B),gone=new Set(A),go=groups(old),gn=groups(now),ida=new Map(old.map((r,i)=>[r,A[i]])),idb=new Map(now.map((r,j)=>[r,B[j]]));
+ let mv=(adm.mv||[]).slice(),any=false;
+ now.forEach((r,j)=>{
+  const i=was.get(r.id),a=A[i],b=B[j];if(i==null||a===b||live.has(a))return;const who=pend(a);if(!who.length)return;
+  const x=base(old[i]),y=base(r),xo=go.get(x.join(SEP)),yn=gn.get(y.join(SEP));if(x.filter((v,k)=>v&&v===y[k]).length<2)return;
+  if((xo.length>1||yn.length>1)&&rest(old[i])!==rest(r)&&!(xo.length===yn.length&&x.join(SEP)===y.join(SEP)&&xo.filter(o=>!live.has(ida.get(o))).length===1&&yn.filter(o=>!gone.has(idb.get(o))).length===1))return;
+  any=true;const own=(adm.P[a]||[]).filter(n=>who.includes(n));
+  /* نقل سابق لم يصل الخادم بعد: يُدمج، وإذا عادت المعاملة إلى أصلها أُلغي */
+  mv=mv.map(m=>m[1]===a?[m[0],b,m[2]]:m).filter(m=>m[0]!==m[1]);if(own.length)mv.push([a,b,own]);
+ });
+ if(any){hold={s:H.recs(),t:Date.now()};await save({mv})}
+}
+/* ينتقل فقط ما وافق السجل الحالي: الرمز الجديد موجود فيه والسابق لم يعد موجودًا */
+async function flush(){
+ if(!adm.mv||!adm.mv.length)return;await index();const has=new Set(ix.m.values()),mv=adm.mv.filter(m=>m.length===3&&has.has(m[1])&&!has.has(m[0]));if(mv.length!==adm.mv.length)await save({mv});
+ while(adm.mv.length){const m=adm.mv.slice(0,150),r=await api('a.move',{m});await save({mv:adm.mv.slice(m.length)});await took(r)}
 }
 
 /* ---------- نسخة المعاملات عند الخادم ---------- */
 /* رد الخادم بعد كل إجراء يحمل الصلاحيات كاملة، فيرى هذا الجهاز ما غيّره جهاز آخر */
 let seen=0;const took=r=>{if(!r.perms){const e=new Error('خادم المشاركة يحتاج إلى تحديث حتى تعمل صلاحيات المعاملات.');e.code='oldsrv';throw e}seen=Date.now();return save({P:r.perms,pv:r.pv,pa:r.pa,cpv:r.cpv,...(r.salt?{salt:r.salt}:{})})};
-const FIELD='السماح بالمشاركة';
 async function pack(){
  await index();const c=H.data(),w=isStaff(),keep=c.cols.flatMap((h,i)=>TX.norm(h)===TX.norm(FIELD)?[]:[i]),map={};for(const k in c.map)map[k]=keep.indexOf(c.map[k]);
  const all=H.recs().filter(r=>aud(r).length),rows=w?[]:all.filter(r=>!secretRow(c.rows[r.i])).map(r=>{const k=TX.norm(TX.fuValue(r)),o={r:keep.map(i=>c.rows[r.i][i])};if(k&&k in(c.fu||{})){o.k=k;o.f=!!c.fu[k]}return[ix.m.get(r),o]});
@@ -64,10 +84,13 @@ async function pack(){
 const sig=()=>{const c=H.data();return['p3',TRIAL(),H.sample()?TX.iso(new Date()):c.v,JSON.stringify(c.map),JSON.stringify(c.fu)].join('|')};
 const lack=()=>(adm.pa||0)>Math.max(adm.spv||0,adm.cpv||0),stale=()=>!!adm&&adm.n>0&&usable()&&(adm.sig!==sig()||lack()||!!(adm.mv&&adm.mv.length));
 /* وقت السجل: تاريخ تعديل الملف نفسه إذا كان من Google Drive، فتتفق عليه كل أجهزة المسؤول، ولا يقل عما أرسله هذا الجهاز سابقًا. وإلا فوقت آخر تغيير على هذا الجهاز */
-function version(s){const c=H.data(),L=Drive.link_&&Drive.link_.last;if(H.sample())return Date.parse(TX.iso(new Date()));if(L&&L.modified>946684800000&&L.modified===c.mod)return Math.max(c.mod,adm.ver||0);return(adm.last||adm.sig)===s?adm.ver||adm.at||1:Date.now()}
+function version(s){const c=H.data(),L=Drive.link_&&Drive.link_.last;if(H.sample())return Date.parse(TX.iso(new Date()));if(L&&L.modified>946684800000&&L.modified===c.mod)return Math.max(c.mod,adm.ver||0);const l=adm.last||adm.sig;if(l===s)return adm.ver||adm.at||1;
+ /* سجل استُورد هنا يحمل وقت استيراده لا وقت إرساله، فلا يحل محل نسخة أحدث أرسلها جهاز آخر أثناء انقطاع هذا الجهاز */
+ return(!l||l.split('|')[2]!==c.v)&&c.at>(adm.ver||0)?Math.min(c.at,Date.now()):Date.now()}
 const warn=()=>perr||(adm&&adm.over?`السعة ممتلئة، ولم تُرسل ${TX.count(adm.over)} من المسموح بها. ألغِ السماح بمعاملات لم تعد مطلوبة`:'');
 let more=false;
 async function push(){
+ if(Access.on&&adm&&adm.n>0&&usable()&&adm.last&&adm.last!==sig())await save({ver:version(sig()),last:sig()});
  if(!Access.on||!adm||!(adm.n>0)||!usable()||!navigator.onLine||H.importing()||!tk())return;if(busy){more=true;return}
  if(!stale()&&Date.now()-seen<3e5)return;
  busy=true;none0=false;try{await send()}catch(e){
@@ -79,7 +102,8 @@ async function push(){
 async function send(){
   /* الصلاحيات من الخادم أولًا، فقد يكون جهاز آخر غيّرها */
   if(!adm.salt||Date.now()-seen>3e5){const r=await api('a.list',{});await took(r);if(D){D=r}}
-  if(adm.mv&&adm.mv.length){const m=adm.mv.slice(0,1000),r=await api('a.move',{m});await save({mv:adm.mv.slice(m.length)});await took(r)}
+  /* السجل الجديد لم يحل محل السابق بعد: ننتظر */
+  if(hold&&hold.s===H.recs()&&Date.now()-hold.t<1e4)return;hold=null;await flush();
   if(!stale())return;
   /* وقت التغيير يتجدد فقط إذا تغيّرت معاملات هذا الجهاز. إعادة إرسال نسخة قديمة تحمل وقتها القديم، فيرفضها الخادم */
   const s=sig(),ver=version(s),pv=adm.pv||0,k=await pack();if(adm.last!==s||adm.ver!==ver)await save({last:s,ver});
@@ -93,9 +117,10 @@ async function send(){
   const r=await api('a.put',{head:x.head,rows:fit,key,tag,at:k.at,ver,pv},60000);await took(r);await done({sent:r.n,over:x.rows.length-fit.length});perr='';
 }
 /* سماح أو إلغاء لمعاملات محددة. الإلغاء نافذ على الخادم بمجرد نجاح الطلب، والسماح يكتمل بإرسال النسخة بعده */
-async function perm(l,add,del){
- await index();const r=[...new Set(l.map(x=>ix.m.get(x)))].filter(Boolean);if(!r.length)throw new Error('لم يكتمل تجهيز المعاملات. أعد المحاولة.');
- for(let i=0;i<r.length;i+=1000)await took(await api('a.perm',{r:r.slice(i,i+1000),add,del}));
+/* every: عن كل من سُمح له على الخادم، ولو أضافه جهاز آخر قبل لحظات */
+async function perm(l,add,del,every){
+ await index();await flush();const r=[...new Set(l.map(x=>ix.m.get(x)))].filter(Boolean);if(!r.length)throw new Error('لم يكتمل تجهيز المعاملات. أعد المحاولة.');
+ for(let i=0;i<r.length;i+=1000)await took(await api('a.perm',{r:r.slice(i,i+1000),...(every?{every:true}:{add,del})}));
  perr='';H.changed();return push();
 }
 
@@ -195,7 +220,7 @@ async function grant(l,pid){
 /* الإلغاء: فوري لمعاملة واحدة، ولعدة معاملات يُختار من الموظفين */
 async function revoke(l,pid){
  if(!await ensure())return false;const on=l.filter(r=>aud(r).length),who=known().filter(p=>on.some(r=>aud(r).includes(p.n)));if(!on.length||!who.length){H.note('لا توجد مشاركة على ما حددته.');return false}
- let msg='';const done=await H.ask({title:`إلغاء مشاركة ${cg(on.length)}؟`,text:'يتوقف الخادم عن إرسالها فورًا، وتختفي من الأجهزة المفتوحة خلال نحو دقيقة.',fields:[{n:'who',l:'إلغاء المشاركة عن',opts:[['*','كل الموظفين'],...who.map(p=>[p.id,H.E(p.name)])],v:who.some(p=>p.id===pid)?pid:'*'}],ok:'إلغاء المشاركة',danger:true,run:async o=>{const x=o.who==='*'?who:who.filter(p=>p.id===o.who);await perm(on.filter(r=>x.some(p=>aud(r).includes(p.n))),[],x.map(p=>p.id));msg='أُلغيت المشاركة'+(o.who==='*'?' عن كل الموظفين.':` عن ${x[0].name}.`)}});
+ let msg='';const done=await H.ask({title:`إلغاء مشاركة ${cg(on.length)}؟`,text:'يتوقف الخادم عن إرسالها فورًا، وتختفي من الأجهزة المفتوحة خلال نحو دقيقة.',fields:[{n:'who',l:'إلغاء المشاركة عن',opts:[['*','كل الموظفين'],...who.map(p=>[p.id,H.E(p.name)])],v:who.some(p=>p.id===pid)?pid:'*'}],ok:'إلغاء المشاركة',danger:true,run:async o=>{const x=o.who==='*'?who:who.filter(p=>p.id===o.who);if(o.who==='*')await perm(l,[],[],true);else await perm(on.filter(r=>x.some(p=>aud(r).includes(p.n))),[],x.map(p=>p.id));msg='أُلغيت المشاركة'+(o.who==='*'?' عن كل الموظفين.':` عن ${x[0].name}.`)}});
  if(done)after(msg);return done;
 }
 const cg=n=>TX.count(n,['معاملة','معاملتين','معاملات','معاملة واحدة','لا معاملة']),recOf=id=>H.recs().find(r=>r.id===id);
@@ -204,8 +229,8 @@ Object.assign(DO,{
  tedit(b){grant([recOf(b.dataset.id)])},
  async toggle(b){const r=recOf(b.dataset.id);if(!aud(r).length)return void grant([r]);
   /* إلغاء فوري بضغطة واحدة عن كل من يرى هذه المعاملة */
-  b.disabled=true;try{if(!await ensure())return;const l=known().filter(p=>aud(r).includes(p.n));if(l.length)await perm([r],[],l.map(p=>p.id));after('أُلغيت مشاركة المعاملة. توقف الخادم عن إرسالها.')}catch(e){H.note(e.message)}finally{H.changed()}},
- none(b){const p=who(b);H.ask({title:`إلغاء كل معاملات ${H.E(p.name)}؟`,text:'لا يرى بعدها أي معاملة، ويبقى حسابه وجهازه معتمدين. يمكنك السماح له بمعاملات أخرى في أي وقت.',ok:'إلغاء كل معاملاته',danger:true,run:async()=>{await took(await api('a.perm',{all:true,del:[p.id]}));H.changed();push();H.note('أُلغيت كل معاملاته')}})}
+  b.disabled=true;try{if(!await ensure())return;await perm([r],[],[],true);after('أُلغيت مشاركة المعاملة. توقف الخادم عن إرسالها.')}catch(e){H.note(e.message)}finally{H.changed()}},
+ none(b){const p=who(b);H.ask({title:`إلغاء كل معاملات ${H.E(p.name)}؟`,text:'لا يرى بعدها أي معاملة، ويبقى حسابه وجهازه معتمدين. يمكنك السماح له بمعاملات أخرى في أي وقت.',ok:'إلغاء كل معاملاته',danger:true,run:async()=>{await flush();await took(await api('a.perm',{all:true,del:[p.id]}));H.changed();push();H.note('أُلغيت كل معاملاته')}})}
 });
 /* قسم المشاركة في تفاصيل المعاملة */
 function txBlock(r){

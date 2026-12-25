@@ -86,10 +86,8 @@ var OPS = {
     var d = device(q), g = d.g; if (d.m.v !== 3) fail('bad'); chain(g, d.m); visit(g);
     var r = { name: g.name, exp: g.exp };
     if (d.m.have && d.m.have === stampOf(g)) { r.tag = d.m.have; r.at = conf().at || 0; return r; }
-    /* نسخة أو صلاحية تُكتب الآن: ننتظر اكتمالها ثم نقرأ من جديد */
-    var c = take(g); if (!c || c.tag !== stampOf(g)) c = locked(function () { return take(g) || { tag: stampOf(g), at: 0, rows: [] }; });
-    /* أُلغيت الصلاحية أو الجلسة أثناء القراءة: لا تُرسل */
-    if (!valid(again(g))) fail('session');
+    /* القراءة داخل القفل نفسه الذي تُكتب فيه الصلاحيات والنسخة، فلا يُرسل ما أُلغي قبلها */
+    var c = locked(function () { if (!valid(again(g))) fail('session'); return take(g) || { tag: stampOf(g), at: 0, rows: [] }; });
     r.tag = c.tag; r.at = c.at; r.n = c.rows.length; if (r.n) { r.key = c.key; r.head = c.head; r.rows = c.rows; } return r;
   },
   /* تحقق خفيف أثناء الاستخدام. الرمز tag يتغير إذا تغيّرت المعاملات أو صلاحيات هذا الموظف */
@@ -158,32 +156,37 @@ var OPS = {
       log('alloff', null, String(n)); return share({ n: n });
     });
   },
-  /* الصلاحيات: السماح بمعاملات (r) لموظفين (add)، أو إلغاؤها عنهم (del). all: كل المعاملات، للإلغاء فقط.
+  /* الصلاحيات: السماح بمعاملات (r) لموظفين (add)، أو إلغاؤها عنهم (del). all: كل المعاملات، للإلغاء فقط. every: إلغاء المعاملات المذكورة عن كل من سُمح له بها.
      التغيير لا يمس غير المذكور، فلا يلغي جهاز للمسؤول ما فعله جهازه الآخر. الإلغاء نافذ من هذه اللحظة لأن كل فتح يقرأ الصلاحيات من هنا */
   'a.perm': function (q) {
-    var add = q.add || [], del = q.del || [], r = q.r || [], all = q.all === true;
-    need(Array.isArray(add) && Array.isArray(del) && Array.isArray(r) && add.length + del.length > 0 && add.length <= MAX_PEOPLE && del.length <= MAX_PEOPLE && add.concat(del).every(id));
+    var add = q.add || [], del = q.del || [], r = q.r || [], all = q.all === true, every = q.every === true;
+    need(Array.isArray(add) && Array.isArray(del) && Array.isArray(r) && (every ? !all && !add.length && !del.length : add.length + del.length > 0) && add.length <= MAX_PEOPLE && del.length <= MAX_PEOPLE && add.concat(del).every(id));
     need(all ? !add.length && !r.length : r.length > 0 && r.length <= MAX_PICK && r.every(rid));
     return locked(function () {
       add = add.map(must); del = del.map(must); add.concat(del).forEach(function (g) { if (!g.n) { number(g); keep(g); } });
       var A = add.map(num), X = del.map(num), hit = {}; r.forEach(function (k) { hit[k] = 1; });
       var n = {}, grew = eachPerm(function (l, k) {
         if (!all && !hit[k]) return l;
+        if (every) { l.forEach(function (x) { n[x] = (n[x] || 0) + 1; }); return null; }
         var o = l.filter(function (x) { if (X.indexOf(x) < 0 || A.indexOf(x) >= 0) return true; n[x] = (n[x] || 0) + 1; return false; });
         A.forEach(function (x) { if (o.indexOf(x) < 0) { o.push(x); n[x] = (n[x] || 0) + 1; } });
         return o;
       }, r);
-      told(add, n, 'share'); told(del.filter(function (g) { return A.indexOf(g.n) < 0; }), n, 'unshare');
+      if (every) told(people(), n, 'unshare'); told(add, n, 'share'); told(del.filter(function (g) { return A.indexOf(g.n) < 0; }), n, 'unshare');
       return share({ grew: grew });
     });
   },
-  /* عُدّل رقم معاملة أو تاريخها أو موضوعها في ملف Excel فتغيّر رمزها: ينتقل الإذن إلى الرمز الجديد */
+  /* عُدّل رقم معاملة أو تاريخها أو موضوعها في ملف Excel فتغيّر رمزها: ينتقل الإذن إلى الرمز الجديد، ويُضاف إلى ما فيه.
+     العنصر الثالث من كان مسموحًا لهم وقت التعديل: ما أُلغي بعده لا يعود، وما أُعطي بعده لا ينتقل */
   'a.move': function (q) {
-    need(Array.isArray(q.m) && q.m.length > 0 && q.m.length <= MAX_PICK && q.m.every(function (x) { return Array.isArray(x) && x.length === 2 && rid(x[0]) && rid(x[1]) && x[0] !== x[1]; }));
+    need(Array.isArray(q.m) && q.m.length > 0 && q.m.length <= MAX_PICK && q.m.every(function (x) { return Array.isArray(x) && x.length === 3 && Array.isArray(x[2]) && x[2].length > 0 && x[2].length <= MAX_PEOPLE && x[2].every(function (v) { return v > 0 && v === Math.floor(v); }) && rid(x[0]) && rid(x[1]) && x[0] !== x[1]; }));
     return locked(function () {
-      var P = perms(), to = {}, gone = {}, n = 0;
-      q.m.forEach(function (x) { if (P[x[0]] && !gone[x[0]]) { gone[x[0]] = 1; n++; if (!P[x[1]] && !to[x[1]]) to[x[1]] = P[x[0]]; } });
-      if (n) { eachPerm(function (l, k) { return to[k] || (gone[k] ? null : l); }, Object.keys(to)); log('carry', null, String(n)); }
+      var P = perms(), W = {}, to = [], n = 0, now = function (k) { return W[k] || P[k] || []; };
+      q.m.forEach(function (x) {
+        var a = now(x[0]), m = a.filter(function (v) { return x[2].indexOf(v) >= 0; }), b = now(x[1]); if (!m.length) return;
+        W[x[0]] = a.filter(function (v) { return m.indexOf(v) < 0; }); W[x[1]] = b.concat(m.filter(function (v) { return b.indexOf(v) < 0; })); to.push(x[1]); n++;
+      });
+      if (n) { eachPerm(function (l, k) { return W[k] || l; }, to); log('carry', null, String(n)); }
       return share({});
     });
   },
@@ -290,22 +293,23 @@ function perms(a) { a = a || props().getProperties(); var o = {}; for (var i = 0
 /* يمر على كل إذن (وعلى المعاملات الجديدة add)، ويكتب ما تغيّر فقط. fn تعيد القائمة الجديدة، وفارغة أو null تعني المنع.
    تُكتب الخانات وأرقام التغيير معًا. ثم تُحذف من نسخة المعاملات كل معاملة لم يبق لها أي إذن */
 function eachPerm(fn, add) {
-  var a = props().getProperties(), P = perms(a), who = {}, dead = {}, dirty = {}, grew = false, any = false;
+  var a = props().getProperties(), P = perms(a), who = {}, dirty = {}, grew = false, any = false;
   Object.keys(P).concat((add || []).filter(function (k, i, l) { return !P[k] && l.indexOf(k) === i; })).forEach(function (k) {
     var o = P[k] || [], n = (fn(o.slice(), k) || []).slice().sort(function (x, y) { return x - y; }); if (o.join() === n.join()) return;
     o.concat(n).forEach(function (x) { if (o.indexOf(x) < 0 || n.indexOf(x) < 0) who[x] = 1; if (o.indexOf(x) < 0) grew = true; });
-    any = dirty[slot(k)] = true; if (n.length) P[k] = n; else { delete P[k]; dead[k] = 1; }
+    any = dirty[slot(k)] = true; if (n.length) P[k] = n; else delete P[k];
   });
-  if (!any) return false;
+  if (!any) { purge(P); return false; }
   var by = {}, set = {}, t = 0, v = +(a.PV || 0) + 1; for (var k in P) { var s = slot(k); (by[s] = by[s] || {})[k] = P[k]; }
   for (var i = 0; i < SLOTS; i++) { var j = by['P_' + i] ? JSON.stringify(by['P_' + i]) : '{}'; t += j.length; if (dirty['P_' + i]) set['P_' + i] = j; if (grew && j.length > 9000) fail('many'); }
   if (grew && t > MAX_PERM) fail('many');
   set.PV = String(v); if (grew) set.PA = String(v); people().forEach(function (g) { if (who[g.n]) set['V_' + g.id] = String(v); });
-  props().setProperties(set); purge(dead); return grew;
+  props().setProperties(set); purge(P); return grew;
 }
-function purge(dead) {
+/* تمر على النسخة كلها كل مرة، فما بقي من محاولة انقطعت يُحذف في التالية */
+function purge(P) {
   var a = props().getProperties(), set = {}, any = false;
-  for (var k in a) if (/^D_.*_\d+$/.test(k)) { var l = a[k].split('\n'), n = l.filter(function (x) { return !dead[x.slice(0, RID)]; }); if (n.length !== l.length) { set[k] = n.join('\n') || '-'; any = true; } }
+  for (var k in a) if (/^D_.*_\d+$/.test(k)) { var l = a[k].split('\n'), n = l.filter(function (x) { return x === '-' || P[x.slice(0, RID)]; }); if (n.length !== l.length) { set[k] = n.join('\n') || '-'; any = true; } }
   if (any) props().setProperties(set);
 }
 function forget(g) { if (g.n) eachPerm(function (l) { return l.filter(function (x) { return x !== g.n; }); }); props().deleteProperty('V_' + g.id); }

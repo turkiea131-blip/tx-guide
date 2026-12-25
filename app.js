@@ -392,7 +392,7 @@ async function undo(){
  try{
   const p=await Store.get('prev');if(!p)return;
   const info={file:S.file,sheet:S.sheet,at:S.at,n:S.rows.length};
-  const nw=build(p);await Admin.carry(S.recs,nw.recs).catch(()=>{});await Store.set({cur:p,prev:slim(S),prevInfo:info});S=nw;Admin.index();prevInfo=info;if(Drive.link_)Drive.link_.last=null;chan('data');draw(false,true);Admin.push();toast(`استُرجعت النسخة السابقة: ${count(S.rows.length)}`);
+  const nw=build(p);await Store.set({cur:p,prev:slim(S),prevInfo:info});await Admin.carry(S.recs,nw.recs).catch(()=>{});S=nw;Admin.index();prevInfo=info;if(Drive.link_)Drive.link_.last=null;chan('data');draw(false,true);Admin.push();toast(`استُرجعت النسخة السابقة: ${count(S.rows.length)}`);
  }catch(x){toast('تعذر الاسترجاع. '+errText(x))}
 }
 async function saveMap(){
