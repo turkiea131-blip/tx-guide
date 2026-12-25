@@ -172,39 +172,66 @@ async function check(manual){
    make تستقبل أحدث نسخة من الملف وتعيد النسخة المضاف إليها الصف، أو ترفض (رقم مكرر مثلًا).
    قبل الرفع يُتحقق أن الملف لم يتغير، وبعده يُتحقق من وصوله كاملًا، ومن أن جهازًا آخر لم يحفظ في اللحظة نفسها. */
 const verOf=m=>({version:String(m.version||''),modified:Date.parse(m.modifiedTime)||0,md5:m.md5Checksum||'',size:+m.size||0}),same=(a,b)=>a.headRevisionId===b.headRevisionId&&a.md5Checksum===b.md5Checksum;
-async function append(make){
+/* X: {rows(buf) صفوف الملف، key(row) ما يميز المعاملة، one(buf,row) نسخة أضيف إليها صف، last(buf,make) وصف الصف المحفوظ}.
+   من كتب فوق حفظ جهاز آخر يعيد ما أسقطه، ولا تُعلن النتيجة حتى يوجد في أحدث نسخة كل ما حُفظ */
+async function append(make,X){
  if(!GL)throw new Error('اربط ملف Google Drive أولًا من الإعدادات.');
  if(!navigator.onLine)throw Net.lost('لا يوجد اتصال بالإنترنت. لم تُحفظ المعاملة.');
  const t=tok();if(!t){const e=new Error('سجّل الدخول بحساب Google أولًا.');e.auth=true;throw e}
  for(let i=0;(busy||H.importing())&&i<60;i++)await new Promise(r=>setTimeout(r,400));if(busy||H.importing())throw new Error('انتظر اكتمال التحديث الجاري ثم أعد المحاولة.');
  busy=true;const id=encodeURIComponent(GL.fileId),meta=()=>dget(`files/${id}?fields=${encodeURIComponent(WFIELDS)}&supportsAllDrives=true`,t),
-  body=p=>dget(p,t,{raw:true,onp(){},ms:Net.DOWN}),sha=async b=>Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',b)),x=>x.toString(16).padStart(2,'0')).join('');
+  body=p=>dget(p,t,{raw:true,onp(){},ms:Net.DOWN}),head=()=>body(`files/${id}?alt=media&supportsAllDrives=true`),old=r=>body(`files/${id}/revisions/${encodeURIComponent(r)}?alt=media`),nap=ms=>new Promise(r=>setTimeout(r,ms)),
+  sha=async b=>Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',b)),x=>x.toString(16).padStart(2,'0')).join(''),
+  DOUBT='رُفعت المعاملة، لكن تعذر التأكد من حفظ متزامن من جهاز آخر. حدّث السجل وتأكد منها قبل إعادة إدخالها، وراجع «سجل الإصدارات» في Google Drive.';
+ /* الإصدارات التي حُفظت بين النسخة التي بنينا عليها ونسختنا */
+ const between=async(a,b)=>{
+  if(!a||!b)return null;
+  for(let i=0;i<4;i++){
+   if(i)await nap(700*i);let L=[],pt='';
+   try{do{const x=await dget(`files/${id}/revisions?pageSize=1000&fields=${encodeURIComponent('nextPageToken,revisions(id)')}${pt?'&pageToken='+encodeURIComponent(pt):''}`,t);L.push(...(x.revisions||[]));pt=x.nextPageToken}while(pt)}catch(e){if(e.auth)throw e;continue}
+   const p=L.findIndex(x=>x.id===a),q=L.findIndex(x=>x.id===b);if(p>=0&&q>p)return L.slice(p+1,q).map(x=>x.id);
+  }
+  return null;
+ };
+ const owed=new Map(),owe=l=>{for(const x of l)if(!owed.has(X.key(x)))owed.set(X.key(x),x)};
+ let out=null,mine=null,ours=null,from=null;
  try{
-  let base=null;
-  for(let k=0;k<4;k++){
-   let m=await meta();const ext=(String(m.name).match(/\.(\w+)$/)||[])[1];
+  for(let k=0;k<(out?12:4);k++){
+   if(k)await nap(150*k+Math.random()*500);
+   const m=await meta(),ext=(String(m.name).match(/\.(\w+)$/)||[])[1];
    if(m.trashed)throw new Error('الملف في سلة المحذوفات في Google Drive.');
    if(xlKind(m)!=='excel'||!/^xls[xm]$/i.test(ext||''))throw new Error('الحفظ يعمل مع ملفات xlsx وxlsm فقط.');
    if(m.capabilities&&m.capabilities.canEdit===false)throw new Error('حسابك لا يملك صلاحية التعديل على هذا الملف في Google Drive.');
-   const src=base||await body(`files/${id}?alt=media&supportsAllDrives=true`);base=null;sniff(src,'excel');
-   const r=await make(src),n=await meta();if(!same(m,n))continue;m=n;
+   /* نسختنا ما زالت الأحدث وقد غطّت حفظًا آخر: نبني على نسخته كاملة لتبقى تعديلاته كلها */
+   const src=out&&from&&m.headRevisionId===ours?await old(from):await head();sniff(src,'excel');let r;
+   if(!out)r=await make(src);
+   else{
+    const have=new Set((await X.rows(src)).map(X.key)),need=[...owed.values()].filter(x=>!have.has(X.key(x)));
+    if(!need.length&&!(from&&m.headRevisionId===ours)){const n=await meta();if(!same(m,n))continue;GL.checked=Date.now();GL.name=m.name;seen=true;await save();return{...out,...await X.last(src,mine),name:m.name,ver:verOf(m)}}
+    let b=src;for(const x of need)b=await X.one(b,x);r={buf:b instanceof Uint8Array?b:new Uint8Array(b)};
+   }
+   if(!same(m,await meta()))continue;
    const h=await sha(r.buf),good=x=>+x.size===r.buf.length&&(!x.sha256Checksum||x.sha256Checksum===h);let u;
    try{u=await put(id,t,r.buf,m.mimeType)}
    catch(e){
-    if(e.auth||e.no)throw e;
+    if(out)throw Net.lost(DOUBT);if(e.auth||e.no)throw e;
     /* انقطع الرد: قد يكون الملف وصل فعلًا */
     const x=await meta().catch(()=>null);if(x&&good(x)&&!same(x,m))u=x;else if(x&&same(x,m))throw Net.lost('انقطع الاتصال ولم تُحفظ المعاملة. أعد المحاولة.');
-    else{const z=Net.lost('انقطع الاتصال قبل تأكيد الحفظ. لا تعد إدخالها قبل أن تحدّث وتتأكد من السجل.');throw z}
+    else throw Net.lost('انقطع الاتصال قبل تأكيد الحفظ. لا تعد إدخالها قبل أن تحدّث وتتأكد من السجل.');
    }
    if(!good(u))throw new Error('وصل الملف إلى Google Drive بشكل مختلف عما أُرسل. راجع «سجل الإصدارات» في Google Drive.');
-   /* هل حفظ جهاز آخر بين الفحص والرفع؟ تُستعاد إضافته وتُضاف معاملتنا بعدها */
-   const L=await dget(`files/${id}/revisions?pageSize=1000&fields=${encodeURIComponent('revisions(id)')}`,t).then(x=>x.revisions||[],()=>[]),i=L.findIndex(x=>x.id===u.headRevisionId),p=i>0&&L[i-1].id;
-   if(p&&m.headRevisionId&&p!==m.headRevisionId&&L.some(x=>x.id===m.headRevisionId)){base=await body(`files/${id}/revisions/${encodeURIComponent(p)}?alt=media`);continue}
-   GL.checked=Date.now();GL.name=u.name;seen=true;await save();
-   return{...r,name:u.name,ver:verOf(u)};
+   const done=x=>{GL.checked=Date.now();GL.name=u.name;seen=true;return save().then(()=>x)},B=await between(m.headRevisionId,u.headRevisionId);
+   if(!B)throw Net.lost(DOUBT);
+   const first=!out;if(first)out={...r};
+   if(!B.length&&first)return done({...r,name:u.name,ver:verOf(u)});
+   /* حفظ متزامن: كل ما في نسختنا وما في النسخ التي غطّيناها يجب أن يبقى */
+   const L=await X.rows(r.buf.slice().buffer);if(!mine)mine=L[L.length-1];
+   if(!B.length){const miss=[...owed.keys()].filter(q=>!L.some(x=>X.key(x)===q));if(!miss.length)return done({...out,buf:r.buf,...await X.last(r.buf.slice().buffer,mine),name:u.name,ver:verOf(u)})}
+   owe(L);for(const b of B)owe(await X.rows(await old(b)));ours=u.headRevisionId;from=B[B.length-1]||null;
   }
+  if(out)throw Net.lost(DOUBT);
   throw new Error('الملف يتغير الآن من جهاز آخر. انتظر قليلًا ثم أعد المحاولة.');
- }finally{busy=false}
+ }catch(e){if(out&&!e.net&&!e.auth)throw Net.lost(DOUBT);throw e}finally{busy=false}
 }
 async function put(id,t,buf,mime){
  const g=Net.guard(90000);let r;

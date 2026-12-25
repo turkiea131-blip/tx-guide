@@ -74,7 +74,14 @@ async function lists(buf,sheet){
   else if(r&&r[2]===r[4]){const s=await grid(k,r[1]?r[1].replace(/''/g,"'"):sheet);if(s)for(let n=+r[3];n<=+r[5]&&l.length<200;n++)l.push(s(r[2],n))}
   l=[...new Set(l.map(x=>String(x).trim()).filter(Boolean))];if(l.length)o[f]=l;
  }
- return o.route||o.fu?o:null;
+ /* ملف ماكرو أعاد Google Sheets كتابته: يفقد عادةً ارتباط الأزرار */
+ if(/GoogleSheetsCustomData/.test(k.wb)&&k.z.L.some(x=>/vbaProject\.bin$/.test(x.name)))o.gs=1;
+ return o.route||o.fu||o.gs?o:null;
+}
+/* كل جزء غير الصف الجديد يجب أن يبقى كما هو: الأزرار وارتباطاتها والماكرو والحماية والتنسيق والجداول. وإلا فلا رفع */
+function intact(z,out,ch){
+ const crc4=x=>new DataView(x.cd.buffer,x.cd.byteOffset).getUint32(16,true),a=z.L,b=open(out).L;
+ if(a.length!==b.length||a.some((x,i)=>x.name!==b[i].name||!ch.includes(x.name)&&(crc4(x)!==crc4(b[i])||x.us!==b[i].us)))fail('فشل التحقق من سلامة بقية الملف (الأزرار والماكرو والتنسيق)، ولم يُرفع شيء.');
 }
 /* v: {num,date,subj,from,route,note,fu} */
 async function add(buf,sheet,v){
@@ -95,7 +102,8 @@ async function add(buf,sheet,v){
  /* يطلب من Excel إعادة حساب الإحصاءات عند فتح الملف */
  let wb=k.wb;const cp=wb.match(/<calcPr[^>]*>/);if(cp&&!/fullCalcOnLoad="1"/.test(cp[0]))wb=wb.replace(cp[0],cp[0].replace(/\s+fullCalcOnLoad="[^"]*"/,'').replace(/<calcPr/,'<calcPr fullCalcOnLoad="1"'));
  const ch={[k.path]:xml};if(wb!==k.wb)ch['xl/workbook.xml']=wb;
- return{buf:await rebuild(k.z,ch),seq,row:n};
+ const out=await rebuild(k.z,ch);intact(k.z,out,Object.keys(ch));
+ return{buf:out,seq,row:n};
 }
 const X={look,add,lists,rebuild,open,serial};
 G.XLAdd=X;if(typeof module!=='undefined'&&module.exports)module.exports=X;

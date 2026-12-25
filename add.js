@@ -80,7 +80,8 @@ const head=t=>`<div class="bar"><button class="ib" data-nx="close" aria-label="�
 function ready(){
  const L=Drive.link_;if(H.sample())return'<b>بيانات وهمية للتجربة</b><p>جرّب التصوير والمراجعة. الحفظ في ملف Excel يعمل بعد ربط ملفك.</p>';
  if(!L)return'<b>لا يوجد ملف مرتبط من Google Drive</b><p>يمكنك التصوير والمراجعة، لكن الحفظ يحتاج ربط ملف Excel من الإعدادات.</p>';
- return Drive.hasToken()?'':`<b>سجّل الدخول بحساب Google قبل البدء</b><p>انتهت الجلسة، والحفظ في ملف Excel يحتاجها.</p><button class="btn s" data-nx="login">تسجيل الدخول</button>`;
+ const w=(H.lists()||{}).gs?'<b>أعاد Google Sheets حفظ هذا الملف</b><p>قد تكون أزرار الماكرو فقدت ارتباطها. الإضافة من هنا لا تغيّرها. راجع الأزرار في Excel، ولا تحرّر ملف الماكرو في Google Sheets.</p>':'';
+ return Drive.hasToken()?w:`<b>سجّل الدخول بحساب Google قبل البدء</b><p>انتهت الجلسة، والحفظ في ملف Excel يحتاجها.</p><button class="btn s" data-nx="login">تسجيل الدخول</button>`;
 }
 function view(){
  if(!D)D=blank();const E=H.E,I=H.I;
@@ -156,18 +157,24 @@ async function submit(){
  if(!done||D!==me)return;drop();H.saved(done);
 }
 /* يعمل على أحدث نسخة من الملف: يعيد فحص التكرار والتسلسل، ويضيف الصف، ويتحقق أن ما سواه لم يتغير */
+const pickS=o=>o.sheets.find(s=>s.name===H.sheet())||(()=>{throw new Error(`لم أجد ورقة «${H.sheet()}» في الملف.`)})(),rec=s=>TX.records(s.cols,s.rows,TX.mapCols(s.cols,s.rows)),J=r=>r.join('\u0001');
 async function build(buf,v){
- const pickS=o=>o.sheets.find(s=>s.name===H.sheet())||(()=>{throw new Error(`لم أجد ورقة «${H.sheet()}» في الملف.`)})(),rec=s=>TX.records(s.cols,s.rows,TX.mapCols(s.cols,s.rows)),J=r=>r.join('\u0001');
  const a=pickS(await H.inWorker(buf.slice(0))),R=rec(a),c=clash(R,v);if(c){const e=new Error(`المعاملة مسجلة من قبل بالتسلسل ${c.seq||'—'}، وربما أضافها جهاز آخر. لم تُحفظ مرة أخرى.`);e.no=true;throw e}
  H.prog(60,'إضافة المعاملة إلى الملف');const r=await XLAdd.add(buf,H.sheet(),v),b=pickS(await H.inWorker(r.buf.buffer.slice(0))),q=rec(b),z=q[q.length-1];
  const m=TX.mapCols(b.cols,b.rows),was=lastSeq(R),keep=b.cols.length===a.cols.length?x=>x:x=>a.cols.map(n=>x[b.cols.indexOf(n)]??'');
- if(b.rows.length!==a.rows.length+1||a.rows.some((x,i)=>J(x)!==J(keep(b.rows[i])))||TX.norm(z.num)!==TX.norm(v.num)||z.day!==v.date||TX.norm(z.subj)!==TX.norm(v.subj)||m.seq>=0&&+z.seq!==r.seq||r.seq<=was&&m.seq>=0)throw new Error('فشل التحقق من الصف الجديد، ولم يتغير الملف.');
+ if(b.rows.length!==a.rows.length+1||a.rows.some((x,i)=>J(x)!==J(keep(b.rows[i])))||TX.norm(z.num)!==TX.norm(v.num)||(z.day||'')!==(v.date||'')||TX.norm(z.subj)!==TX.norm(v.subj)||m.seq>=0&&+z.seq!==r.seq||r.seq<=was&&m.seq>=0)throw new Error('فشل التحقق من الصف الجديد، ولم يتغير الملف.');
  return r;
 }
+/* لإعادة معاملة حفظها جهاز آخر في اللحظة نفسها */
+const MERGE={
+ rows:async b=>rec(pickS(await H.inWorker(b.slice(0)))),key:x=>TX.norm(x.num)||(x.day||'')+'|'+TX.norm(x.subj),
+ one:async(b,x)=>{const v={date:x.day||''};for(const f of TX.FIELDS)if(f!=='seq'&&f!=='date')v[f]=x[f]||'';return(await build(b.buffer?b.slice().buffer:b,v)).buf},
+ last:async(b,x)=>{const q=(await MERGE.rows(b)).find(y=>MERGE.key(y)===MERGE.key(x));return{seq:+(q&&q.seq)||0,buf:new Uint8Array(b)}}
+};
 async function save(v){
  if(!('CompressionStream'in self))throw new Error('الحفظ يحتاج iOS 16.4 أو أحدث.');
  const shown=lastSeq(H.recs())+1;H.prog(15,'تنزيل أحدث نسخة من الملف');
- try{const r=await Drive.append(b=>build(b,v).then(x=>{H.prog(75,'رفع الملف والتحقق منه');return x}));H.prog(null);return{...r,shown,v}}finally{H.prog(null)}
+ try{const r=await Drive.append(b=>build(b,v).then(x=>{H.prog(75,'رفع الملف والتحقق منه');return x}),MERGE);H.prog(null);return{...r,shown,v}}finally{H.prog(null)}
 }
 
 /* ---------- الربط ---------- */
