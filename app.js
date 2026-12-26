@@ -230,6 +230,7 @@ function results(){
   q={n:f.q+' '+f.num,s:[f.q,f.subj,f.person].join(' ').trim(),a:f.q};
   head=`${c.length?`<div class="chips">${c.map(([k,t])=>`<button class="chip x" data-rm="${k}" aria-label="إزالة ${E(t)}">${E(t)}${I('x')}</button>`).join('')}</div>`:''}<div class="cnt"><span role="status"><b>${E(count(res.length))}</b></span><select class="sel" id="sort" aria-label="الترتيب">${f.q?`<option value="auto">الأقرب للبحث</option>`:''}<option value="new" ${sort==='new'||!f.q&&sort==='auto'?'selected':''}>الأحدث أولًا</option><option value="old" ${sort==='old'?'selected':''}>الأقدم أولًا</option></select></div>`;
  }
+ if(wide()){if(!res.some(r=>r.id===sel)){sel=res.length?res[0].id:null;auto=true}lim=Math.max(lim,res.findIndex(r=>r.id===sel)+5)}
  box.innerHTML=head+`<div class="panel">${res.length?list(res.slice(0,lim),q,{sel:wide(),ago:follow}):follow?`<div class="empty"><b>${ftab==='need'?'لا توجد معاملات تحتاج متابعة':'لم تضف معاملات إلى المفضلة'}</b>${ftab==='need'?'تظهر هنا المعاملات حسب عمود «المتابعة» في ملف Excel.':'اضغط النجمة في تفاصيل المعاملة.'}</div>`:'<div class="empty"><b>لا توجد معاملة مطابقة</b>جرّب جزءًا من الرقم أو الاسم، أو أزل أحد الفلاتر.<br><button class="btn" data-clear>مسح الكل</button></div>'}</div>${res.length>lim?`<button class="btn more" data-more>عرض المزيد (${nf(res.length-lim)})</button>`:''}`;
  pane();
 }
