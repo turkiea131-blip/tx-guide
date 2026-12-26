@@ -190,13 +190,5 @@ main.md{padding:0;overflow:hidden;scrollbar-gutter:auto}main.md>*{max-width:none
 .sum{border:1px solid var(--ln);border-radius:10px;max-height:44dvh;overflow:auto}dl.k.sum div{padding:9px 12px;grid-template-columns:96px 1fr}.sum .low{background:var(--amb)}.sum .low dt{color:var(--am)}
 @media(min-width:960px){.newtx{width:auto;min-width:220px;min-height:46px}.cols2{display:grid;gap:20px}.two .cols2{grid-template-columns:minmax(0,1fr) minmax(0,1fr);align-items:start}.sp{top:0;margin:0;padding:0}.shot{max-height:calc(100dvh - 190px)}.ff{margin:0}.nar .shot{max-height:60dvh}}
 .sug:not(:empty){display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}.sug>span{flex:1 0 100%;font-size:13.5px;color:var(--ink2)}.sug .chip{min-height:44px;text-align:start;max-width:100%;overflow-wrap:anywhere;padding:6px 12px}
-/* ---------- المشاركة: التحديد المتعدد وصلاحيات الموظفين ---------- */
-.pks{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 10px}
-.row.pick{grid-template-columns:auto 1fr auto}.row.pick :is(.s,.m){grid-column:2/-1}.row.pick .ckb{grid-row:1/4;align-self:center}
-.ckb{width:24px;height:24px;border:1.5px solid var(--fld);border-radius:7px;display:grid;place-items:center;background:var(--sf)}.ckb svg{width:16px;height:16px;stroke-width:2.6}[aria-checked=true]>.ckb{background:var(--g);border-color:var(--g);color:var(--on)}
-.shd{display:inline-flex;align-items:center;gap:4px;color:var(--g);font-weight:500}.shd svg{width:16px;height:16px}
-.pkb{position:sticky;bottom:calc(var(--nh) + 8px);z-index:5;display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:12px;padding:10px 12px;background:var(--sf);border:1px solid var(--g);border-radius:var(--r)}.pkb b{flex:1 1 100%;font-weight:600;font-size:14px}.pkb .btn{flex:1}.pkb .btn[disabled]{opacity:.45;cursor:default}
-button.sw[disabled]{opacity:.5}
+/* ---------- خانة الإقرار في النوافذ ---------- */
 dialog .ckl{display:flex;gap:12px;align-items:center;min-height:44px;padding:6px 12px;border:1px solid var(--ln);border-radius:var(--r);font-size:15px;cursor:pointer}.ckl input{width:20px;height:20px;accent-color:var(--g);flex:none;margin:0}.ckl span{min-width:0;overflow-wrap:anywhere}.ckl small{display:block;font-size:13px;font-weight:400;color:var(--ink2)}
-.pp dd small{font-size:13px;color:var(--ink2)}
-@media(min-width:960px){.lp .scr .pks{margin-inline:16px}.lp .scr .pkb{bottom:0;margin-inline:16px}}

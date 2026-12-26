@@ -13,9 +13,9 @@ const MSG={bad:'رفض الخادم الطلب. حدّث التطبيق ثم أ�
  link:'رابط الدعوة غير صحيح أو أُبطل. اطلب رابطًا جديدًا من المسؤول.',used:'استُخدم هذا الرابط من قبل، ولا يعمل مرة ثانية ولا على جهاز آخر. اطلب من المسؤول رابطًا جديدًا.',codeold:'انتهت مدة الرابط والرمز. اطلب رابطًا ورمزًا جديدين من المسؤول.',locked:'أُقفلت الدعوة بعد 5 رموز خاطئة. اطلب رابطًا ورمزًا جديدين من المسؤول.',
  revoked:'أوقف المسؤول حسابك، ولم تعد المعاملات متاحة لك.',expired:'انتهت مدة اعتماد هذا الجهاز.',device:'لم يعد هذا الجهاز معتمدًا. قد يكون المسؤول نقل صلاحيتك إلى جهاز آخر.',rejected:'لم يوافق المسؤول على هذا الجهاز. اطلب منه رابطًا جديدًا.',late:'مضى يوم دون موافقة المسؤول على هذا الجهاز. اطلب منه رابطًا جديدًا.',pending:'بانتظار موافقة المسؤول.',clock:'وقت الجهاز غير صحيح. اضبطه تلقائيًا من إعدادات الجهاز ثم أعد المحاولة.',replay:'رُفض طلب مكرر. أعد المحاولة.',
  session:'أُلغيت جلسة هذا الجهاز.',renew:'يلزم تجديد الجلسة. أعد المحاولة.',ended:'انتهت مدة هذا الجهاز. لا يكفي التمديد، ويلزم أن يطلب الموظف الموافقة من جهازه.',nobody:'لا يوجد موظف بحساب فعّال، فلم تُرسل نسخة.',old:'أرسل جهاز آخر لك نسخة أحدث، وهي المعتمدة عند الموظفين.',term:'اختر مدة صلاحية جديدة للجهاز.',cloned:'استُخدمت جلستك من مكان آخر، فأُنهيت حمايةً لك. أبلغ المسؤول.',
- admin:'هذا الحساب ليس حساب المسؤول عن السجل.',setup:'لم يكتمل إعداد خادم المشاركة بعد.',full:'بلغت القائمة حدها الأعلى (100). احذف موظفين أُلغيت صلاحياتهم.',gone:'لم يعد هذا الموظف في القائمة.',taken:'هذا الرقم أو الاسم موجود في القائمة، ولم تُنشأ دعوة ثانية. إذا لم يكن لديك رابطه فأغلق هذه النافذة واضغط «رابط ورمز جديدان» في بطاقته.',perm:'تغيّرت الصلاحيات من جهاز آخر. أعد المحاولة.',many:'بلغت صلاحيات المشاركة حدها الأعلى. ألغِ السماح بمعاملات لم تعد مطلوبة ثم أعد المحاولة.',oldsrv:'خادم المشاركة يحتاج إلى تحديث من المسؤول.',moved:'تغيّرت بيانات هذا الموظف. حدّث القائمة ثم راجعه من جديد.'};
+ admin:'هذا الحساب ليس حساب المسؤول عن السجل.',setup:'لم يكتمل إعداد خادم المشاركة بعد.',full:'بلغت القائمة حدها الأعلى (100). احذف موظفين أُلغيت صلاحياتهم.',gone:'لم يعد هذا الموظف في القائمة.',taken:'هذا الرقم أو الاسم موجود في القائمة، ولم تُنشأ دعوة ثانية. إذا لم يكن لديك رابطه فأغلق هذه النافذة واضغط «رابط ورمز جديدان» في بطاقته.',attest:'لا يُعتمد الجهاز دون إقرارك بأن الموظف مخوّل رسميًا بالاطلاع على جميع المعاملات.',oldsrv:'خادم المشاركة يحتاج إلى تحديث من المسؤول.',moved:'تغيّرت بيانات هذا الموظف. حدّث القائمة ثم راجعه من جديد.'};
 const FINAL=['revoked','device','rejected','late'];
-let H=null,acc=null,link=null,st={k:'off'},busy=null,lease=0,tag='',exp=0,at=0,skew=0,gen=0,left=0,trust=false,busyGen=0,none=false,cut=0,full=0,asked=0,since=0,queue=Promise.resolve();
+let H=null,acc=null,link=null,st={k:'off'},busy=null,lease=0,tag='',exp=0,at=0,skew=0,gen=0,left=0,trust=false,busyGen=0,none=false,held=false,full=0,asked=0,since=0,queue=Promise.resolve();
 
 /* ---------- أدوات ---------- */
 const te=new TextEncoder(),C=()=>crypto.subtle;
@@ -23,25 +23,20 @@ function b64(u){u=new Uint8Array(u);let s='';for(let i=0;i<u.length;i+=32768)s+=
 const un64=s=>{const b=atob(s.replace(/-/g,'+').replace(/_/g,'/')),u=new Uint8Array(b.length);for(let i=0;i<b.length;i++)u[i]=b.charCodeAt(i);return u};
 const rnd=n=>b64(crypto.getRandomValues(new Uint8Array(n))),sha=async s=>b64(await C().digest('SHA-256',te.encode(s)));
 const pipe=(u,s)=>new Response(new Blob([u]).stream().pipeThrough(s)).arrayBuffer().then(b=>new Uint8Array(b));
-const aes=(k,use)=>C().importKey('raw',un64(k),'AES-GCM',false,[use]),aad=id=>te.encode('tx-guide-share|3|'+id),ZIP='CompressionStream'in self;
-/* كل معاملة تُضغط وتُشفّر وحدها، وترتبط برمزها فلا يُستبدل محتواها بمحتوى غيرها. البايت الأول: 1 إذا كانت مضغوطة */
-async function seal1(o,k,id){
- let u=te.encode(JSON.stringify(o)),z=0;if(ZIP){const w=await pipe(u,new CompressionStream('deflate-raw'));if(w.length<u.length){u=w;z=1}}
- const p=new Uint8Array(1+u.length),iv=crypto.getRandomValues(new Uint8Array(12));p[0]=z;p.set(u,1);
- const c=new Uint8Array(await C().encrypt({name:'AES-GCM',iv,additionalData:aad(id)},k,p)),r=new Uint8Array(12+c.length);r.set(iv);r.set(c,12);return b64(r);
+const HEAD=[84,88,83,4],AAD=te.encode('tx-guide-share|4'),aes=(k,use)=>C().importKey('raw',un64(k),'AES-GCM',false,[use]);
+/* النسخة كلها تُضغط ثم تُشفّر على جهاز المسؤول. البايت الخامس: 1 إذا كانت مضغوطة */
+async function seal(o,k){
+ let u=te.encode(JSON.stringify(o)),z=0;if('CompressionStream'in self){u=await pipe(u,new CompressionStream('gzip'));z=1}
+ const iv=crypto.getRandomValues(new Uint8Array(12)),c=new Uint8Array(await C().encrypt({name:'AES-GCM',iv,additionalData:AAD},await aes(k,'encrypt'),u)),r=new Uint8Array(17+c.length);
+ r.set([...HEAD,z]);r.set(iv,5);r.set(c,17);return b64(r);
 }
-async function open1(s,k,id){
- const u=un64(s),d=new Uint8Array(await C().decrypt({name:'AES-GCM',iv:u.slice(0,12),additionalData:aad(id)},k,u.slice(12)));let x=d.slice(1);
- if(d[0]){if(!('DecompressionStream'in self))throw Object.assign(new Error('يحتاج عرض المعاملات إلى تحديث نظام الجهاز (iOS 16.4 أو أحدث).'),{ios:1});x=await pipe(x,new DecompressionStream('deflate-raw'))}
- return JSON.parse(new TextDecoder().decode(x));
-}
-const batch=async(a,f)=>{const o=[];for(let i=0;i<a.length;i+=100)o.push(...await Promise.all(a.slice(i,i+100).map(f)));return o};
-/* head العناوين ومطابقتها، وrows أزواج [رمز المعاملة، محتواها] */
-async function seal(head,rows,key){const k=await aes(key,'encrypt');return{head:await seal1(head,k,'head'),rows:await batch(rows,async([id,o])=>id+await seal1(o,k,id))}}
-async function unseal(r){
- let h,l;try{const k=await aes(r.key,'decrypt');h=await open1(r.head,k,'head');l=await batch(r.rows,s=>open1(s.slice(12),k,s.slice(0,12)))}catch(e){if(e.ios)throw e;h=null}
- if(!h||!Array.isArray(h.cols)||!h.map||!l.length||!l.every(x=>x&&Array.isArray(x.r)&&x.r.length===h.cols.length))throw new Error('النسخة التي وصلت من الخادم غير مكتملة. أعد المحاولة.');
- const fu={};for(const x of l)if(x.k)fu[x.k]=!!x.f;return{...h,rows:l.map(x=>x.r),fu};
+async function unseal(s,k){
+ const bad=()=>new Error('النسخة التي وصلت من الخادم غير مكتملة. أعد المحاولة.');let u,d,o;
+ try{u=un64(s);if(HEAD.some((b,i)=>u[i]!==b))throw 0;d=new Uint8Array(await C().decrypt({name:'AES-GCM',iv:u.slice(5,17),additionalData:AAD},await aes(k,'decrypt'),u.slice(17)))}catch(e){throw bad()}
+ if(u[4]){if(!('DecompressionStream'in self))throw new Error('يحتاج عرض المعاملات إلى تحديث نظام الجهاز (iOS 16.4 أو أحدث).');d=await pipe(d,new DecompressionStream('gzip'))}
+ o=JSON.parse(new TextDecoder().decode(d));
+ if(!o||!Array.isArray(o.cols)||!Array.isArray(o.rows)||!o.rows.length||!o.rows.every(r=>Array.isArray(r)&&r.length===o.cols.length)||!o.map)throw bad();
+ return o;
 }
 
 /* ---------- الخادم ---------- */
@@ -71,7 +66,7 @@ const alone_=f=>navigator.locks?navigator.locks.request('tx2-acc',f):(queue=queu
 const opened=x=>alone_(async()=>{
  const d=await Store.get('acc');if(d&&d.on&&d.g===acc.g)acc=d;
  if(!acc.nx){acc={...acc,nx:rnd(32)};await Store.set({acc})}
- const r=await signed('open',{...x,v:3,x:acc.x,c:await sha(acc.nx)});acc={...acc,x:acc.nx,nx:'',name:r.name||acc.name};await Store.set({acc}).catch(()=>{});return r;
+ const r=await signed('open',{...x,v:4,x:acc.x,c:await sha(acc.nx)});acc={...acc,x:acc.nx,nx:'',name:r.name||acc.name};await Store.set({acc}).catch(()=>{});return r;
 });
 /* وافق المسؤول على طلب هذا الجهاز: المفتاح الجديد يحل محل السابق */
 async function swap(){const{key,x,v}=acc.alt;acc={...acc,key,x,v,nx:'',alt:null};await Store.set({acc})}
@@ -87,7 +82,7 @@ const clean=()=>{if(parse(location.hash)&&(!ios()||alone()||acc&&acc.on))history
 /* ---------- الحالة ---------- */
 const set=(k,o)=>{st={k,...o};H.changed()};
 /* يمسح المعاملات من الذاكرة ومن الشاشة */
-function drop(){gen++;lease=0;cut=0;none=false;tag='';at=0;H.clear()}
+function drop(){gen++;lease=0;none=held=false;tag='';at=0;H.clear()}
 /* انتهت المدة أو أُلغيت الجلسة: تُمسح المعاملات، ولا يعود الجهاز إلا بطلب موافقة جديدة */
 function ended(m,c){drop();set('ended',{m:m||'',c})}
 const stop=e=>{drop();set('stop',{m:e.message,c:e.code||'',net:!!e.net,fin:FINAL.includes(e.code)})};
@@ -148,10 +143,10 @@ async function run(manual){
  try{
   if(acc.alt){await waiting();if(my!==gen)return}
   /* كل 10 دقائق طلب كامل بالرمز المتسلسل، ولو لم تتغير المعاملات، لكشف أي نسخة من الجلسة */
-  let r;if(lease&&Date.now()-full<6e5){r=await signed('ping',{}).catch(e=>{if(e.code==='renew')return{tag:null};throw e});if(my!==gen)return;if(r.tag!==tag){/* تغيّرت المعاملات أو الصلاحيات: ما على الشاشة قد يكون أُلغي، فيختفي إن لم تصل النسخة الجديدة خلال نصف دقيقة */if(r.tag!==null)cut=cut||Date.now()+30000;r=await opened({have:tag})}else r.same=true}else r=await opened(tag?{have:tag}:{});
-  if(r.data||r.tag&&!r.tag.includes('.'))throw err('oldsrv');if(!r.same)full=Date.now();
-  if(my!==gen)return;let o=null;if(r.rows){o=await unseal(r);if(my!==gen)return}
-  exp=r.exp||0;lease=Date.now();cut=0;
+  let r;if(lease&&Date.now()-full<6e5){r=await signed('ping',{}).catch(e=>{if(e.code==='renew')return{tag:null};throw e});if(my!==gen)return;if(r.tag!==tag)r=await opened({have:tag});else r.same=true}else r=await opened(tag?{have:tag}:{});
+  if(r.rows||!r.same&&r.full===undefined)throw err('oldsrv');if(!r.same)full=Date.now();
+  if(my!==gen)return;let o=null;if(r.data){o=await unseal(r.data,r.key);if(my!==gen)return}
+  exp=r.exp||0;lease=Date.now();if(!r.same)held=!r.full;
   if(o){tag=r.tag;at=r.at;none=false;H.show(o,at)}else if(!r.same&&(r.tag||'')!==tag||!tag){tag=r.tag||'';none=true;H.clear()}
   if(none)set('empty');else if(st.k!=='open')set('open');
   if(manual&&!none)H.note(o?'وصلت أحدث نسخة من المعاملات.':'لديك أحدث نسخة، وصلاحيتك سارية.');
@@ -164,7 +159,7 @@ async function run(manual){
   if(manual)H.note(e.message);
  }
 }
-const fresh=()=>lease&&!(cut&&Date.now()>cut)&&Date.now()-lease<LEASE&&!(exp&&Date.now()+skew>=exp);
+const fresh=()=>lease&&Date.now()-lease<LEASE&&!(exp&&Date.now()+skew>=exp);
 /* كل بضع ثوانٍ: يخفي المعاملات فور انتهاء المهلة أو المدة، ويجدد التحقق في وقته */
 function tick(){
  if(!acc||!acc.on)return;
@@ -175,7 +170,7 @@ function tick(){
  if(exp&&Date.now()+skew>=exp){exp=0;drop();set('wait');return void refresh()}
  if(!fresh())return stop(Net.lost('انقطع الاتصال، ولم يمكن التحقق من صلاحيتك.'));
  if(document.hidden)return;
- if(cut||Date.now()-lease>EVERY)refresh();
+ if(Date.now()-lease>EVERY)refresh();
 }
 function seen(){
  if(!acc||!acc.on)return;
@@ -197,7 +192,7 @@ function view(){
  }
  if(st.k==='pend')return box('shield','بانتظار موافقة المسؤول',P('أبلغ المسؤول بهذا الرقم ليتأكد أن الطلب من جهازك:')+`<p class="vno"><bdi dir="ltr">${E((acc.alt||acc).v)}</bdi></p>`+P('تظهر المعاملات هنا تلقائيًا بعد موافقته، ثم يفتح التطبيق مباشرة في المرات التالية.')+'<i class="ld" aria-hidden="true"></i>',btn('تحقق الآن','check'));
  if(st.k==='ended')return box(st.c==='cloned'?'warn':'lock',st.c==='ended'?'لم تكتمل الموافقة':st.c==='expired'?'انتهت مدة الصلاحية':'انتهت جلستك',P(E(st.m))+P('للعودة من هذا الجهاز اطلب موافقة المسؤول. لا تحتاج رابطًا جديدًا.'),btn('طلب موافقة المسؤول','ask','p')+btn('لدي رابط جديد','paste'));
- if(st.k==='empty')return box('files','لا توجد معاملات متاحة الآن',P(`صلاحيتك سارية${acc.name?'، '+E(acc.name):''}. تظهر المعاملات هنا تلقائيًا عندما يسمح لك المسؤول بها.`),btn('إعادة المحاولة','retry','p'));
+ if(st.k==='empty')return held?box('shield','بانتظار منحك الاطلاع',P('جهازك معتمد، لكن المسؤول لم يؤكد بعد تخويلك بالاطلاع على المعاملات. أبلغه بذلك، وتظهر المعاملات هنا تلقائيًا بعد تأكيده.'),btn('تحقق الآن','retry','p')):box('files','لا توجد معاملات متاحة الآن',P(`صلاحيتك سارية${acc.name?'، '+E(acc.name):''}. تظهر المعاملات هنا تلقائيًا عندما تصل نسخة منها من المسؤول.`),btn('إعادة المحاولة','retry','p'));
  if(st.k==='stop')return box(st.net?'off':'lock',st.net?'يلزم الاتصال بالإنترنت':st.c==='revoked'?'حسابك موقوف':st.c==='device'?'الجهاز غير معتمد':st.c==='rejected'?'لم تتم الموافقة على الجهاز':st.c==='late'?'انتهت مهلة الموافقة':'تعذر التحقق من الصلاحية',P(E(st.m))+(st.net?P('لا تُحفظ المعاملات على هذا الجهاز، وتظهر بعد التحقق من صلاحيتك.'):''),st.fin?btn('إعادة المحاولة','retry','p')+btn('لدي رابط جديد','paste')+btn('إزالة الحساب من هذا الجهاز','forget'):btn('إعادة المحاولة','retry','p'));
  return'';
 }
