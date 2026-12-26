@@ -1,12 +1,12 @@
 /* اختبار التطبيق في متصفح فعلي ببيانات وهمية، مع محاكاة لخدمات Google (لا يتصل بأي خادم خارجي).
    PW=<مسار playwright> node dev/test-app.js [مجلد اللقطات] */
-const {chromium}=require(process.env.PW||'playwright'),fs=require('fs'),path=require('path');
+const {chromium,webkit}=require(process.env.PW||'playwright'),fs=require('fs'),path=require('path');
 const URL0='http://localhost:'+(process.env.PORT||8317)+'/',O=path.join(__dirname,'out'),SH=process.argv[2];
 const PASS='Test-8264' /* رمز وهمي لاختبار الانتقال من النسخة 10 */,fx=n=>path.join(O,n);let ok=0;const bad=[];
 const is=(m,c,x)=>{c?ok++:bad.push(m+(x!==undefined?' => '+JSON.stringify(x):''))};
 const only=process.env.ONLY;
 async function ctx(b,o={}){
- const c=await b.newContext({viewport:{width:390,height:844},locale:'ar-SA',reducedMotion:'reduce',serviceWorkers:o.sw?'allow':'block',permissions:['clipboard-read','clipboard-write'],...o});
+ const c=await b.newContext({viewport:{width:390,height:844},locale:'ar-SA',reducedMotion:'reduce',serviceWorkers:o.sw?'allow':'block',...(process.env.BROWSER==='webkit'?{}:{permissions:['clipboard-read','clipboard-write']}),...o});
  const ext=[],err=[];c.ext=ext;c.err=err;
  await c.route(u=>u.hostname!=='localhost',r=>{ext.push(r.request().url());return o.google?o.google(r):r.abort()});
  if(process.env.THEME)await c.addInitScript(t=>{try{if(!localStorage.getItem('tx2-theme'))localStorage.setItem('tx2-theme',t)}catch(e){}},process.env.THEME);
@@ -212,6 +212,46 @@ async share(b){
  /* نسخة الاختبار: السجل الحقيقي لا يُشارك، والوهمي يُشارك */
  {const z=await admin({trial:true});const N=G.reqs.length;await open(z,one);is('السجل الفعلي ممنوع في نسخة الاختبار',!await z.locator('[data-ad=toggle]').count()&&/تشارك البيانات الوهمية فقط/.test(await z.textContent('main')));await people(z);await shot(z,'v-trial');is('لا إرسال من السجل الفعلي',!G.reqs.slice(N).some(x=>/a\.(put|perm|move)"/.test(x.body)));await z.click('[data-ad=demo]');await z.locator('.strip:visible').waitFor();await z.evaluate(()=>Admin.load());await z.waitForTimeout(300);await nav(z,'search');await z.click('[data-pkm]');await z.locator('[data-pk]').nth(1).click();await z.locator('[data-pk]').nth(3).click();await z.click('[data-pkd=grant]');await z.waitForSelector('dialog .ckl');if(!await z.locator('dialog .ckl input:checked').count())await z.locator('dialog .ckl').first().click();await z.click('dialog .btn.f.p');is('الوهمي يُشارك في نسخة الاختبار',await toast(z,'سُمح بمشاركة')===true);is('السجل المحفوظ لم يتغير',await z.evaluate(()=>Store.get('cur').then(c=>c.rows.length))>=1200);is('لا أخطاء تجربة',!z.c.err.length,z.c.err)}
  is('ملف Excel لم يُكتب عليه',!G.puts);for(const x of[p,q,d1,d2])is('لا أخطاء',!x.c.err.length,x.c.err);for(const x of[p,q,d1,d2])await x.c.close();
+},
+/* V23.1: رد الخادم الضائع. رابط الرد عند Google يُقرأ مرة واحدة، وإذا أُعيدت قراءته وصل رد فحص الحالة doGet بدل النتيجة.
+   G.stray(op): 'ran' نُفذ الطلب وضاع رده، و'not' لم يُنفذ أصلًا، و'html' صفحة خطأ بعد التنفيذ، و'cut' انقطاع بعد التنفيذ */
+async lost(b){
+ const{makeGas}=require('./gas.js'),GS=makeGas(fs.readFileSync(path.join(__dirname,'../server/Code.gs'),'utf8')),SID='AKfycbTEST_0123456789abcdefghij',base=fs.readFileSync(path.join(__dirname,'../config.js'),'utf8'),cid=base.match(/clientId: "([^"]+)/)[1];
+ const G={reqs:[],plan:[]},stray=(op,how,n=1)=>{G.plan.push({op,how,n})};
+ const google=async r=>{const q=r.request(),u=new URL(q.url()),h={'access-control-allow-origin':'*','access-control-allow-headers':'*','access-control-allow-methods':'*'};
+  if(u.hostname==='script.google.com'){const body=q.postData(),op=JSON.parse(body).op,x=G.plan.find(x=>x.op===op&&x.n>0);G.reqs.push(op);if(x)x.n--;const t=x&&x.how==='not'?'':GS.post(body);if(x&&x.how==='cut')return r.abort();
+   return r.fulfill({headers:h,contentType:x&&x.how==='html'?'text/html':'application/json',body:!x?t:x.how==='html'?'<!DOCTYPE html><title>Error</title>':GS.get()})}
+  return r.fulfill({status:q.method()==='OPTIONS'?204:200,headers:h,json:{aud:cid,scope:'https://www.googleapis.com/auth/drive.file',expires_in:'3599'}})};
+ const cfg=base.replace(/server: "[^"]*"/,`trial: true, server: "${SID}"`),dev=async o=>{const c=await ctx(b,{google,...o});await c.route('**/config.js',r=>r.fulfill({contentType:'text/javascript',body:cfg}));const p=await page(c);p.setDefaultTimeout(9000);p.c=c;return p};
+ const A=(op,o={})=>JSON.parse(GS.post(JSON.stringify({op,tk:'ADMIN-TOKEN',...o}))),list=()=>A('a.list').people,by=u=>list().filter(x=>x.u===u),cnt=op=>G.reqs.filter(x=>x===op).length,logs=k=>A('a.list').log.filter(x=>x[1]===k).length;
+ const p=await dev();await p.goto(URL0);await p.evaluate(()=>Store.set({gtok:{t:'ADMIN-TOKEN',aud:TX_CONFIG.clientId,exp:Date.now()+3e6}}));await p.reload();
+ /* حالة المستخدم نفسها: بيانات وهمية، وقائمة فارغة، ومدة 30 يومًا، والرد الأول لا يحمل بيانات الموظف */
+ stray('a.list','ran');await p.click('[data-do=demo]');await p.waitForSelector('.kpi');await nav(p,'settings');await p.locator('main [data-v=people]').click();is('القائمة تفتح رغم ضياع أول رد',await p.locator('.sec h2',{hasText:'الموظفون'}).waitFor().then(()=>true,()=>false));
+ const form=async(name,u)=>{await p.click('[data-ad=add]');await p.fill('dialog [name=name]',name);await p.fill('dialog [name=u]',u);await p.selectOption('dialog [name=term]','30')},go=()=>p.click('dialog .go .btn:last-child'),out=()=>Promise.race([p.locator('dialog .gv').first().waitFor().then(()=>'دعوة'),p.waitForFunction(()=>document.querySelector('dialog .err')?.textContent).then(h=>h.jsonValue())]),links=async()=>({u:await p.locator('dialog .gv bdi').first().textContent(),c:await p.locator('dialog .gv .cd').textContent()});
+ await form('تجريبي','99999');stray('a.add','ran');await go();const o1=await out();is('الدعوة تظهر رغم ضياع رد الإضافة',o1==='دعوة',o1);is('دعوة واحدة على الخادم',by('99999').length===1&&logs('add')===1,by('99999').length);if(o1!=='دعوة'){await p.c.close();return}
+ const L1=await links();await shot(p,'l-hand');await go();
+ /* الرابط والرمز المعروضان هما اللذان على الخادم. وردود جهاز الموظف تضيع أيضًا */
+ const e=await dev({viewport:{width:390,height:844}});await e.goto(L1.u);stray('act','ran');stray('ping','ran');await e.fill('.gst [name=c]',L1.c);await e.click('.gst .btn.p');is('تفعيل ضاع رده يكتمل',await e.waitForSelector('.vno').then(()=>true,()=>false),await e.textContent('main'));
+ await p.evaluate(()=>Admin.load());const card=n=>p.locator('.pp',{hasText:n});await card('تجريبي').locator('[data-ad=ok]').click();stray('a.ok','ran');await go();is('موافقة ضاع ردها',await toast(p,'اعتُمد الجهاز')===true&&cnt('a.ok')===1&&logs('ok')===1,[cnt('a.ok'),logs('ok')]);
+ stray('open','ran');await e.click('[data-ac=check]');is('فتح ضاع رده لا يُنهي الجلسة',await e.locator('.gst h2',{hasText:'لا توجد معاملات متاحة الآن'}).waitFor().then(()=>true,()=>false)&&!logs('clone'),await e.textContent('main'));
+ stray('open','not');await e.evaluate(()=>Access.refresh());await e.reload();is('فتح لم يُنفذ يُعاد بسلامة',await e.locator('.gst h2',{hasText:'لا توجد معاملات متاحة الآن'}).waitFor().then(()=>true,()=>false)&&!logs('clone')&&by('99999')[0].live);
+ /* السماح والإلغاء */
+ await nav(p,'search');await p.locator('#res .row').first().click();await p.click('[data-ad=toggle]');await p.waitForSelector('dialog .ckl');stray('a.perm','ran');stray('a.put','ran');await go();is('السماح ضاع رده',await toast(p,'سُمح بمشاركة')===true);await p.waitForFunction(()=>!Admin.stale&&!Admin.busy);is('إذن واحد',Object.keys(A('a.list').perms).length===1);await e.evaluate(()=>Access.refresh(true));is('وصلت الموظف معاملة واحدة',await e.waitForSelector('.kpi').then(()=>e.locator('.kpi b').first().textContent()).catch(()=>0)==='1');
+ stray('a.perm','ran',2);await p.click('[data-ad=toggle]');is('الإلغاء ضاع رده مرتين',await toast(p,'أُلغيت مشاركة المعاملة')===true&&!Object.keys(A('a.list').perms).length);await e.evaluate(()=>Access.refresh(true));is('واختفت عن الموظف',await e.locator('.gst h2',{hasText:'لا توجد معاملات متاحة الآن'}).waitFor().then(()=>true,()=>false));
+ /* التمديد لا يُضاف مرتين */
+ await nav(p,'settings');await p.locator('main [data-v=people]').click();await p.waitForSelector('.pp');const x0=by('99999')[0].exp;await card('تجريبي').locator('[data-ad=exp]').click();stray('a.exp','ran');await go();is('التمديد مرة واحدة',await toast(p,'تنتهي الصلاحية الآن')===true&&by('99999')[0].exp===x0+30*864e5);
+ const n0=cnt('a.exp');await card('تجريبي').locator('[data-ad=exp]').click();stray('a.exp','not');await go();await p.waitForFunction(()=>!document.querySelector('dialog[open]'));is('تمديد لم يُنفذ يُعاد مرة',by('99999')[0].exp===x0+60*864e5&&cnt('a.exp')===n0+2);
+ /* لم يُنفذ أصلًا، وصفحة خطأ، وانقطاع */
+ for(const[i,how]of['not','html','cut'].entries()){const u='8000'+i,m='وهمي '+how;await form(m,u);stray('a.add',how);await go();const r=await out();is('إضافة '+how,r==='دعوة'&&by(u).length===1,[r,by(u).length]);if(r==='دعوة')await go()}
+ /* ضاع الرد وتعذرت القائمة أيضًا: يظهر خطأ مفهوم، وإعادة الضغط تكمل الدعوة نفسها برابطها ورمزها */
+ await form('وهمي إعادة','90001');stray('a.add','ran');stray('a.list','cut');await go();const m1=await out();is('خطأ مفهوم دون تفاصيل برمجية',/لم يصل رد الخادم كاملًا/.test(m1),m1);await p.waitForFunction(()=>!document.querySelector('dialog .btn.f.p').disabled);const id1=by('90001')[0].id;await go();is('إعادة المحاولة تكمل الدعوة نفسها',await p.locator('dialog .gv').first().waitFor().then(()=>true,()=>false)&&by('90001').length===1&&by('90001')[0].id===id1&&(await links()).u.includes(id1));
+ const L2=await links();is('والرمز المعروض صحيح',JSON.parse(GS.post(JSON.stringify({op:'act',g:id1,l:L2.u.split('.').pop(),c:L2.c.replace(' ',''),s:'A'.repeat(43),h:'B'.repeat(43),d:'iphone'}))).ok);await go();
+ /* حالة المستخدم الآن: الدعوة على الخادم من محاولة سابقة، والرابط لم يظهر */
+ A('a.add',{g:'Z'.repeat(22),name:'سابق',u:'77777',days:30,lh:'A'.repeat(43),ch:'B'.repeat(43)});await form('سابق','77777');await go();const m2=await out();is('الرقم الموجود: لا دعوة ثانية، وإرشاد واضح',/لم تُنشأ دعوة ثانية/.test(m2)&&by('77777').length===1,m2);await p.click('dialog [data-x]');await card('سابق').waitFor();await card('سابق').locator('[data-ad=renew]').click();stray('a.new','ran');await go();is('رابط جديد للدعوة نفسها',await p.locator('dialog .gv').first().waitFor().then(()=>true,()=>false)&&by('77777').length===1);await go();
+ /* بقية الإجراءات */
+ const act=async(n,a,t)=>{await card(n).locator(`[data-ad=${a}]`).click();stray('a.'+a,'ran');await go();return toast(p,t)};is('إلغاء الجلسة',await act('تجريبي','kick','أُلغيت الجلسة')===true);is('إيقاف',await act('تجريبي','off','أُوقف الحساب')===true);is('إعادة تشغيل',await act('تجريبي','on','أُعيد تشغيل')===true&&by('99999')[0].st==='on');await act('سابق','off','أُوقف الحساب');await card('سابق').locator('[data-ad=del]').click();stray('a.del','ran');await go();await p.waitForFunction(()=>!document.querySelector('dialog[open]'));is('حذف',!by('77777').length&&!await card('سابق').count());
+ await p.locator('[data-ad=alloff]').click();stray('a.alloff','ran');await go();is('إلغاء الكل',await toast(p,'أُلغيت جميع المشاركات')===true&&list().every(x=>x.st==='off'));
+ is('كل الردود الضائعة استُخدمت',G.plan.every(x=>!x.n),G.plan.filter(x=>x.n));for(const x of[p,e]){is('لا أخطاء برمجية',!x.c.err.filter(m=>!/Failed to load resource|access control|due to/.test(m)).length,x.c.err);await x.c.close()}
 },
 /* V21: المشاركة الآمنة. الخادم هنا هو server/Code.gs نفسه يعمل في محاكاة محلية (dev/gas.js) */
 async secure(b){
@@ -713,7 +753,7 @@ async add(b){
  ]);
 }};
 (async()=>{
- const b=await chromium.launch({channel:'chrome'});
+ const b=process.env.BROWSER==='webkit'?await webkit.launch():await chromium.launch({channel:'chrome'});
  await Promise.all(Object.keys(T).filter(k=>!only||only.split(',').includes(k)).map(async k=>{const t=Date.now();try{await T[k](b)}catch(e){bad.push(k+' توقف: '+String(e.message).split('\n').slice(0,3).join(' ')+' '+(String(e.stack).match(/test-app\.js:\d+:\d+/g)||[]).slice(0,3).join(' '))}console.log(k,Math.round((Date.now()-t)/1000)+'s')}));
  await b.close();console.log('نجح:',ok,'فشل:',bad.length);bad.forEach(x=>console.log(' -',x));process.exit(bad.length?1:0);
 })();

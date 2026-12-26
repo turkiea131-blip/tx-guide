@@ -14,7 +14,18 @@ let H=null,adm=null,D=null,st={k:'idle',m:''},busy=false,perr='',all=false,fresh
 const tk=()=>Drive.token(),set=(k,m)=>{st={k,m:m||''};H.changed()};
 async function api(op,o,ms){
  const t=tk();if(!t){const e=new Error('سجّل الدخول بحساب Google للمتابعة.');e.auth=true;throw e}
- try{return await Access.call({op,tk:t,...o},ms)}catch(e){if(e.code==='admin')st={k:'deny',m:e.message};throw e}
+ for(let i=0;;i++)try{const r=await Access.call({op,tk:t,...o},ms);if(i)r.again=true;return r}catch(e){if(e.lost&&SAFE.has(op)&&i<2)continue;if(e.code==='admin')st={k:'deny',m:e.message};throw e}
+}
+/* نتيجتها واحدة ولو نُفذت مرتين، فتُعاد وحدها إذا ضاع ردها */
+const SAFE=new Set(['a.list','a.perm','a.move','a.put','a.clear','a.new','a.off','a.kick','a.alloff']);
+/* وغيرها لا يُعاد قبل النظر في القائمة: did تحدد من حالة الموظف هل نُفذ الطلب. فلا تتكرر دعوة ولا تُضاف مدة مرتين */
+async function sure(op,o,did){
+ for(let i=0;;i++)try{return await api(op,o)}catch(e){
+  if(e.auth||!(!e.code||e.code==='server'||i||op==='a.add'))throw e;
+  let l;try{l=await api('a.list',{})}catch(x){throw e}
+  const p=l.people.find(x=>x.id===o.g);if(did(p)){await took(l);D=l;return{...l,person:p}}
+  if(!e.lost||i>1)throw e;
+ }
 }
 const live=()=>D?D.people.filter(p=>state(p)[1]!=='bad').length:0;
 /* التنبيه قبل 7 أيام: تُحفظ تواريخ الانتهاء وحدها على هذا الجهاز، فيظهر التنبيه في وقته دون انتظار فتح اللوحة */
@@ -131,7 +142,7 @@ async function load(){
  try{const r=await api('a.list',{});await took(r);D=r;await save({n:live(),ends:ends(),...(D.tag||adm&&(adm.none||adm.other)?{}:{sig:''})});st={k:'ok',m:''};H.changed();index();push();Share.retire()}
  catch(e){e.auth?set('auth'):st.k==='deny'?H.changed():set('err',e.message)}
 }
-const again=async r=>{const p=r.person,i=D?D.people.findIndex(x=>x.id===p.id):-1;if(D){i<0?D.people.unshift(p):D.people[i]=p}await save({n:Math.max(1,live()),ends:ends()});H.changed();load()};
+const again=async r=>{const p=r.person;if(!p||!p.id)throw new Error('لم يصل رد الخادم كاملًا. حدّث القائمة ثم أعد المحاولة.');const i=D?D.people.findIndex(x=>x.id===p.id):-1;if(D){i<0?D.people.unshift(p):D.people[i]=p}await save({n:Math.max(1,live()),ends:ends()});H.changed();load()};
 /* حالة الصلاحية كما يراها المسؤول */
 function state(p){
  const n=Date.now();if(p.st==='off')return['موقوف','bad'];if(p.st==='lock')return['الدعوة مقفلة','bad'];if(p.st==='no')return['رُفض الجهاز','bad'];if(p.v)return p.late?['انتهت مهلة الموافقة','bad']:['بانتظار موافقتك','wait'];
@@ -155,21 +166,23 @@ const DO={
  login(){Drive.signIn('people',false,st.k==='deny'?'switch':null)},reload(){load()},log(){all=!all;H.changed()},
  cpurl(){H.copy(fresh.url,'نُسخ رابط الدعوة')},cpcode(){H.copy(fresh.code.replace(' ',''),'نُسخ رمز التفعيل')},
  sendurl(){navigator.share({title:'دليل المعاملات',url:fresh.url}).catch(e=>{if(e.name!=='AbortError')DO.cpurl()})},
- add(){H.ask({title:'إضافة موظف',text:'لا يحتاج الموظف بريدًا أو حساب Google. يصدر له رابط ورمز لمرة واحدة، ثم توافق على جهازه. لا يرى أي معاملة حتى تسمح له بها من تفاصيلها أو بتحديد عدة معاملات من البحث، ويراها للعرض والبحث والإحصاءات فقط. لا تصله المعاملات السرية ولا دليل الممارسين الصحيين، ولا يعدّل شيئًا. تبدأ مدة الصلاحية من موافقتك على الجهاز، ويمكنك تمديدها لاحقًا دون تفعيل جديد.',fields:[{n:'name',l:'اسم الموظف',max:60},{n:'u',l:'الرقم الوظيفي أو اسم المستخدم',max:32,dir:'ltr'},...term()],ok:'إنشاء الدعوة',run:async o=>{
+ /* الرابط والرمز ثابتان ما دامت البيانات نفسها في النافذة: إعادة المحاولة تكمل الدعوة نفسها ولا تنشئ ثانية */
+ add(){let dr=null;H.ask({title:'إضافة موظف',text:'لا يحتاج الموظف بريدًا أو حساب Google. يصدر له رابط ورمز لمرة واحدة، ثم توافق على جهازه. لا يرى أي معاملة حتى تسمح له بها من تفاصيلها أو بتحديد عدة معاملات من البحث، ويراها للعرض والبحث والإحصاءات فقط. لا تصله المعاملات السرية ولا دليل الممارسين الصحيين، ولا يعدّل شيئًا. تبدأ مدة الصلاحية من موافقتك على الجهاز، ويمكنك تمديدها لاحقًا دون تفعيل جديد.',fields:[{n:'name',l:'اسم الموظف',max:60},{n:'u',l:'الرقم الوظيفي أو اسم المستخدم',max:32,dir:'ltr'},...term()],ok:'إنشاء الدعوة',run:async o=>{
   const name=o.name.trim(),u=Access.uname(o.u);if(!name)throw new Error('اكتب اسم الموظف.');if(!/^[a-z0-9][a-z0-9._-]{2,31}$/.test(u))throw new Error('الرقم الوظيفي أو اسم المستخدم: 3 خانات على الأقل، أرقام أو حروف إنجليزية دون مسافات.');
-  const g=Access.rnd(16),s=await secret(g),r=await api('a.add',{g,name,u,...pick(o),lh:s.lh,ch:s.ch});await again(r);hand(r.person,s);
+  const t=pick(o),k=JSON.stringify([name,u,t]);if(!dr||dr.k!==k){const g=Access.rnd(16);dr={k,g,s:await secret(g)}}
+  const{g,s}=dr;let r;try{r=await sure('a.add',{g,name,u,...t,lh:s.lh,ch:s.ch},p=>!!p)}catch(e){if(e.code==='taken')load();throw e}await again(r);hand(r.person,s);
  }}).then(present)},
- ok(b){const p=who(b),k=p.st==='on'?p.exp>Date.now()&&'المدة الحالية، حتى '+H.stamp(p.exp):(p.days||p.exp>Date.now())&&'كما في الدعوة، '+planned(p);H.ask({title:`الموافقة على جهاز ${H.E(p.name)}؟`,text:`${H.E(KIND[p.kind]||KIND.other)}، فُعّل ${H.E(H.stamp(p.dat))}. تأكد من الموظف مباشرة أن الرقم الظاهر على جهازه هو <b dir="ltr">${H.E(p.v)}</b>. ${p.ok?`هذا هو الجهاز المعتمد سابقًا، ويطلب العودة بعد ${p.exp>Date.now()?'إلغاء جلسته':'انتهاء مدته'}. `:''}إذا اختلف الرقم فارفض، فقد يكون الطلب من شخص آخر.`,fields:term(k?'k':p.days,k?[['k',k],...TERM]:TERM),ok:'الرقم مطابق، موافقة',run:async o=>{await again(await api('a.ok',{g:p.id,v:p.v,...pick(o)}));H.note('اعتُمد الجهاز')}})},
- no(b){const p=who(b);H.ask({title:`رفض جهاز ${H.E(p.name)}؟`,text:p.ok?'يبقى الجهاز متوقفًا دون أي معاملة، ويمكنه أن يطلب من جديد. لمنعه نهائيًا أوقف الحساب أو انقله إلى جهاز جديد.':'لا يصل هذا الجهاز إلى أي معاملة، ولا يعمل الرابط مرة ثانية. لإعادة المحاولة أصدر رابطًا ورمزًا جديدين.',ok:'رفض الجهاز',danger:true,run:async()=>{await again(await api('a.no',{g:p.id}));H.note('رُفض الجهاز')}})},
+ ok(b){const p=who(b),k=p.st==='on'?p.exp>Date.now()&&'المدة الحالية، حتى '+H.stamp(p.exp):(p.days||p.exp>Date.now())&&'كما في الدعوة، '+planned(p);H.ask({title:`الموافقة على جهاز ${H.E(p.name)}؟`,text:`${H.E(KIND[p.kind]||KIND.other)}، فُعّل ${H.E(H.stamp(p.dat))}. تأكد من الموظف مباشرة أن الرقم الظاهر على جهازه هو <b dir="ltr">${H.E(p.v)}</b>. ${p.ok?`هذا هو الجهاز المعتمد سابقًا، ويطلب العودة بعد ${p.exp>Date.now()?'إلغاء جلسته':'انتهاء مدته'}. `:''}إذا اختلف الرقم فارفض، فقد يكون الطلب من شخص آخر.`,fields:term(k?'k':p.days,k?[['k',k],...TERM]:TERM),ok:'الرقم مطابق، موافقة',run:async o=>{await again(await sure('a.ok',{g:p.id,v:p.v,...pick(o)},x=>!!x&&x.st==='on'&&!x.v));H.note('اعتُمد الجهاز')}})},
+ no(b){const p=who(b);H.ask({title:`رفض جهاز ${H.E(p.name)}؟`,text:p.ok?'يبقى الجهاز متوقفًا دون أي معاملة، ويمكنه أن يطلب من جديد. لمنعه نهائيًا أوقف الحساب أو انقله إلى جهاز جديد.':'لا يصل هذا الجهاز إلى أي معاملة، ولا يعمل الرابط مرة ثانية. لإعادة المحاولة أصدر رابطًا ورمزًا جديدين.',ok:'رفض الجهاز',danger:true,run:async()=>{await again(await sure('a.no',{g:p.id},x=>!!x&&!x.v));H.note('رُفض الجهاز')}})},
  renew(b){const p=who(b),d=!!p.kind;H.ask({title:d?`نقل ${H.E(p.name)} إلى جهاز جديد؟`:`رابط ورمز جديدان لـ ${H.E(p.name)}؟`,text:d?'يُلغى الجهاز الحالي فورًا، ثم يصدر رابط ورمز للجهاز الجديد، ويحتاج موافقتك أيضًا.':'يتوقف الرابط والرمز السابقان، ويصدر جديدان صالحان 24 ساعة.',fields:term(p.days),ok:d?'إلغاء الجهاز وإصدار رابط':'إنشاء رابط ورمز',run:async o=>{const s=await secret(p.id),r=await api('a.new',{g:p.id,...pick(o),lh:s.lh,ch:s.ch});await again(r);hand(r.person,s)}}).then(present)},
  kick(b){const p=who(b);H.ask({title:`إلغاء جلسة ${H.E(p.name)}؟`,text:'يخرج عند أول تحقق من الخادم، وخلال 5 دقائق كحد أقصى إذا كان التطبيق مفتوحًا الآن. ولا يعود الجهاز إلا إذا طلب موافقتك من جديد ووافقت.',ok:'إلغاء الجلسة',danger:true,run:async()=>{await again(await api('a.kick',{g:p.id}));H.note('أُلغيت الجلسة')}})},
- on(b){const p=who(b);H.ask({title:`إعادة تشغيل حساب ${H.E(p.name)}؟`,text:'يعود وصوله من جهازه المعتمد نفسه. وإذا انتهت جلسته أثناء الإيقاف فسيطلب موافقتك.',ok:'إعادة التشغيل',run:async()=>{await again(await api('a.on',{g:p.id}));H.note('أُعيد تشغيل الحساب')}})},
+ on(b){const p=who(b);H.ask({title:`إعادة تشغيل حساب ${H.E(p.name)}؟`,text:'يعود وصوله من جهازه المعتمد نفسه. وإذا انتهت جلسته أثناء الإيقاف فسيطلب موافقتك.',ok:'إعادة التشغيل',run:async()=>{await again(await sure('a.on',{g:p.id},x=>!!x&&x.st==='on'));H.note('أُعيد تشغيل الحساب')}})},
  exp(b){
   const p=who(b),on=p.st==='on';H.ask({title:on?`تمديد صلاحية ${H.E(p.name)}`:`مدة صلاحية ${H.E(p.name)}`,text:on?`تنتهي حاليًا ${H.E(H.stamp(p.exp))}. تُضاف المدة إلى هذا التاريخ، ويستمر جهاز الموظف دون تفعيل جديد. التاريخ المخصص يحل محل التاريخ الحالي، وقد يكون أبكر منه.`:`المدة الحالية: ${H.E(planned(p))}. تبدأ من موافقتك على الجهاز.`,
-   fields:term(p.days,on?TERM.map(([k,l])=>[k,k==='d'?l:`${l}، حتى ${H.day(p.exp+k*DAY)}`]):TERM),ok:on?'تمديد الصلاحية':'حفظ',run:async o=>{const r=await api('a.exp',{g:p.id,was:p.exp,...pick(o)});await again(r);H.note(on?'تنتهي الصلاحية الآن '+H.stamp(r.person.exp):'حُفظت مدة الصلاحية')}})},
+   fields:term(p.days,on?TERM.map(([k,l])=>[k,k==='d'?l:`${l}، حتى ${H.day(p.exp+k*DAY)}`]):TERM),ok:on?'تمديد الصلاحية':'حفظ',run:async o=>{const t=pick(o),r=await sure('a.exp',{g:p.id,was:p.exp,...t},x=>!!x&&(t.days?x.st==='on'?x.exp===p.exp+t.days*DAY:x.days===t.days:x.exp===t.exp));await again(r);H.note(on?'تنتهي الصلاحية الآن '+H.stamp(r.person.exp):'حُفظت مدة الصلاحية')}})},
  off(b){const p=who(b);H.ask({title:`إيقاف حساب ${H.E(p.name)}؟`,text:'يتوقف وصوله عند أول تحقق من الخادم، وخلال 5 دقائق كحد أقصى إذا كان التطبيق مفتوحًا الآن.',ok:'إيقاف الحساب',danger:true,run:async()=>{await again(await api('a.off',{g:p.id}));H.note('أُوقف الحساب')}})},
- del(b){const p=who(b);H.ask({title:`حذف ${H.E(p.name)} من القائمة؟`,text:'حسابه موقوف بالفعل. تُحذف صلاحياته على المعاملات، ويبقى ما سُجّل عنه في سجل النشاط.',ok:'حذف',danger:true,run:async()=>{await took(await api('a.del',{g:p.id}));D.people=D.people.filter(x=>x.id!==p.id);await save({ends:ends()});H.changed();load()}})},
- alloff(){H.ask({title:'إلغاء جميع المشاركات؟',text:'تتوقف كل حسابات الموظفين وأجهزتهم وروابطهم، وتُحذف نسخة المشاركة ومفتاحها وصلاحيات كل المعاملات من الخادم. ملف Excel الأساسي ومعاملاتك هنا لا تتأثر. لإعادة أي موظف تصدر له رابطًا ورمزًا جديدين.',ok:'إلغاء جميع المشاركات',danger:true,run:async()=>{const r=await api('a.alloff',{});await took(r);await save({n:0,sig:'',none:false,sent:null,ends:[]});H.note(r.n?'أُلغيت جميع المشاركات':'لا توجد مشاركات سارية');Share.retire();load()}})}
+ del(b){const p=who(b);H.ask({title:`حذف ${H.E(p.name)} من القائمة؟`,text:'حسابه موقوف بالفعل. تُحذف صلاحياته على المعاملات، ويبقى ما سُجّل عنه في سجل النشاط.',ok:'حذف',danger:true,run:async()=>{await took(await sure('a.del',{g:p.id},x=>!x));D.people=D.people.filter(x=>x.id!==p.id);await save({ends:ends()});H.changed();load()}})},
+ alloff(){H.ask({title:'إلغاء جميع المشاركات؟',text:'تتوقف كل حسابات الموظفين وأجهزتهم وروابطهم، وتُحذف نسخة المشاركة ومفتاحها وصلاحيات كل المعاملات من الخادم. ملف Excel الأساسي ومعاملاتك هنا لا تتأثر. لإعادة أي موظف تصدر له رابطًا ورمزًا جديدين.',ok:'إلغاء جميع المشاركات',danger:true,run:async()=>{const r=await api('a.alloff',{});await took(r);await save({n:0,sig:'',none:false,sent:null,ends:[]});H.note(r.n||r.again?'أُلغيت جميع المشاركات':'لا توجد مشاركات سارية');Share.retire();load()}})}
 };
 
 /* ---------- العرض ---------- */

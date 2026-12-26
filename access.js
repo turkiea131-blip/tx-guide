@@ -13,7 +13,7 @@ const MSG={bad:'رفض الخادم الطلب. حدّث التطبيق ثم أ�
  link:'رابط الدعوة غير صحيح أو أُبطل. اطلب رابطًا جديدًا من المسؤول.',used:'استُخدم هذا الرابط من قبل، ولا يعمل مرة ثانية ولا على جهاز آخر. اطلب من المسؤول رابطًا جديدًا.',codeold:'انتهت مدة الرابط والرمز. اطلب رابطًا ورمزًا جديدين من المسؤول.',locked:'أُقفلت الدعوة بعد 5 رموز خاطئة. اطلب رابطًا ورمزًا جديدين من المسؤول.',
  revoked:'أوقف المسؤول حسابك، ولم تعد المعاملات متاحة لك.',expired:'انتهت مدة اعتماد هذا الجهاز.',device:'لم يعد هذا الجهاز معتمدًا. قد يكون المسؤول نقل صلاحيتك إلى جهاز آخر.',rejected:'لم يوافق المسؤول على هذا الجهاز. اطلب منه رابطًا جديدًا.',late:'مضى يوم دون موافقة المسؤول على هذا الجهاز. اطلب منه رابطًا جديدًا.',pending:'بانتظار موافقة المسؤول.',clock:'وقت الجهاز غير صحيح. اضبطه تلقائيًا من إعدادات الجهاز ثم أعد المحاولة.',replay:'رُفض طلب مكرر. أعد المحاولة.',
  session:'أُلغيت جلسة هذا الجهاز.',renew:'يلزم تجديد الجلسة. أعد المحاولة.',ended:'انتهت مدة هذا الجهاز. لا يكفي التمديد، ويلزم أن يطلب الموظف الموافقة من جهازه.',nobody:'لا يوجد موظف بحساب فعّال، فلم تُرسل نسخة.',old:'أرسل جهاز آخر لك نسخة أحدث، وهي المعتمدة عند الموظفين.',term:'اختر مدة صلاحية جديدة للجهاز.',cloned:'استُخدمت جلستك من مكان آخر، فأُنهيت حمايةً لك. أبلغ المسؤول.',
- admin:'هذا الحساب ليس حساب المسؤول عن السجل.',setup:'لم يكتمل إعداد خادم المشاركة بعد.',full:'بلغت القائمة حدها الأعلى (100). احذف موظفين أُلغيت صلاحياتهم.',gone:'لم يعد هذا الموظف في القائمة.',taken:'هذا الرقم أو الاسم مستخدم لموظف آخر.',perm:'تغيّرت الصلاحيات من جهاز آخر. أعد المحاولة.',many:'بلغت صلاحيات المشاركة حدها الأعلى. ألغِ السماح بمعاملات لم تعد مطلوبة ثم أعد المحاولة.',oldsrv:'خادم المشاركة يحتاج إلى تحديث من المسؤول.',moved:'تغيّرت بيانات هذا الموظف. حدّث القائمة ثم راجعه من جديد.'};
+ admin:'هذا الحساب ليس حساب المسؤول عن السجل.',setup:'لم يكتمل إعداد خادم المشاركة بعد.',full:'بلغت القائمة حدها الأعلى (100). احذف موظفين أُلغيت صلاحياتهم.',gone:'لم يعد هذا الموظف في القائمة.',taken:'هذا الرقم أو الاسم موجود في القائمة، ولم تُنشأ دعوة ثانية. إذا لم يكن لديك رابطه فأغلق هذه النافذة واضغط «رابط ورمز جديدان» في بطاقته.',perm:'تغيّرت الصلاحيات من جهاز آخر. أعد المحاولة.',many:'بلغت صلاحيات المشاركة حدها الأعلى. ألغِ السماح بمعاملات لم تعد مطلوبة ثم أعد المحاولة.',oldsrv:'خادم المشاركة يحتاج إلى تحديث من المسؤول.',moved:'تغيّرت بيانات هذا الموظف. حدّث القائمة ثم راجعه من جديد.'};
 const FINAL=['revoked','device','rejected','late'];
 let H=null,acc=null,link=null,st={k:'off'},busy=null,lease=0,tag='',exp=0,at=0,skew=0,gen=0,left=0,trust=false,busyGen=0,none=false,cut=0,full=0,asked=0,since=0,queue=Promise.resolve();
 
@@ -47,18 +47,23 @@ async function unseal(r){
 /* ---------- الخادم ---------- */
 /* عنوان الخادم من config.js فقط، فلا يستطيع أي رابط توجيه التطبيق إلى خادم آخر */
 const sid=()=>{const v=String((window.TX_CONFIG||{}).server||'');return/^AKfycb[\w-]{20,120}$/.test(v)?v:''};
+/* يحفظ Google رد كل طلب في رابط يُقرأ مرة واحدة. إذا أعاد المتصفح قراءته (يحدث في Safari عند انقطاع لحظي) حُوّل إلى صفحة فحص الحالة، فيصل {ok:true} دون نتيجة الطلب.
+   كل رد حقيقي يحمل وقت الخادم now. وما لا يحمله لا يُعد نجاحًا ولا رفضًا: ربما نُفذ الطلب وضاع رده، فيُعلَّم بـ lost دون رمز خطأ */
+const astray=()=>{const e=Net.lost('لم يصل رد الخادم كاملًا. أعد المحاولة.');e.lost=true;return e};
 async function call(o,ms=25000){
  if(!sid())throw err('setup');if(!navigator.onLine)throw Net.lost('لا يوجد اتصال بالإنترنت.');
  const j=await Net.once(async g=>{
   let r;try{r=await fetch(`https://script.google.com/macros/s/${sid()}/exec`,{method:'POST',body:JSON.stringify(o),headers:{'Content-Type':'text/plain;charset=utf-8'},credentials:'omit',cache:'no-store',redirect:'follow',referrerPolicy:'no-referrer',signal:g.signal});return await r.json()}
-  catch(e){throw r?err('server'):Net.lost('تعذر الاتصال بالخادم. تأكد من الإنترنت.')}
+  catch(e){throw r?astray():Net.lost('تعذر الاتصال بالخادم. تأكد من الإنترنت.')}
  },ms);
- if(!j||j.ok!==true)throw err(j&&j.e||'server',j);return j;
+ if(!j||typeof j!=='object'||!j.now)throw astray();if(j.ok!==true)throw err(j&&j.e||'server',j);return j;
 }
 const err=(c,j)=>{const e=new Error(MSG[c]||MSG.server);e.code=c;if(j){e.left=j.left;e.now=j.now}return e};
-async function signed(op,x,body,again,alt){
+/* رد ضائع: يُعاد الطلب بتوقيع جديد. كل طلبات الجهاز الموقّعة تقبل الإعادة، فالرمز المتسلسل والمفتاح المعلق نفسهما */
+async function signed(op,x,body,again,alt){for(let i=0;;i++)try{return await signed1(op,x,body,again,alt)}catch(e){if(!e.lost||i>1)throw e}}
+async function signed1(op,x,body,again,alt){
  const a=alt?{...acc,...alt}:acc,p=JSON.stringify({op,t:Date.now()+skew,n:rnd(16),...x}),s=b64(await C().sign('HMAC',a.key,te.encode(p)));
- try{const r=await call({op,g:a.g,p,s,...body});if(r.now)skew=r.now-Date.now();return r}catch(e){if(e.code==='clock'&&e.now&&!again){skew=e.now-Date.now();return signed(op,x,body,true,alt)}throw e}
+ try{const r=await call({op,g:a.g,p,s,...body});if(r.now)skew=r.now-Date.now();return r}catch(e){if(e.code==='clock'&&e.now&&!again){skew=e.now-Date.now();return signed1(op,x,body,true,alt)}throw e}
 }
 
 /* طلب المعاملات يكشف الرمز الحالي ويلتزم بالتالي. التالي يُحفظ قبل الإرسال، فلو انقطع الرد أُعيد الطلب نفسه. والقفل يمنع تعارض نافذتين */
