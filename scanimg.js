@@ -113,7 +113,7 @@ function light(im){
 }
 
 /* ---------- قراءة أرقام اليد ---------- */
-/* التاريخ مؤكد إذا كان احتماله ثلاثة أضعاف أقرب تاريخ آخر على الأقل */
+/* التاريخ مؤكد إذا كان احتماله ثلاثة أضعاف أقرب تاريخ آخر على الأقل. وكل قطعة لا يفسرها التاريخ تُحسب باحتمال عُشر، فتصح المقارنة بين تواريخ مختلفة الطول */
 const SURE=Math.log(3);
 let NET=null;
 function net(){
@@ -170,10 +170,10 @@ function hand(L,opt={}){
     if(P.length-o-N>2)continue;let i=o,ok=0;const seg=L3.map((n,k)=>{const a=P.slice(i,i+n);i+=n;if(k<2)ok+=Math.log(P[i++].slash);return a});
     const lp=(a,str)=>a.reduce((t,p,k)=>t+Math.log(p[s][+str[k]]+1e-4),0),yi=L3[0]===4?0:2,di=2-yi;
     for(const y of ys)for(let mo=1;mo<=12;mo++){const ms=String(mo).padStart(L3[1],'0');if(ms.length!==L3[1])continue;const a=ok+lp(seg[yi],String(y))+lp(seg[1],ms);if(D&&a/N<D.v-1)continue;
-     for(let d=1;d<=new Date(y,mo,0).getDate();d++){const ds=String(d).padStart(L3[di],'0');if(ds.length!==L3[di])continue;const v=(a+lp(seg[di],ds))/N-(P.length-N)*.12,date=`${y}-${String(mo).padStart(2,'0')}-${String(d).padStart(2,'0')}`;if(!D||v>D.v){if(D&&D.date!==date)D2=Math.max(D2,D.v);D={v,n:N,date}}else if(date!==D.date)D2=Math.max(D2,v)}}
+     for(let d=1;d<=new Date(y,mo,0).getDate();d++){const ds=String(d).padStart(L3[di],'0');if(ds.length!==L3[di])continue;const q=a+lp(seg[di],ds),v=q/N-(P.length-N)*.12,t=q+(P.length-N)*Math.log(.1),date=`${y}-${String(mo).padStart(2,'0')}-${String(d).padStart(2,'0')}`;if(!D||v>D.v){if(D&&D.date!==date)D2=Math.max(D2,D.t);D={v,t,date}}else if(date!==D.date)D2=Math.max(D2,t)}}
    }
   }
-  if(D&&D.v>-1.05){out.date.push({text:D.date,conf:Math.exp(D.v),sure:(D.v-D2)*D.n>SURE,box});continue}
+  if(D&&D.v>-1.05){out.date.push({text:D.date,conf:Math.exp(D.v),sure:D.t-D2>SURE,box});continue}
   /* رقم: عدد خاناته من الأطوال المعروفة في السجل فقط، فلا يُؤخذ رقم التسلسل المكتوب على الورقة */
   let B=null;for(const s of[0,1]){const t=P.map(p=>p[s].indexOf(Math.max(...p[s]))),v=Math.exp(P.reduce((a,p,i)=>a+Math.log(p[s][t[i]]+1e-4),0)/P.length);if(!B||v>B.conf)B={text:t.join(''),conf:v,box,p:P.map((p,i)=>p[s][t[i]]),ar:!s}}
   if((opt.lens||[]).includes(P.length)&&B.conf>.5)out.num.push(B);else out.other++;
