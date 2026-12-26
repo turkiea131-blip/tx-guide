@@ -59,8 +59,8 @@ async function call(o,ms=25000){
  if(!j||typeof j!=='object'||!j.now)throw astray();if(j.ok!==true)throw err(j&&j.e||'server',j);return j;
 }
 const err=(c,j)=>{const e=new Error(MSG[c]||MSG.server);e.code=c;if(j){e.left=j.left;e.now=j.now}return e};
-/* رد ضائع: يُعاد الطلب بتوقيع جديد. كل طلبات الجهاز الموقّعة تقبل الإعادة، فالرمز المتسلسل والمفتاح المعلق نفسهما */
-async function signed(op,x,body,again,alt){for(let i=0;;i++)try{return await signed1(op,x,body,again,alt)}catch(e){if(!e.lost||i>1)throw e}}
+/* رد ضائع: يُعاد الطلب بتوقيع جديد، والرمز المتسلسل نفسه فلا تُحسب جلسة منسوخة. أما طلب الموافقة فيُسأل عنه بمفتاحه الجديد (ask) */
+async function signed(op,x,body,again,alt){for(let i=0;;i++)try{return await signed1(op,x,body,again,alt)}catch(e){if(!e.lost||i>1||op==='ask')throw e}}
 async function signed1(op,x,body,again,alt){
  const a=alt?{...acc,...alt}:acc,p=JSON.stringify({op,t:Date.now()+skew,n:rnd(16),...x}),s=b64(await C().sign('HMAC',a.key,te.encode(p)));
  try{const r=await call({op,g:a.g,p,s,...body});if(r.now)skew=r.now-Date.now();return r}catch(e){if(e.code==='clock'&&e.now&&!again){skew=e.now-Date.now();return signed1(op,x,body,true,alt)}throw e}
@@ -121,7 +121,7 @@ async function ask(){
  online();const k=await mint(),alt={key:k.key,x:k.x,v:k.v};
  try{const r=await signed('ask',{},{k:k.s,h:k.h});acc={...acc,alt:r.live?null:alt};await Store.set({acc});await refresh()}
  catch(e){
-  if(!e.code&&await signed('ping',{},null,false,alt).then(()=>false,x=>x.code==='pending')){acc={...acc,alt};await Store.set({acc});return refresh()}
+  if(!e.code&&await signed('ping',{},null,false,alt).then(()=>true,x=>x.code==='pending')){acc={...acc,alt};await Store.set({acc});return refresh()}
   if(FINAL.includes(e.code))return stop(e);throw e;
  }
 }
