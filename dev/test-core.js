@@ -42,4 +42,10 @@ t('docs-hr',()=>{const C=['DOCTOR_CODE','STAFF_NO','STAFF_AR_NAME','STAFF_EN_NAM
  A.deepEqual([r.no,r.dept,r.dno,r.unit,r.state,r.birth,r.x.length],['700101','قسم الطوارئ','9001','الطوارئ','نشط','1980-01-05',0]);A.equal(D.dkey('قسم الطوارئ ( 9001 )'),D.dkey('الطوارئ'));
  const old={name:2,no:1,title:11,spec:9,dept:7,phone:-1,ext:-1,mail:-1,state:-1,note:-1,seq:-1},u=D.upMap(old,C);A.deepEqual([u.name,u.no,u.title,u.spec,u.dept,u.code,u.group,u.ce],[2,1,11,9,7,0,16,14],'مطابقة النسخة 14 تبقى وتُكمّل');
  const was=D.assignIds(D.records(C,[R('A1','700101','وهمي أول تجربة','أ'),R('A2','700102','وهمي ثان تجربة','ب')],u)),now=D.assignIds(D.records(C,[R('A2','999999','وهمي ثان تجربة','ج'),R('A1','700101','وهمي أول تجربة','أ')],m),was);A.deepEqual(now.map(x=>x.id),[was[1].id,was[0].id],'رمز الطبيب يثبّت المعرف')});
+/* خط اليد: لا تخمين. خانة ضعيفة تُسمى، وغير الواضحة تترك الحقل فارغًا */
+t('hand',()=>{const E=require('../extract.js'),V={pre:{4400:9},lens:[10],w:new Map(),sk:new Map(),lead:new Set(),routes:[]},b=[10,10,200,40],go=(p,sure=true,text='4400123456')=>E.extract({sets:[[]],head:[],h:1000,w:1000,hand:{num:[{text,conf:.9,p,box:b}],date:[{text:'2026-12-17',conf:.8,sure,box:[10,50,200,80]}]}},V,'2026-12-20'),P=(o={})=>Array.from({length:10},(_,i)=>o[i]??.97);
+ let r=go(P());A.equal(r.num.v,'4400123456');A.equal(r.num.s,'low');A.equal(r.date.v,'2026-12-17');
+ r=go(P({6:.7,8:.8}));A.equal(r.num.v,'4400123456');A.match(r.num.why,/الخانات 7 و9 من اليسار/);
+ r=go(P({6:.5}));A.equal(r.num.v,'');A.equal(r.num.s,'low');A.ok(r.num.why.includes('440012?456')&&r.num.box);A.equal(r.date.v,'2026-12-17');
+ r=go(P(),false);A.equal(r.date.v,'');A.equal(r.date.s,'low')});
 console.log('نجحت مجموعات الاختبار:',n);
