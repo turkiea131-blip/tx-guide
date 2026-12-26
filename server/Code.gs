@@ -12,7 +12,7 @@ var CLIENT_ID = '122422889674-i02nv60tbjnk1jv57ln8ouv1jcpnasfi.apps.googleuserco
 /* الرابط والرمز يوم واحد، ومثله انتظار الموافقة.
    مدتان منفصلتان: مدة اعتماد الجهاز (g.exp) يحددها المسؤول، ولا تتغير بالاستخدام. والجلسة (SESSION) يوم واحد، وتتجدد وحدها برمز يُستخدم مرة واحدة ما دام الاعتماد ساريًا */
 var DAY = 864e5, LINK = DAY, SESSION = DAY, TERMS = [7, 30, 90, 180, 365];
-var DRIFT = 5 * 60000, TRIES = 5, MAX_PEOPLE = 100, MAX_DATA = 330000, PART = 8500, PAGE = 7000, PAGES = 12;
+var DRIFT = 5 * 60000, TRIES = 5, MAX_PEOPLE = 100, MAX_DATA = 330000, PART = 8500, ROOM = 490000, PAGE = 7000, PAGES = 12;
 var KINDS = ['iphone', 'ipad', 'android', 'windows', 'mac', 'other'];
 
 /* يشغّلها صاحب السجل مرة واحدة من محرر Apps Script: تثبّت حسابه مسؤولًا وحيدًا */
@@ -129,11 +129,12 @@ var OPS = {
     return locked(function () { var g = must(q.g); if (g.st !== 'on' || !back(g)) fail('moved'); if (!g.full) { g.full = Date.now(); keep(g); log('full', g); } return { person: view(g) }; });
   },
   'a.no': function (q) { need(id(q.g)); return locked(function () { var g = must(q.g); if (!waits(g)) fail('moved'); if (g.st === 'pend') { g.st = 'no'; g.dev = null; } else delete g.dev.n; keep(g); log('no', g); return { person: view(g) }; }); },
-  /* رابط ورمز جديدان، وهو أيضًا النقل إلى جهاز جديد: يُلغى الجهاز السابق وجلسته أولًا، في الخطوة نفسها */
+  /* رابط ورمز جديدان، وهو أيضًا النقل إلى جهاز جديد: يُلغى الجهاز السابق وجلسته أولًا، في الخطوة نفسها.
+     إعادة الطلب نفسه بعد ضياع رده لا تغيّر شيئًا. وwas آخر دعوة رآها المسؤول (iv)، فلا تُبطل دعوة أصدرها جهاز آخر بعدها */
   'a.new': function (q) {
     need(id(q.g) && hash(q.lh) && hash(q.ch));
     return locked(function () {
-      var g = must(q.g), had = !!g.dev;
+      var g = must(q.g), had = !!g.dev; if (g.lh === q.lh) return { person: view(g) }; if (q.was !== undefined && q.was !== (g.cx || 0)) fail('moved');
       g.st = 'new'; term(g, q); g.dev = null; delete g.full; g.lh = q.lh; g.ch = q.ch; g.cx = Date.now() + LINK; g.tries = 0;
       keep(g); log(had ? 'move' : 'new', g); return { person: view(g) };
     });
@@ -170,7 +171,7 @@ var OPS = {
   /* نسخة جديدة من جميع المعاملات بمفتاح جديد كل مرة، تحل محل السابقة. لا تُحفظ إذا لم يبقَ موظف بحساب غير موقوف */
   'a.put': function (q) {
     need(typeof q.data === 'string' && q.data.length > 40 && q.data.length <= MAX_DATA && /^[\w-]+$/.test(q.data) && tok(q.key, 43) && tok(q.tag, 22) && q.at > 0);
-    return locked(function () { if (!people().some(function (g) { return g.u && g.st !== 'off'; })) fail('nobody'); newer(q.ver); save(q.data, q.key, q.tag, Math.floor(q.at)); return { tag: q.tag }; });
+    return locked(function () { if (!people().some(function (g) { return g.u && g.st !== 'off'; })) fail('nobody'); var two = fits(q.data); newer(q.ver); save(q.data, q.key, q.tag, Math.floor(q.at), two); return { tag: q.tag }; });
   }
 };
 
@@ -252,11 +253,17 @@ function get(u, t) {
 /* رمز ما لدى الموظف: النسخة ووقت منحه الاطلاع. قبل المنح لا يكشف حتى تغيّر النسخة */
 function stampOf(g) { return g.full ? (conf().tag || '-') + '.' + g.full : '-.0'; }
 /* محفوظة في تخزين هذا المشروع نفسه، مقسمة لأن حد القيمة الواحدة 9 كيلوبايت. لا يستخدم الخادم Google Drive إطلاقًا.
-   CONF4 يُحذف أولًا ويُكتب أخيرًا، فلا تُقرأ نسخة ناقصة أبدًا */
-function save(data, key, tag, at) {
-  wipe();
+   CONF4 يُكتب بعد اكتمال الأجزاء، فلا تُقرأ نسخة ناقصة أبدًا. وتبقى النسخة السابقة حتى تكتمل الجديدة إذا اتسعت المساحة للاثنتين */
+function save(data, key, tag, at, two) {
+  if (!two) wipe();
   var o = {}, n = Math.ceil(data.length / PART); for (var i = 0; i < n; i++) o['D_' + tag + '_' + i] = data.substr(i * PART, PART);
   props().setProperties(o); props().setProperty('CONF4', JSON.stringify({ n: n, key: key, tag: tag, at: at }));
+  props().getKeys().forEach(function (k) { if (k.slice(0, 2) === 'D_' && k.indexOf('D_' + tag + '_') !== 0) props().deleteProperty(k); });
+}
+/* مساحة التخزين كلها 500 كيلوبايت. إذا لم تتسع للنسخة الجديدة تُرفض قبل المساس بالسابقة. تعيد: هل تتسع للنسختين معًا */
+function fits(data) {
+  var a = props().getProperties(), s = '', old = 0; for (var k in a) if (k.slice(0, 2) === 'D_') old += k.length + a[k].length; else if (k !== 'CONF4') s += k + a[k];
+  var n = bytes(s) + data.length + 50 * Math.ceil(data.length / PART) + 400; if (n > ROOM) fail('size'); return n + old <= ROOM;
 }
 function load() {
   var a = props().getProperties(); if (!a.CONF4) return null;
@@ -284,7 +291,7 @@ function people() { var a = props().getProperties(), o = []; for (var k in a) if
 /* ما يراه المسؤول: دون مفتاح الجهاز ولا أي بصمة. حساب من النظام السابق (دون اسم مستخدم) يظهر موقوفًا */
 function view(g) {
   var last = +(props().getProperty('A_' + g.id) || 0), d = g.dev, u = !!g.u && !!d, w = g.u ? waits(g) : null;
-  return { id: g.id, full: u && g.full || 0, name: g.name, u: g.u || '', at: g.at, exp: g.exp || 0, days: g.days || 0, st: g.u ? g.st : 'off', cx: g.st === 'new' ? g.cx : 0, back: u && back(g), live: u && g.st === 'on' && valid(g), kind: u ? d.k : '', act: u ? d.at : 0, ok: u ? d.ok : 0, v: w ? w.v : '', dat: w ? w.at : 0, late: !!w && Date.now() - w.at > LINK, offAt: g.offAt && g.st === 'off' ? g.offAt : 0, last: last };
+  return { id: g.id, full: u && g.full || 0, name: g.name, u: g.u || '', at: g.at, exp: g.exp || 0, days: g.days || 0, st: g.u ? g.st : 'off', cx: g.st === 'new' ? g.cx : 0, iv: g.cx || 0, back: u && back(g), live: u && g.st === 'on' && valid(g), kind: u ? d.k : '', act: u ? d.at : 0, ok: u ? d.ok : 0, v: w ? w.v : '', dat: w ? w.at : 0, late: !!w && Date.now() - w.at > LINK, offAt: g.offAt && g.st === 'off' ? g.offAt : 0, last: last };
 }
 function seen(i) { props().setProperty('A_' + i, String(Date.now())); }
 /* آخر دخول محفوظ في خانة مستقلة، فلا يمكن لطلب متأخر أن يعيد صلاحية أُلغيت */

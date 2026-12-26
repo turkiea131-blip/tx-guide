@@ -35,8 +35,10 @@ const span=n=>n===1?'يوم واحد':n===2?'يومان':H.nf(n)+(n<11?' أيا�
 const save=x=>{adm={...adm,...x};return Store.set({adm})};
 
 /* ---------- ما لا يُشارك أبدًا ---------- */
-/* ملف الممارسين الصحيين إذا استُورد خطأً مكان سجل المعاملات: لا يُشارك منه أي صف */
-const staff=c=>{const m=Docs.mapCols(c.cols);return['hf','cls','code','spec','hs','birth','cs','ce','no','mail'].filter(k=>m[k]>=0).length>=3};
+/* ملف الممارسين الصحيين أو الموظفين إذا استُورد خطأً مكان سجل المعاملات: لا يُشارك منه أي صف.
+   يُعرف بأعمدته: ثلاثة أعمدة وظيفية، أو أربعة أعمدة شخصية، أو عمودان شخصيان في ملف لا يذكر معاملة ولا موضوعًا */
+const JOB=['hf','cls','code','spec','hs','birth','cs','ce','no','mail'],OWN=[...JOB,'nid','phone','ext','nat','rank'];
+const staff=c=>{const m=Docs.mapCols(c.cols),n=l=>l.filter(k=>m[k]>=0).length,tx=c.cols.some(h=>/معامل|موضوع/.test(TX.norm(h)));return n(JOB)>=3||n(OWN)>=4||!tx&&n(OWN)>=2};
 /* نسخة الاختبار (trial في config.js) تشارك البيانات الوهمية وحدها، والنسخة المنشورة لا تشاركها. فلا تصل المعاملات الحقيقية إلى الخادم التجريبي */
 const TRIAL=()=>!!(window.TX_CONFIG||{}).trial,usable=()=>H.any()&&H.sample()===TRIAL();
 /* وما لا يبدو سجل معاملات أصلًا (أقل من نصف صفوفه له تاريخ) لا يُشارك أيضًا، مثل كشف ممارسين مختصر */
@@ -57,22 +59,22 @@ const stale=()=>!!adm&&adm.n>0&&usable()&&adm.sig!==sig();
 function version(s){const c=H.data(),L=Drive.link_&&Drive.link_.last;if(H.sample())return Date.parse(TX.iso(new Date()));if(L&&L.modified>946684800000&&L.modified===c.mod)return Math.max(c.mod,adm.ver||0);const l=adm.last||adm.sig;if(l===s)return adm.ver||adm.at||1;
  /* سجل استُورد هنا يحمل وقت استيراده لا وقت إرساله، فلا يحل محل نسخة أحدث أرسلها جهاز آخر أثناء انقطاع هذا الجهاز */
  return(!l||l.split('|')[2]!==c.v)&&c.at>(adm.ver||0)?Math.min(c.at,Date.now()):Date.now()}
-let more=false;
+let more=false,sent='',sv=0;
 async function push(){
  if(Access.on&&adm&&adm.n>0&&usable()&&adm.last&&adm.last!==sig())await save({ver:version(sig()),last:sig()});
  if(!Access.on||!adm||!(adm.n>0)||!usable()||!navigator.onLine||H.importing()||!tk())return;if(busy){more=true;return}
  if(!stale())return;
  busy=true;none0=false;try{await send()}catch(e){
   perr=e.auth?'':e.message;if(e.code==='nobody'){none0=true;perr='';await save({n:0,sig:'',ends:[]})}
-  if(e.code==='old'){perr='';await save({sig:sig(),other:true})}
+  if(e.code==='old'){perr='';/* الرفض يخص النسخة المرسلة وحدها. إذا استُورد غيرها أثناء الإرسال فلها محاولتها */await save({sig:sent,other:true})}
  }finally{busy=false;H.changed()}
  if(more){more=false;return push()}
 }
 async function send(){
-  /* يُتأكد من إصدار الخادم مرة قبل أول إرسال */
-  if(adm.sv!==SRV){checked(await api('a.list',{}));await save({sv:SRV})}
+  /* يُتأكد من إصدار الخادم مرة في كل تشغيل قبل أول إرسال، فقد يُعاد إلى إصدار أقدم */
+  if(sv!==SRV){checked(await api('a.list',{}));sv=SRV}
   /* وقت التغيير يتجدد فقط إذا تغيّرت معاملات هذا الجهاز. إعادة إرسال نسخة قديمة تحمل وقتها القديم، فيرفضها الخادم */
-  const s=sig(),ver=version(s),k=pack();if(adm.last!==s||adm.ver!==ver)await save({last:s,ver});
+  const s=sent=sig(),ver=version(s),k=pack();if(adm.last!==s||adm.ver!==ver)await save({last:s,ver});
   const done=o=>save({sig:s,at:Date.now(),none:false,other:false,...o});
   /* لا يوجد ما يُشارك (ملف ممارسين مثلًا): تُحذف النسخة السابقة من الخادم */
   if(!k.n){await api('a.clear',{ver});await done({sent:0,none:true});perr='';return}
@@ -86,8 +88,8 @@ async function send(){
 async function load(){
  if(!Access.on||st.k==='load')return;if(!tk())return set('auth');
  set('load');
- try{const r=checked(await api('a.list',{}));D=r;await save({sv:SRV,n:live(),ends:ends(),...(D.tag||adm&&(adm.none||adm.other)?{}:{sig:''})});st={k:'ok',m:''};H.changed();push();Share.retire()}
- catch(e){if(e.code==='oldsrv')D=null;e.auth?set('auth'):st.k==='deny'?H.changed():set('err',e.message)}
+ try{const r=checked(await api('a.list',{}));D=r;sv=SRV;await save({n:live(),ends:ends(),...(D.tag||adm&&(adm.none||adm.other)?{}:{sig:''})});st={k:'ok',m:''};H.changed();push();Share.retire()}
+ catch(e){if(e.code==='oldsrv'){D=null;sv=0}e.auth?set('auth'):st.k==='deny'?H.changed():set('err',e.message)}
 }
 const again=async r=>{const p=r.person;if(!p||!p.id)throw new Error('لم يصل رد الخادم كاملًا. حدّث القائمة ثم أعد المحاولة.');const i=D?D.people.findIndex(x=>x.id===p.id):-1;if(D){i<0?D.people.unshift(p):D.people[i]=p}await save({n:Math.max(1,live()),ends:ends()});H.changed();load()};
 /* حالة الصلاحية كما يراها المسؤول */
@@ -124,7 +126,7 @@ const DO={
  ok(b){const p=who(b),k=p.st==='on'?p.exp>Date.now()&&'المدة الحالية، حتى '+H.stamp(p.exp):(p.days||p.exp>Date.now())&&'كما في الدعوة، '+planned(p);H.ask({title:`الموافقة على جهاز ${H.E(p.name)}؟`,text:`${H.E(KIND[p.kind]||KIND.other)}، فُعّل ${H.E(H.stamp(p.dat))}. تأكد من الموظف مباشرة أن الرقم الظاهر على جهازه هو <b dir="ltr">${H.E(p.v)}</b>. ${p.ok?`هذا هو الجهاز المعتمد سابقًا، ويطلب العودة بعد ${p.exp>Date.now()?'إلغاء جلسته':'انتهاء مدته'}. `:''}إذا اختلف الرقم فارفض، فقد يكون الطلب من شخص آخر.`,fields:[...term(k?'k':p.days,k?[['k',k],...TERM]:TERM),attest],ok:'الرقم مطابق، موافقة',run:async o=>{sworn(o);await again(await sure('a.ok',{g:p.id,v:p.v,full:true,...pick(o)},x=>!!x&&x.live&&!x.v));H.note('اعتُمد الجهاز، ويطّلع الآن على جميع المعاملات')}})},
  full(b){const p=who(b);H.ask({title:`منح ${H.E(p.name)} الاطلاع على جميع المعاملات؟`,text:'اعتُمد جهازه قبل نظام الصلاحيات الحالي، فلم تنتقل إليه أي صلاحية. بعد المنح يطّلع على جميع المعاملات الحالية والمستقبلية للقراءة فقط، ضمن مدة صلاحيته الحالية.',fields:[attest],ok:'منح الاطلاع',run:async o=>{sworn(o);await again(await sure('a.full',{g:p.id,full:true},x=>!!x&&!!x.full));H.note('مُنح الاطلاع على جميع المعاملات')}})},
  no(b){const p=who(b);H.ask({title:`رفض جهاز ${H.E(p.name)}؟`,text:p.ok?'يبقى الجهاز متوقفًا دون أي معاملة، ويمكنه أن يطلب من جديد. لمنعه نهائيًا أوقف الحساب أو انقله إلى جهاز جديد.':'لا يصل هذا الجهاز إلى أي معاملة، ولا يعمل الرابط مرة ثانية. لإعادة المحاولة أصدر رابطًا ورمزًا جديدين.',ok:'رفض الجهاز',danger:true,run:async()=>{await again(await sure('a.no',{g:p.id},x=>!!x&&!x.live&&!x.v));H.note('رُفض الجهاز')}})},
- renew(b){const p=who(b),d=!!p.kind;H.ask({title:d?`نقل ${H.E(p.name)} إلى جهاز جديد؟`:`رابط ورمز جديدان لـ ${H.E(p.name)}؟`,text:d?'يُلغى الجهاز الحالي فورًا، ثم يصدر رابط ورمز للجهاز الجديد، ويحتاج موافقتك أيضًا.':'يتوقف الرابط والرمز السابقان، ويصدر جديدان صالحان 24 ساعة.',fields:term(p.days),ok:d?'إلغاء الجهاز وإصدار رابط':'إنشاء رابط ورمز',run:async o=>{const s=await secret(p.id),r=await api('a.new',{g:p.id,...pick(o),lh:s.lh,ch:s.ch});await again(r);hand(r.person,s)}}).then(present)},
+ renew(b){const p=who(b),d=!!p.kind;H.ask({title:d?`نقل ${H.E(p.name)} إلى جهاز جديد؟`:`رابط ورمز جديدان لـ ${H.E(p.name)}؟`,text:d?'يُلغى الجهاز الحالي فورًا، ثم يصدر رابط ورمز للجهاز الجديد، ويحتاج موافقتك أيضًا.':'يتوقف الرابط والرمز السابقان، ويصدر جديدان صالحان 24 ساعة.',fields:term(p.days),ok:d?'إلغاء الجهاز وإصدار رابط':'إنشاء رابط ورمز',run:async o=>{const s=await secret(p.id),r=await api('a.new',{g:p.id,was:p.iv,...pick(o),lh:s.lh,ch:s.ch});await again(r);hand(r.person,s)}}).then(present)},
  kick(b){const p=who(b);H.ask({title:`إلغاء جلسة ${H.E(p.name)}؟`,text:'يخرج عند أول تحقق من الخادم، وخلال 5 دقائق كحد أقصى إذا كان التطبيق مفتوحًا الآن. ولا يعود الجهاز إلا إذا طلب موافقتك من جديد ووافقت.',ok:'إلغاء الجلسة',danger:true,run:async()=>{await again(await sure('a.kick',{g:p.id},x=>!!x&&!x.live));H.note('أُلغيت الجلسة')}})},
  on(b){const p=who(b);H.ask({title:`إعادة تشغيل حساب ${H.E(p.name)}؟`,text:'يعود وصوله من جهازه المعتمد نفسه. وإذا انتهت جلسته أثناء الإيقاف فسيطلب موافقتك.',ok:'إعادة التشغيل',run:async()=>{await again(await sure('a.on',{g:p.id},x=>!!x&&x.st==='on'));H.note('أُعيد تشغيل الحساب')}})},
  exp(b){
@@ -145,8 +147,8 @@ function view(){
   return only('sync','جارٍ التحقق من حساب المسؤول','');
  }
  const on=D.people.filter(p=>p.live).length,nr=D.people.filter(p=>p.st==='on'&&near(p.exp)).sort((x,y)=>x.exp-y.exp),lg=all?D.log:D.log.slice(0,8);
- const sent=!H.any()?'أضف سجل المعاملات أولًا حتى يراه الموظفون.':!usable()?TRIAL()?'نسخة الاختبار تشارك البيانات الوهمية فقط، ولا تُرسل معاملاتك الحقيقية. افتح البيانات الوهمية لتجربة المشاركة.':'البيانات الوهمية لا تُشارك. أنهِ التجربة للعودة إلى سجلك.':perr?E(perr):busy?'جارٍ إرسال أحدث نسخة':stale()?(tk()?'يوجد تحديث لم يُرسل بعد.':'يوجد تحديث لم يُرسل بعد. سجّل الدخول لإرساله.'):isStaff()?'لا يُشارك شيء: الملف المستورد يبدو ملف ممارسين صحيين، وليس سجل معاملات.':adm&&adm.n&&adm.other?'أرسل جهاز آخر لك نسخة أحدث، وهي المعتمدة عند الموظفين.':adm&&adm.n&&adm.at?`آخر نسخة أُرسلت ${E(stamp(adm.at))}، وفيها ${TX.count(adm.sent||0)}. تُحدَّث تلقائيًا بعد كل تغيير.`:'كل جهاز تعتمده يطّلع على جميع المعاملات، ومنها السرية، للقراءة فقط.';
- return wrap(`<ul class="panel set">${li('users',(on?on===1?'موظف واحد':on===2?'موظفان':H.nf(on)+(on<11?' موظفين':' موظفًا'):'لا موظفين')+' بصلاحية سارية',sent,!tk()||st.k==='auth'?b('تسجيل الدخول','login','p'):b(st.k==='load'?'جارٍ التحديث':'تحديث','reload'))}${nr.length?li('warn',`تنتهي صلاحية ${people(nr.length)} خلال 7 أيام`,nr.map(p=>`${E(p.name)}: ${left(p.exp)}`).join('، ')+'. مدّد الصلاحية من بطاقة الموظف قبل انتهائها.'):''}</ul>${st.k==='err'?`<p class="hint" role="alert" style="margin-top:8px">${E(st.m)}</p>`:''}
+ const line=!H.any()?'أضف سجل المعاملات أولًا حتى يراه الموظفون.':!usable()?TRIAL()?'نسخة الاختبار تشارك البيانات الوهمية فقط، ولا تُرسل معاملاتك الحقيقية. افتح البيانات الوهمية لتجربة المشاركة.':'البيانات الوهمية لا تُشارك. أنهِ التجربة للعودة إلى سجلك.':perr?E(perr):busy?'جارٍ إرسال أحدث نسخة':stale()?(tk()?'يوجد تحديث لم يُرسل بعد.':'يوجد تحديث لم يُرسل بعد. سجّل الدخول لإرساله.'):isStaff()?'لا يُشارك شيء: الملف المستورد يبدو ملف ممارسين صحيين، وليس سجل معاملات.':adm&&adm.n&&adm.other?'أرسل جهاز آخر لك نسخة أحدث، وهي المعتمدة عند الموظفين.':adm&&adm.n&&adm.at?`آخر نسخة أُرسلت ${E(stamp(adm.at))}، وفيها ${TX.count(adm.sent||0)}. تُحدَّث تلقائيًا بعد كل تغيير.`:'كل جهاز تعتمده يطّلع على جميع المعاملات، ومنها السرية، للقراءة فقط.';
+ return wrap(`<ul class="panel set">${li('users',(on?on===1?'موظف واحد':on===2?'موظفان':H.nf(on)+(on<11?' موظفين':' موظفًا'):'لا موظفين')+' بصلاحية سارية',line,!tk()||st.k==='auth'?b('تسجيل الدخول','login','p'):b(st.k==='load'?'جارٍ التحديث':'تحديث','reload'))}${nr.length?li('warn',`تنتهي صلاحية ${people(nr.length)} خلال 7 أيام`,nr.map(p=>`${E(p.name)}: ${left(p.exp)}`).join('، ')+'. مدّد الصلاحية من بطاقة الموظف قبل انتهائها.'):''}</ul>${st.k==='err'?`<p class="hint" role="alert" style="margin-top:8px">${E(st.m)}</p>`:''}
 <div class="sec"><h2>الموظفون</h2>${b(I('plus')+'إضافة موظف','add','p')}</div>
 ${TRIAL()&&!H.sample()?`<p class="hint" style="margin-bottom:8px">نسخة اختبار: تُشارك البيانات الوهمية فقط، ولا تُرسل معاملاتك الحقيقية.</p><div class="bts" style="margin-bottom:12px;padding:0">${b('فتح البيانات الوهمية','demo')}</div>`:''}
 ${D.people.length?`<div class="ppl">${[...D.people].sort((x,y)=>!!y.v-!!x.v||near(y.exp)-near(x.exp)).map(p=>{const[s,c]=state(p),it=(k,v)=>`<div><dt>${k}</dt><dd${v?'':' class="no"'}>${v||'لا يوجد'}</dd></div>`;return`<article class="panel pp"><header><div><b>${E(p.name)}</b><bdi dir="ltr">${E(p.u||'')}</bdi></div><span class="tag ${c}">${s}</span></header><dl>${p.kind?it(p.v?'جهاز ينتظر موافقتك':'الجهاز المعتمد',E(KIND[p.kind]||KIND.other)):''}${p.v?it('رقم المطابقة',`<bdi dir="ltr" class="vn">${E(p.v)}</bdi>`)+it(p.ok?'وقت الطلب':'وقت التفعيل',E(stamp(p.dat))):p.st==='new'?it('تنتهي الدعوة',E(stamp(p.cx))):''}${p.ok?it('تاريخ التفعيل',E(stamp(p.act))):''}${p.st==='off'?it('أُوقف',p.offAt?E(stamp(p.offAt)):'')+(p.u?'':it('السبب','من نظام الدعوة السابق. احذفه وأضفه من جديد')):''}${p.st==='on'||p.ok&&p.exp?it('تنتهي الصلاحية',p.exp?E(stamp(p.exp)):'')+it('المدة المتبقية',left(p.exp)):p.st==='new'||p.v?it('مدة الصلاحية',E(planned(p))):''}${p.st==='on'&&!p.v?it('الجلسة',p.live?'سارية، تتجدد تلقائيًا':p.exp<=Date.now()?'متوقفة حتى موافقة جديدة':'ملغاة حتى موافقة جديدة'):''}${it('آخر دخول',p.last?E(stamp(p.last)):'')}${(p.kind&&!p.v||p.full?it('الاطلاع',p.full?'جميع المعاملات، للقراءة فقط':'لم يُمنح بعد')+(p.full?it('وقت إقرار التخويل',E(stamp(p.full))):''):'')}</dl><div class="bts">${p.st==='on'&&p.ok&&!p.full&&!p.v?b('منح الاطلاع على جميع المعاملات','full','p',p.id):''}${p.v?(p.late?'':b('الموافقة على الجهاز','ok','p',p.id))+b('رفض الجهاز','no','red',p.id):''}${(p.st==='off'&&p.back?b('إعادة التشغيل','on','',p.id):'')+(p.u?b(p.kind&&p.st!=='pend'?'نقل إلى جهاز جديد':'رابط ورمز جديدان','renew','',p.id):'')+(p.live?b('إلغاء الجلسة','kick','',p.id):'')}${p.st==='off'?b('حذف من القائمة','del','red',p.id):(p.st==='on'?p.exp>Date.now()?b('تمديد الصلاحية','exp',near(p.exp)&&!p.v?'p':'',p.id):'':p.st==='new'||p.st==='pend'?b('تغيير المدة','exp','',p.id):'')+b('إيقاف الحساب','off','red',p.id)}</div></article>`}).join('')}</div>`:'<div class="panel"><div class="empty"><b>لم تضف موظفين بعد</b>لكل موظف رابط ورمز لمرة واحدة، وجهاز واحد توافق عليه، دون بريد أو حساب Google.</div></div>'}
