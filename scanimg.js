@@ -113,6 +113,8 @@ function light(im){
 }
 
 /* ---------- قراءة أرقام اليد ---------- */
+/* التاريخ مؤكد إذا كان احتماله ثلاثة أضعاف أقرب تاريخ آخر على الأقل */
+const SURE=Math.log(3);
 let NET=null;
 function net(){
  if(NET)return NET;const N=G.DIGITS;if(!N)return null;const s=typeof atob==='function'?atob(N.w):Buffer.from(N.w,'base64').toString('binary'),v=new Int8Array(s.length);for(let i=0;i<s.length;i++)v[i]=s.charCodeAt(i)<<24>>24;
@@ -135,6 +137,11 @@ function digit(x){
  const so=a=>{const m=Math.max(...a),e=[...a].map(v=>Math.exp(v-m)),s=e.reduce((p,q)=>p+q);return e.map(v=>v/s)};
  return[so(z.subarray(0,10)),so(z.subarray(10))];
 }
+/* متوسط خمس قراءات بإزاحات طفيفة، فلا تتوقف النتيجة على حافة بكسل */
+function look(at,x0,y0,x1,y1,s){
+ const r=[[0,0,0,0],[-s,0,0,0],[0,-s,0,0],[0,0,s,0],[0,0,0,s]].map(d=>digit(cell(at,x0+d[0],y0+d[1],x1+d[2],y1+d[3])));
+ return[0,1].map(k=>r[0][k].map((_,i)=>r.reduce((a,v)=>a+v[k][i],0)/r.length));
+}
 /* أسطر الأرقام المكتوبة: قطع متقاربة الحجم والارتفاع. shapes: عدد الخانات المعروف في السجل، years: السنوات المقبولة */
 function hand(L,opt={}){
  const{w,h,ink,blue}=L,m=new Uint8Array(w*h);for(let i=0;i<m.length;i++)m[i]=ink[i]<206?1:0;
@@ -148,27 +155,27 @@ function hand(L,opt={}){
  const out={num:[],date:[],other:0};
  for(const l of lines){
   const hs=l.map(k=>k.h).sort((a,b)=>a-b),mh=hs[hs.length>>1],P=l.map(k=>{
-   const id=k.id,at=(x,y)=>x<0||y<0||x>=w||y>=h?0:c.lb[y*w+x]&&c.lb[y*w+x]!==id?0:clamp((244-ink[y*w+x])*2.2,0,255),e=digit(cell(at,k.x0,k.y0,k.x1,k.y1)),sz=Math.max(k.w,k.h),small=sz<mh*(Math.max(k.w/k.h,k.h/k.w)>1.7?.55:.75);
+   const id=k.id,at=(x,y)=>x<0||y<0||x>=w||y>=h?0:c.lb[y*w+x]&&c.lb[y*w+x]!==id?0:clamp((244-ink[y*w+x])*2.2,0,255),e=look(at,k.x0,k.y0,k.x1,k.y1,.03*Math.max(k.w,k.h)),sz=Math.max(k.w,k.h),small=sz<mh*(Math.max(k.w/k.h,k.h/k.w)>1.7?.55:.75);
    if(small){const q=.88;e[0]=e[0].map((v,i)=>v*(1-q)+(i?0:q))}else{const z=e[0][0]*.8;e[0][0]-=z;const r=1-z||1;e[0]=e[0].map(v=>v/r)}
    /* الشرطة المائلة: قطعة طويلة نحيلة تصعد نحو اليمين */
    let sx=0,sy=0,xx=0,yy=0,xy=0,n=0;for(let y=k.y0;y<=k.y1;y++)for(let x=k.x0;x<=k.x1;x++)if(c.lb[y*w+x]===id){sx+=x;sy+=y;xx+=x*x;yy+=y*y;xy+=x*y;n++}
    const vx=xx/n-(sx/n)**2,vy=yy/n-(sy/n)**2,vxy=xy/n-sx*sy/n/n,t=.5*Math.atan2(2*vxy,vx-vy),D=Math.sqrt((vx-vy)**2+4*vxy*vxy),thin=Math.sqrt((vx+vy-D+.2)/(vx+vy+D+.2)),deg=-t*180/Math.PI;
-   /* ألف مائلة إلى اليسار أو قائمة: هي الرقم ١ */
-   if(thin<.42&&!small&&k.h>k.w*1.5&&(deg>72||deg<-50))e[0]=e[0].map((v,i)=>v*.25+(i===1?.75:0));
+   /* ألف مائلة إلى اليسار أو قائمة: هي الرقم ١، بشرط أن تكون خطًا مستقيمًا أو أن يراها القارئ ١، فلا تُحوَّل ٢ و٤ و٩ النحيلة */
+   if((thin<.2||thin<.42&&e[0][1]>.25)&&!small&&k.h>k.w*1.5&&(deg>72||deg<-50))e[0]=e[0].map((v,i)=>v*.25+(i===1?.75:0));
    e.slash=thin<.3&&deg>18&&deg<86&&!small?clamp((78-deg)/22,.12,1):.01;return e}),box=l.reduce((b,k)=>[Math.min(b[0],k.x0),Math.min(b[1],k.y0),Math.max(b[2],k.x1),Math.max(b[3],k.y1)],[w,h,0,0]);
   /* تاريخ */
-  let D=null;const ys=opt.years||[],lay=[[4,2,2],[4,1,2],[4,2,1],[4,1,1],[2,2,4],[1,2,4],[2,1,4],[1,1,4]];
+  let D=null,D2=-1e9;const ys=opt.years||[],lay=[[4,2,2],[4,1,2],[4,2,1],[4,1,1],[2,2,4],[1,2,4],[2,1,4],[1,1,4]];
   for(const s of[0,1])for(const L3 of lay){
    const N=L3[0]+L3[1]+L3[2]+2;for(let o=0;o+N<=P.length&&o<=2;o++){
     if(P.length-o-N>2)continue;let i=o,ok=0;const seg=L3.map((n,k)=>{const a=P.slice(i,i+n);i+=n;if(k<2)ok+=Math.log(P[i++].slash);return a});
     const lp=(a,str)=>a.reduce((t,p,k)=>t+Math.log(p[s][+str[k]]+1e-4),0),yi=L3[0]===4?0:2,di=2-yi;
     for(const y of ys)for(let mo=1;mo<=12;mo++){const ms=String(mo).padStart(L3[1],'0');if(ms.length!==L3[1])continue;const a=ok+lp(seg[yi],String(y))+lp(seg[1],ms);if(D&&a/N<D.v-1)continue;
-     for(let d=1;d<=new Date(y,mo,0).getDate();d++){const ds=String(d).padStart(L3[di],'0');if(ds.length!==L3[di])continue;const v=(a+lp(seg[di],ds))/N-(P.length-N)*.12;if(!D||v>D.v)D={v,date:`${y}-${String(mo).padStart(2,'0')}-${String(d).padStart(2,'0')}`}}}
+     for(let d=1;d<=new Date(y,mo,0).getDate();d++){const ds=String(d).padStart(L3[di],'0');if(ds.length!==L3[di])continue;const v=(a+lp(seg[di],ds))/N-(P.length-N)*.12,date=`${y}-${String(mo).padStart(2,'0')}-${String(d).padStart(2,'0')}`;if(!D||v>D.v){if(D&&D.date!==date)D2=Math.max(D2,D.v);D={v,n:N,date}}else if(date!==D.date)D2=Math.max(D2,v)}}
    }
   }
-  if(D&&D.v>-1.05){out.date.push({text:D.date,conf:Math.exp(D.v),box});continue}
+  if(D&&D.v>-1.05){out.date.push({text:D.date,conf:Math.exp(D.v),sure:(D.v-D2)*D.n>SURE,box});continue}
   /* رقم: عدد خاناته من الأطوال المعروفة في السجل فقط، فلا يُؤخذ رقم التسلسل المكتوب على الورقة */
-  let B=null;for(const s of[0,1]){const t=P.map(p=>p[s].indexOf(Math.max(...p[s]))),v=Math.exp(P.reduce((a,p,i)=>a+Math.log(p[s][t[i]]+1e-4),0)/P.length);if(!B||v>B.conf)B={text:t.join(''),conf:v,box,low:Math.min(...P.map((p,i)=>p[s][t[i]])),ar:!s}}
+  let B=null;for(const s of[0,1]){const t=P.map(p=>p[s].indexOf(Math.max(...p[s]))),v=Math.exp(P.reduce((a,p,i)=>a+Math.log(p[s][t[i]]+1e-4),0)/P.length);if(!B||v>B.conf)B={text:t.join(''),conf:v,box,p:P.map((p,i)=>p[s][t[i]]),ar:!s}}
   if((opt.lens||[]).includes(P.length)&&B.conf>.5)out.num.push(B);else out.other++;
  }
  /* كتابة يدوية أخرى: مساحة زرقاء كبيرة */

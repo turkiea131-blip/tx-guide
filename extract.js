@@ -195,11 +195,13 @@ function extract(D,V,today){
  /* الرقم المكتوب باليد، بعدد خانات أرقام السجل */
  /* رقم لا تشبه بدايته أرقام السجل يُقبل فقط إذا كانت قراءته واضحة جدًا */
  const n=[...H.num].filter(b=>(V.pre[b.text.slice(0,4)]||0)>1?b.conf>.5:b.conf>.85).sort((a,b)=>(V.pre[b.text.slice(0,4)]||0)-(V.pre[a.text.slice(0,4)]||0)||b.conf-a.conf)[0];
- if(n)o.num=F(n.text,'low','مقروء من خط اليد',n.box);
+ /* خانة غير واضحة: يبقى الحقل فارغًا وتظهر القراءة وفيها علامة استفهام. وخانة أقل وضوحًا تُسمى للمراجعة */
+ if(n){const p=n.p||[],bad=p.some(v=>v<.6),weak=p.flatMap((v,i)=>v<.85?[i+1]:[]),show=`\u2066${[...n.text].map((c,i)=>p[i]<.6?'?':c).join('')}\u2069`;
+  o.num=bad?F('','low',`خط اليد غير واضح: ${show}. اكتب الرقم من الصورة`,n.box):F(n.text,'low',weak.length?`مقروء من خط اليد. تأكد من ${weak.length>1?'الخانات':'الخانة'} ${weak.join(' و')} من اليسار`:'مقروء من خط اليد',n.box)}
  else for(const L of D.sets){for(const l of L){if(l.y0>D.h*.3)continue;const m=norm(l.t).match(/(?:الرقم|رقم المعامله|رقم القيد|رقم الوارد)\s*[:\/]?\s*(\d[\d\/]*)/);if(m&&(V.lens.includes(m[1].length)||/\/.*\//.test(m[1])&&m[1].length>7)){o.num=F(m[1],'low','مقروء من رقم مطبوع',boxOf([l]));break}}if(o.num.v)break}
  /* التاريخ: المكتوب بجوار الرقم، أو المطبوع بعد كلمة «التاريخ» */
  const near=n&&H.date.map(d=>({d,g:Math.abs((d.box[1]+d.box[3])/2-(n.box[1]+n.box[3])/2)})).filter(x=>x.g<(n.box[3]-n.box[1])*4&&x.d.box[0]<n.box[2]&&x.d.box[2]>n.box[0]).sort((a,b)=>a.g-b.g)[0],dt=near?near.d:!n&&H.date.length===1?H.date[0]:null;
- if(dt)o.date=F(dt.text,'low','مقروء من خط اليد',dt.box);
+ if(dt)o.date=dt.sure===false?F('','low','تاريخ خط اليد غير واضح. اكتبه من الصورة',dt.box):F(dt.text,'low','مقروء من خط اليد',dt.box);
  else for(const L of D.sets){for(const l of L)if(l.y0<D.h*.3&&/^\W*ا?ل?تاريخ/.test(l.t)){const d=TX.parseDate(l.t);if(d&&Math.abs(TX.diffDays(d,today))<400){o.date=F(d,'low','مقروء من تاريخ مطبوع',boxOf([l]));break}}if(o.date.v)break}
  /* الموضوع والاسم بصياغة السجل */
  const s=subject(D,V),p=name(D,V),fix=[];
