@@ -17,7 +17,7 @@ const MSG={bad:'رفض الخادم الطلب. حدّث التطبيق ثم أ�
  session:'أُلغيت جلسة هذا الجهاز.',renew:'يلزم تجديد الجلسة. أعد المحاولة.',ended:'انتهت مدة هذا الجهاز. لا يكفي التمديد، ويلزم أن يطلب الموظف الموافقة من جهازه.',nobody:'لا يوجد موظف بحساب فعّال، فلم تُرسل نسخة.',old:'أرسل جهاز آخر لك نسخة أحدث، وهي المعتمدة عند الموظفين.',term:'اختر مدة صلاحية جديدة للجهاز.',cloned:'استُخدمت جلستك من مكان آخر، فأُنهيت حمايةً لك. أبلغ المسؤول.',
  admin:'هذا الحساب ليس حساب المسؤول عن السجل.',setup:'لم يكتمل إعداد خادم المشاركة بعد.',full:'بلغت القائمة حدها الأعلى (100). احذف موظفين أُلغيت صلاحياتهم.',gone:'لم يعد هذا الموظف في القائمة.',taken:'هذا الرقم أو الاسم موجود في القائمة، ولم تُنشأ دعوة ثانية. إذا لم يكن لديك رابطه فأغلق هذه النافذة واضغط «رابط ورمز جديدان» في بطاقته.',size:'لا تتسع مساحة الخادم لآخر نسخة، فبقيت النسخة السابقة عند الموظفين.',attest:'لا يُعتمد الجهاز دون إقرارك بأن الموظف مخوّل رسميًا بالاطلاع على جميع المعاملات.',oldsrv:'خادم المشاركة يحتاج إلى تحديث من المسؤول.',nodocs:'لم يمنحك المسؤول دليل الممارسين.',nodoc:'لا يوجد جهاز ممنوح دليل الممارسين.',public:'رفض الخادم حفظ الدليل لأن الملف ليس خاصًا.',store:'تعذر الوصول إلى تخزين الدليل على الخادم. شغّل testDocs من محرر Apps Script مرة واحدة.',moved:'تغيّرت بيانات هذا الموظف. حدّث القائمة ثم راجعه من جديد.'};
 const FINAL=['revoked','device','rejected','late'];
-let H=null,acc=null,link=null,st={k:'off'},busy=null,lease=0,tag='',exp=0,at=0,skew=0,gen=0,left=0,trust=false,busyGen=0,none=false,held=false,full=0,asked=0,since=0,queue=Promise.resolve(),dst='',dwant='',dview=false,dok=false,derr='',dbusy=false,dq=Promise.resolve();
+let H=null,acc=null,link=null,st={k:'off'},busy=null,lease=0,tag='',exp=0,at=0,skew=0,gen=0,left=0,trust=false,busyGen=0,none=false,held=false,full=0,asked=0,since=0,queue=Promise.resolve(),dst='',dwant='',dview=false,dok=false,derr='',dbusy=false,dq=Promise.resolve(),stuck=false;
 
 /* ---------- أدوات ---------- */
 const te=new TextEncoder(),C=()=>crypto.subtle;
@@ -123,7 +123,7 @@ async function loadDocs(s,my){
 }
 /* انتهت المدة أو أُلغيت الجلسة: تُمسح المعاملات، ولا يعود الجهاز إلا بطلب موافقة جديدة */
 function ended(m,c){drop();purge();set('ended',{m:m||'',c})}
-const stop=e=>{drop();if(FINAL.includes(e.code))purge();set('stop',{m:e.message,c:e.code||'',net:!!e.net,fin:FINAL.includes(e.code)})};
+const stop=e=>{drop();if(FINAL.includes(e.code))purge();set('stop',{m:e.message,c:e.code||'',net:!!e.net,show:!!e.show,fin:FINAL.includes(e.code)})};
 function start(x){
  link=x;if(acc&&acc.on)drop();
  if(ios()&&!alone()&&!trust)return set('ios');
@@ -135,6 +135,10 @@ async function mint(){
  const raw=crypto.getRandomValues(new Uint8Array(32)),key=await C().importKey('raw',raw,{name:'HMAC',hash:'SHA-256'},false,['sign']),s=b64(raw),x=rnd(32);raw.fill(0);
  const v=new DataView(await C().digest('SHA-256',te.encode('V|'+s))).getUint32(0)%1000000;return{key,s,x,h:await sha(x),v:String(v).padStart(6,'0')};
 }
+/* مفتاح جهاز الموظف لا يُستعاد إذا حذفه المتصفح، فيُطلب منه إبقاء التخزين */
+const firm=()=>{try{navigator.storage?.persist?.().catch(()=>{})}catch(e){}};
+/* المفتاح محفوظ لكن المتصفح لم يستطع قراءته: يُعاد السؤال، ولا يُعامل الجهاز كأنه جديد ولا يُحذف منه شيء */
+async function mine(){for(let i=0;;i++){const v=await Store.get('acc')||null;if(v||!await Store.has('acc'))return v;if(i>2){stuck=true;return null}await new Promise(o=>setTimeout(o,200))}}
 const alive=()=>signed('ping',{}).then(()=>true,e=>e.code==='pending'||e.code==='renew');
 const online=()=>{if(H.own())throw new Error('على هذا الجهاز سجل خاص به.');if(!navigator.onLine)throw new Error('لا يوجد اتصال بالإنترنت.')};
 async function activate(o){
@@ -168,7 +172,7 @@ async function waiting(){
   throw e;
  }
 }
-async function done(n){acc={...n,on:true};await Store.set({acc});link=null;clean();H.start();await refresh();return true}
+async function done(n){acc={...n,on:true};await Store.set({acc});link=null;stuck=false;firm();clean();H.start();await refresh();return true}
 
 /* التحقق من الخادم. عند أول فتح تصل المعاملات في الرد نفسه، وبعدها تحقق خفيف ما لم يصدر المسؤول نسخة أحدث */
 function refresh(manual){
@@ -185,7 +189,8 @@ async function run(manual){
   if(r.rows||!r.same&&r.full===undefined)throw err('oldsrv');if(!r.same)full=Date.now();
   if(my!==gen)return;let o=null;if(r.data){o=await unseal(r.data,r.key);if(my!==gen)return}
   let cl=false;exp=r.exp||0;lease=Date.now();if(!r.same)held=!r.full;
-  if(o){tag=r.tag;at=r.at;none=false;H.show(o,at)}else if(!r.same&&(r.tag||'')!==tag||!tag){tag=r.tag||'';none=cl=true;H.clear()}
+  /* الرمز يُعتمد بعد نجاح العرض. قبل ذلك كان خطأ العرض يُظهر صفحة البداية لموظف جلسته سارية */
+  if(o){try{H.show(o,r.at)}catch(x){const e=new Error('وصلت المعاملات، وتعذر عرضها على هذا الجهاز. صلاحيتك لم تتغير.');e.show=true;throw e}tag=r.tag;at=r.at;none=false}else if(!r.same&&(r.tag||'')!==tag||!tag){tag=r.tag||'';none=cl=true;H.clear()}
   const cut=syncDocs(r.doc||'');
   if(none){if(cl||st.k!=='empty'||st.h!==held)set('empty',{h:held})}else if(st.k!=='open')set('open');
   if(manual&&!none&&!cut)H.note(o?'وصلت أحدث نسخة من المعاملات.':'لديك أحدث نسخة، وصلاحيتك سارية.');
@@ -194,7 +199,7 @@ async function run(manual){
   if(e.code==='pending'){if(st.k!=='pend'){since=Date.now();drop();set('pend')}else if(manual)H.note('لم يوافق المسؤول بعد.');return}
   if(['session','cloned','ended','expired'].includes(e.code))return ended(e.message,e.code);
   if(st.k==='pend'&&!FINAL.includes(e.code)){if(manual)H.note(e.message);return}
-  if(FINAL.includes(e.code)||!fresh())return stop(e);
+  if(FINAL.includes(e.code)||e.show||!fresh())return stop(e);
   if(manual)H.note(e.message);
  }
 }
@@ -232,10 +237,12 @@ function view(){
  if(st.k==='pend')return box('shield','بانتظار موافقة المسؤول',P('أبلغ المسؤول بهذا الرقم ليتأكد أن الطلب من جهازك:')+`<p class="vno"><bdi dir="ltr">${E((acc.alt||acc).v)}</bdi></p>`+P('تظهر المعاملات هنا تلقائيًا بعد موافقته، ثم يفتح التطبيق مباشرة في المرات التالية.')+'<i class="ld" aria-hidden="true"></i>',btn('تحقق الآن','check'));
  if(st.k==='ended')return box(st.c==='cloned'?'warn':'lock',st.c==='ended'?'لم تكتمل الموافقة':st.c==='expired'?'انتهت مدة الصلاحية':'انتهت جلستك',P(E(st.m))+P('للعودة من هذا الجهاز اطلب موافقة المسؤول. لا تحتاج رابطًا جديدًا.'),btn('طلب موافقة المسؤول','ask','p')+btn('لدي رابط جديد','paste'));
  if(st.k==='empty')return held?box('shield','بانتظار منحك الاطلاع',P('جهازك معتمد، لكن المسؤول لم يؤكد بعد تخويلك بالاطلاع على المعاملات. أبلغه بذلك، وتظهر المعاملات هنا تلقائيًا بعد تأكيده.'),btn('تحقق الآن','retry','p')):box('files','لا توجد معاملات متاحة الآن',P(`صلاحيتك سارية${acc.name?'، '+E(acc.name):''}. تظهر المعاملات هنا تلقائيًا عندما تصل نسخة منها من المسؤول.`),btn('إعادة المحاولة','retry','p'));
- if(st.k==='stop')return box(st.net?'off':'lock',st.net?'يلزم الاتصال بالإنترنت':st.c==='revoked'?'حسابك موقوف':st.c==='device'?'الجهاز غير معتمد':st.c==='rejected'?'لم تتم الموافقة على الجهاز':st.c==='late'?'انتهت مهلة الموافقة':'تعذر التحقق من الصلاحية',P(E(st.m))+(st.net?P('لا تُحفظ المعاملات على هذا الجهاز، وتظهر بعد التحقق من صلاحيتك.'):''),st.fin?btn('إعادة المحاولة','retry','p')+btn('لدي رابط جديد','paste')+btn('إزالة الحساب من هذا الجهاز','forget'):btn('إعادة المحاولة','retry','p'));
- return'';
+ if(st.k==='stop')return box(st.net?'off':'lock',st.net?'يلزم الاتصال بالإنترنت':st.c==='revoked'?'حسابك موقوف':st.c==='device'?'الجهاز غير معتمد':st.c==='rejected'?'لم تتم الموافقة على الجهاز':st.c==='late'?'انتهت مهلة الموافقة':st.show?'تعذر عرض المعاملات':'تعذر التحقق من الصلاحية',P(E(st.m))+(st.net?P('لا تُحفظ المعاملات على هذا الجهاز، وتظهر بعد التحقق من صلاحيتك.'):''),st.fin?btn('إعادة المحاولة','retry','p')+btn('لدي رابط جديد','paste')+btn('إزالة الحساب من هذا الجهاز','forget'):btn('إعادة المحاولة','retry','p'));
+ if(st.k==='stuck')return box('lock','تعذرت قراءة مفتاح الجهاز',P('مفتاح جهازك محفوظ هنا، لكن المتصفح لم يستطع قراءته الآن. حسابك وصلاحيتك لم يتغيرا، ولم يُحذف شيء.')+P('أغلق التطبيق تمامًا وافتحه من جديد. إذا تكرر ذلك فأعد تشغيل الجهاز، ثم أبلغ المسؤول.'),btn('إعادة المحاولة','reload','p')+btn('لدي رابط جديد','paste'));
+ return box('shield','لا توجد معاملات معروضة',P('صلاحيتك سارية. أعد التحقق لعرض المعاملات.'),btn('إعادة المحاولة','again','p'));
 }
 const DO={
+ reload(){location.reload()},again(){drop();set('wait');refresh()},
  trust(){trust=true;start(link)},retry(){refresh()},back(){link=null;clean();refresh()},
  check(){refresh(true)},
  async ask(b){b.disabled=true;try{await ask()}catch(e){b.disabled=false;H.note(e.message)}},
@@ -251,10 +258,10 @@ async function submit(f){
 return{
  init(h){H=h;addEventListener('hashchange',()=>{const x=parse(location.hash);if(x&&sid()&&!(acc&&acc.on&&acc.ig.includes(x.s))){H.enter();start(x)}});document.addEventListener('visibilitychange',seen);addEventListener('pageshow',e=>{if(e.persisted&&acc&&acc.on){drop();set('wait');refresh()}});addEventListener('online',()=>{if(st.k==='stop'&&!st.fin)refresh()});setInterval(tick,3000)},
  /* يعيد true إذا كان هذا الجهاز جهاز موظف */
- async boot(){acc=await Store.get('acc')||null;/* تفعيل من نظام الدعوة السابق لم يعد يعمل */if(acc&&!acc.x)acc=null;const x=parse(location.hash);if(!(acc&&acc.on))purge();link=sid()&&x&&!(acc&&acc.on&&acc.ig.includes(x.s))?x:null;return!!(acc&&acc.on||link)},
- begin(){return link?start(link):refresh()},
+ async boot(){stuck=false;acc=await mine();/* تفعيل من نظام الدعوة السابق لم يعد يعمل */if(acc&&!acc.x)acc=null;const x=parse(location.hash);if(!(acc&&acc.on)&&!stuck)purge();if(acc&&acc.on)firm();link=sid()&&x&&!stuck&&!(acc&&acc.on&&acc.ig.includes(x.s))?x:null;return!!(acc&&acc.on||link||stuck)},
+ begin(){if(stuck)return set('stuck');return link?start(link):refresh()},
  click(b){const a=b.dataset.ac;if(!a)return false;DO[a](b);return true},submit,view,refresh,parse,uname,url,call,sha,rnd,seal,unseal,sealDocs,unsealDocs,wantDocs,
  get on(){return!!sid()},get state(){return st},get open(){return st.k==='open'},get busy(){return!!busy},get name(){return acc?acc.name:''},get exp(){return exp},get at(){return at},get lease(){return lease},get hash(){return!!parse(location.hash)},
- get docs(){return dok},get docsErr(){return derr},get docsReady(){return!!dst},get member(){return!!(acc&&acc.on)}
+ get docs(){return dok},get docsErr(){return derr},get docsReady(){return!!dst},get member(){return!!(acc&&acc.on)||stuck}
 };
 })();

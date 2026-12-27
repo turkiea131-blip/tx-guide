@@ -46,6 +46,8 @@ const moveV10=o=>tx('readwrite',(s,t)=>{
 
 return{
  get:k=>raw(D+k),
+ /* هل القيمة محفوظة، ولو تعذرت قراءتها */
+ has:k=>tx('readonly',s=>s.getKey(D+k)).then(v=>v!==undefined),
  set:o=>tx('readwrite',s=>{for(const k in o)o[k]==null?s.delete(D+k):s.put(o[k],D+k)}).then(()=>{}),
  async destroy(){
   const d=await open().catch(()=>null);if(d)d.close();dbp=null;
