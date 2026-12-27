@@ -10,7 +10,7 @@ let ref=V21;const srv=http.createServer((q,s)=>{let f=decodeURIComponent(new URL
  /* سجل وهمي بعمود السماح كما تتوقعه V21: نصفه مسموح */
  const wb=X.read(fs.readFileSync(path.join(__dirname,'out/fake-1200.xlsx'))),SN='سجل المعاملات',a=X.utils.sheet_to_json(wb.Sheets[SN],{header:1,defval:''}),hi=a.findIndex(r=>r.some(v=>/الموضوع/.test(v)));const W=a[hi].length;a[hi][W]='السماح بالمشاركة';for(let i=hi+1;i<a.length;i++)a[i][W]=i%2?'نعم':'';const nb=X.utils.book_new();X.utils.book_append_sheet(nb,X.utils.aoa_to_sheet(a),SN);const file=Buffer.from(X.write(nb,{type:'array',bookType:'xlsx'}));
  const code7=blob(V21,'server/Code.gs').toString(),code9=blob(V24,'server/Code.gs').toString();let GS=makeGas(code7,{owner:'owner@example.com'});const swap=c=>{const o=GS;GS=makeGas(c,{owner:'owner@example.com',raw:true});for(const[k,v]of o.props)GS.props.set(k,v)},reqs=[];let puts=0;
- is('بداية بالإصدارين',JSON.parse(GS.get()).v===7&&/VER = 9/.test(code9));
+ is('بداية بالإصدارين',JSON.parse(GS.get()).v===7&&/VER = 10/.test(code9));
  const b=process.env.BROWSER==='webkit'?await webkit.launch():await chromium.launch({channel:'chrome'}),h={'access-control-allow-origin':'*','access-control-allow-headers':'*','access-control-allow-methods':'*'};
  const google=async r=>{const q=r.request(),u=new URL(q.url()),J=(j,s=200)=>r.fulfill({status:s,headers:h,json:j});
   if(u.hostname==='script.google.com'){const body=q.postData(),t=GS.post(body);reqs.push({body,res:t});return r.fulfill({headers:h,contentType:'application/json',body:t})}

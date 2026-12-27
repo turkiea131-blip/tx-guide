@@ -90,7 +90,7 @@ if(typeof module!=='undefined'&&module.exports){module.exports=PURE;return}
 
 /* ---------- الحالة ---------- */
 const $=s=>document.querySelector(s),W=['ممارسًا','ممارسان','ممارسين','ممارس واحد','لا يوجد ممارسون'],count=n=>TX.count(n,W),col=new Intl.Collator('ar');
-let H=null,C=null,R=[],L={},PI=null,DD=null,rev=null,fake=false,broken='',UN=null,born='',nidOf='',away=0;
+let ro=false,H=null,C=null,R=[],L={},PI=null,DD=null,rev=null,fake=false,broken='',UN=null,born='',nidOf='',away=0;
 const S0=()=>({q:'',dep:'',sub:'',spec:'',title:'',nat:'',con:'',state:'',hs:'',rank:'',reg:'',adv:false,sort:'name',lim:40,sel:null,all:''});let s=S0(),res=[];
 const has=()=>R.length>0,byId=id=>R.find(r=>r.id===id);
 function build(c){const a=records(c.cols,c.rows,c.map);a.forEach(r=>{r.id=c.ids[r.i];prep(r)});return a}
@@ -121,6 +121,26 @@ function found(skip){
  return R.filter(r=>on.every(f=>val(f,r)===s[f[0]])&&(w.every(x=>r.h.includes(x))||tel&&digits(r.phone).includes(tel)));
 }
 const groups=(a,f)=>ST[f[0]]?['end','soon','ok','no'].map(k=>({k,label:SL[f[0]][k],n:a.filter(r=>val(f,r)===k).length})).filter(g=>g.n):TX.group(a.filter(f[2]),f[2]);
+
+/* ---------- المشاركة مع الأجهزة المصرح لها ---------- */
+/* لا تخرج من جهاز المسؤول أبدًا: رقم الهوية وتاريخ الميلاد، وأي عمود لم يتعرف عليه التطبيق، وأي عمود أغلب قيمه بشكل رقم الهوية ولو حمل عنوانًا آخر.
+   ولا الروابط مع المعاملات، ولا اسم الملف */
+const PRIV=['nid','birth','seq'],NID=/^[12]\d{9}$/;
+function share(){
+ if(ro||!has()||locked()||broken)return null;
+ return{v:C.v,at:C.at,n:R.length,fake,map:C.map,pack(){
+  const keep=FIELDS.filter(f=>!PRIV.includes(f)&&C.map[f]>=0).filter(f=>{const a=C.rows.map(r=>digits(r[C.map[f]])).filter(Boolean),k=C.rows.map(r=>String(r[C.map[f]]??'').trim()).filter(v=>v&&NID.test(digits(v))&&digits(v).length===v.replace(/[\s,٬،-]/g,'').length);return!(k.length>2&&k.length*2>a.length)});
+  if(!keep.some(f=>f==='name'||f==='nameEn'))throw new Error('لا يوجد عمود للاسم في ملف الممارسين، فلم يُرسل الدليل.');
+  const on=R.map(r=>r.i).sort((a,b)=>a-b);return{v:1,cols:keep.map(f=>LABEL[f]),map:Object.fromEntries(keep.map((f,i)=>[f,i])),d:keep.map(f=>on.map(i=>String(C.rows[i][C.map[f]]??'')))};
+ }};
+}
+/* جهاز الموظف: o في الذاكرة فقط، أو null لإغلاق الدليل ومسحه من الذاكرة */
+function guest(o,at){
+ ro=fake=true;broken='';L={};PI=null;born=nidOf='';const d=$('#dlg');if(d.open&&d.querySelector('.pk'))d.close();
+ if(!o){R=[];res=[];s=S0();return use(null)}
+ const map=Object.fromEntries(FIELDS.map(f=>[f,Number.isInteger(o.map[f])&&o.map[f]>=0&&o.map[f]<o.cols.length?o.map[f]:-1])),recs=assignIds(records(o.cols,o.rows,map),R);
+ use({cols:o.cols,rows:o.rows,map,ids:idsOf(o.rows,recs),v:'g',at,file:'',sheet:''});res=[];
+}
 
 /* ---------- الروابط ---------- */
 const lk=id=>L[id]||{d:{},s:{}};
@@ -153,7 +173,9 @@ const pickr=(f,all)=>{const g=groups(found(f[0]),f);if(s[f[0]]&&!g.some(x=>x.k==
 const live=()=>{const o=FL.filter(f=>groups(R,f).length>1);for(const f of FL)if(s[f[0]]&&!groups(R,f).some(g=>g.k===s[f[0]]))s[f[0]]='';return o};
 const lockView=()=>`<div class="nar start"><div class="bar"><h1>الممارسون الصحيون</h1></div><section class="panel"><h2>الدليل مقفل برمز</h2><p>بيانات الممارسين مشفّرة على هذا الجهاز. أدخل الرمز لعرضها. المعاملات تعمل كالمعتاد.</p><form class="c1" data-dunlock><label>رمز الدليل<input class="fld" name="p" type="password" autocomplete="off" required></label><p class="err" role="alert"></p><button class="btn p">${H.I('lock')}فتح الدليل</button></form></section><p class="chips"><button class="lnk" data-dd="wipe">نسيت الرمز: حذف الدليل وإعادة استيراده</button></p></div>`;
 const badView=()=>`<div class="nar start"><div class="bar"><h1>الممارسون الصحيون</h1></div><section class="panel"><h2>تعذر فتح الدليل المشفّر</h2><p>${H.E(broken)} المعاملات لا تتأثر.</p><div class="c1"><button class="btn red" data-dd="wipe">حذف الدليل</button></div></section></div>`;
-const gate=()=>locked()?lockView():broken?badView():has()?'':empty();
+/* جهاز الموظف: الدليل ممنوح لكن نسخته لم تصل بعد */
+const wait=()=>`<div class="nar start"><div class="bar"><h1>الممارسون الصحيون</h1></div><section class="panel"><h2>${Access.docsReady?'لا توجد نسخة من الدليل بعد':Access.docsErr?'تعذر تحميل الدليل':'جارٍ تحميل الدليل'}</h2><p>${Access.docsReady?'صلاحيتك سارية. يظهر الدليل هنا تلقائيًا عندما يرسل المسؤول نسخته.':Access.docsErr?H.E(Access.docsErr)+' تُعاد المحاولة تلقائيًا كل دقيقة.':'يستغرق أول تحميل وقتًا أطول.'}</p></section></div>`;
+const gate=()=>ro?has()?'':wait():locked()?lockView():broken?badView():has()?'':empty();
 function view(){
  const g=gate();if(g)return g;const o=live(),two=['dep',o.some(f=>f[0]==='hs')?'hs':'spec'],main=o.filter(f=>two.includes(f[0])),more=o.filter(f=>!main.includes(f)),n=more.filter(f=>s[f[0]]).length;
  return`<div class="mdg"><section class="lp" aria-label="قائمة الممارسين"><div class="top"><div class="bar"><h1>الممارسون الصحيون</h1>${more.length?`<button class="btn s ${s.adv?'p':''}" data-dd="adv" aria-expanded="${s.adv}">${H.I('gear')}فلاتر${n?` (${nf(n)})`:''}</button>`:''}</div>${seg('docs')}<label class="sbox">${H.I('search')}<input type="search" id="dq" value="${H.E(s.q)}" autocomplete="off" enterkeyhint="search" aria-label="بحث في دليل الممارسين الصحيين" placeholder="الاسم أو الرقم أو التخصص"></label><div class="flt" id="dflt">${main.map(f=>pickr(f,f[0]==='dep'?'كل الأقسام':'كل التخصصات')).join('')}</div></div><div class="scr"><div class="panel adv" id="dadv" ${s.adv?'':'hidden'}>${more.map(f=>`<label class="w2">${f[1]}${pickr(f,'الكل')}</label>`).join('')}<div class="go w2"><button type="button" class="btn f" data-dd="clear">مسح الكل</button><button type="button" class="btn p f" data-dd="adv">عرض النتائج</button></div></div><div id="dres"></div></div></section><aside class="dp dk" id="ddet" aria-label="بيانات الممارس" tabindex="-1"></aside></div>`;
@@ -190,13 +212,14 @@ const page=id=>{const r=byId(id);return r?`<div class="nar"><div class="bar"><bu
 function detail(r){
  const E=H.E,it=(k,v,c='',x='',sm='')=>v?`<div class="${c}"><dt>${E(k)}</dt><dd>${x||E(v)}${sm?`<small>${sm}</small>`:''}</dd></div>`:'',en=v=>v?ltr(v):'',dt8=v=>isDay(v)?TX.midDate(v):v;
  const tel=/^\+?[\d\s()-]{7,}$/.test(r.phone)?r.phone.replace(/[^\d+]/g,''):'',mail=/^[^\s@<>"]+@[^\s@<>"]+\.[^\s@<>"]+$/.test(r.mail)?r.mail:'',c=con(r),left=c?TX.diffDays(today(),r.ce):0;
- const own=TX.sortBy(txOf(r.id),'new'),may=TX.sortBy(guess(r),'new'),dt=r.unit?deptTx(r.unit).length:0,any=H.recs().length>0,dd=TX.count(Math.abs(left),['يومًا','يومان','أيام','يوم واحد','']);
+ const own=TX.sortBy(txOf(r.id),'new'),may=ro?[]:TX.sortBy(guess(r),'new'),dt=r.unit?deptTx(r.unit).length:0,any=!ro&&H.recs().length>0,dd=TX.count(Math.abs(left),['يومًا','يومان','أيام','يوم واحد','']);
  const li=(t,on)=>`<li class="lk">${H.row(t).replace(/^<li>|<\/li>$/g,'')}<button class="btn s" data-dl="${E(t.id)}" data-dc="${E(r.id)}">${on?'إلغاء الربط':'ربط'}</button></li>`;
  return`<article class="panel"><div class="dh"><h2 class="nm">${E(r.name)}</h2>${r.nameEn&&r.nameEn!==r.name?`<p class="hint">${ltr(r.nameEn)}</p>`:''}${r.title||r.rank||r.unit||r.hs?`<p class="hint">${E([r.title||r.rank,r.unit||r.hs].filter(Boolean).join('، '))}</p>`:''}<div class="ct">${tel?`<a class="btn p" href="tel:${E(tel)}">${H.I('call')}اتصال</a><button class="btn" data-dcp="phone" data-dc="${E(r.id)}" aria-label="نسخ رقم الجوال">${H.I('copy')}نسخ</button>`:''}${mail?`<a class="btn" href="mailto:${E(mail)}">${H.I('mail')}بريد</a>`:''}${r.no?`<button class="btn" data-dcp="no" data-dc="${E(r.id)}">${H.I('copy')}نسخ الرقم الوظيفي</button>`:''}</div></div>${c==='end'||c==='soon'?`<div class="fu">${H.I('flag')}<div><b>${c==='end'?'انتهى العقد':'العقد ينتهي قريبًا'}</b>${left===0?'ينتهي اليوم':c==='end'?`منذ ${E(dd)}`:`المتبقي ${E(dd)}`}</div></div>`:''}${['end','soon'].includes(reg(r))?`<div class="fu">${H.I('flag')}<div><b>${reg(r)==='end'?'تاريخ تسجيل الهيئة منتهٍ حسب الملف':'تسجيل الهيئة ينتهي قريبًا'}</b>${E(TX.midDate(r.re))}${reg(r)==='end'?'. قد يكون جُدّد بعد صدور الملف، فتحقق منه':''}</div></div>`:''}<dl class="k">${it('القسم',r.unit,'',`<button class="lnk in" data-ddp="${E(TX.key(r.unit))}">${E(r.unit)}</button>`)}${r.group&&r.dept?it('القسم التفصيلي',r.dept,'','',[r.dno?'رقم '+E(r.dno):'',en(r.deptEn)].filter(Boolean).join('، ')):r.dno?it('رقم القسم',r.dno):''}${it('التخصص',r.spec,'',`<bdi>${E(r.spec)}</bdi>`)}${it('التخصص الدقيق',r.sub)}${it('المسمى الوظيفي',r.title,'','',r.titleEn!==r.title?en(r.titleEn):'')}${it('تخصص الهيئة',r.hs,'','',r.hsEn!==r.hs?en(r.hsEn):'')}${it('الدرجة المهنية',r.rank,'','',r.rankEn!==r.rank?en(r.rankEn):'')}${it('تسجيل الهيئة',reg(r)&&REG[reg(r)],'','',isDay(r.re)?(reg(r)==='end'?'انتهى في ':'ينتهي في ')+E(TX.midDate(r.re)):'')}${it('حالة التصنيف',r.cls,'',`<bdi>${E(r.cls)}</bdi>`)}${it('رقم ملف الهيئة',r.hf,'',ltr(r.hf))}${it('الرقم الوظيفي',r.no,'',ltr(r.no))}${it('رقم الهوية',r.nid,'',nidOf===r.id?ltr(r.nid):`<button class="lnk in" data-dnid="${E(r.id)}">عرض</button>`)}${it('رمز الطبيب',r.code,'',ltr(r.code))}${it('الجنسية',r.nat)}${it('بداية العقد',r.cs,'',E(dt8(r.cs)))}${it('نهاية العقد',r.ce,'',E(dt8(r.ce)),c?CON[c]:'')}${it('تاريخ الميلاد',r.birth,'',born===r.id?E(dt8(r.birth)):`<button class="lnk in" data-dbr="${E(r.id)}">عرض</button>`)}${it('الجوال',r.phone,'',ltr(r.phone))}${it('التحويلة',r.ext,'',ltr(r.ext))}${it('البريد',r.mail,'w2',ltr(r.mail))}${it('الحالة',r.state)}${it('الملاحظات',r.note,'w2')}${r.x.map(([k,v])=>it(k,v,'w2')).join('')}</dl></article>
-${any?`<div class="sec"><h2>المعاملات المرتبطة${own.length?` (${nf(own.length)})`:''}</h2><button class="lnk" data-dlt="${E(r.id)}">ربط معاملة</button></div><div class="panel">${own.length?`<ul>${own.map(t=>li(t,1)).join('')}</ul>`:'<p class="hint pad" style="padding-bottom:14px">لا توجد معاملات مرتبطة بهذا الممارس.</p>'}</div>${may.length?`<div class="sec"><h2>معاملات ورد فيها الاسم (${nf(may.length)})</h2></div><p class="hint" style="margin:-4px 0 10px">تطابق في النص فقط. تأكد أنها للممارس نفسه قبل الربط.</p><div class="panel"><ul>${may.slice(0,10).map(t=>li(t,0)).join('')}</ul></div>`:''}${dt?`<div class="acts"><button class="btn f" data-dtx="${E(r.unit)}">معاملات القسم (${nf(dt)})</button></div>`:''}`:''}`;
+${any?`<div class="sec"><h2>المعاملات المرتبطة${own.length?` (${nf(own.length)})`:''}</h2><button class="lnk" data-dlt="${E(r.id)}">ربط معاملة</button></div><div class="panel">${own.length?`<ul>${own.map(t=>li(t,1)).join('')}</ul>`:'<p class="hint pad" style="padding-bottom:14px">لا توجد معاملات مرتبطة بهذا الممارس.</p>'}</div>${may.length?`<div class="sec"><h2>معاملات ورد فيها الاسم (${nf(may.length)})</h2></div><p class="hint" style="margin:-4px 0 10px">تطابق في النص فقط. تأكد أنها للممارس نفسه قبل الربط.</p><div class="panel"><ul>${may.slice(0,10).map(t=>li(t,0)).join('')}</ul></div>`:''}${dt?`<div class="acts"><button class="btn f" data-dtx="${E(r.unit)}">معاملات القسم (${nf(dt)})</button></div>`:''}`:ro&&dt?`<div class="acts"><button class="btn f" data-dtx="${E(r.unit)}">معاملات القسم (${nf(dt)})</button></div>`:''}`;
 }
 /* قسم «الممارسون والأقسام» داخل تفاصيل المعاملة. لا يظهر قبل إضافة ملف الممارسين */
 function txBlock(t,hide){
+ if(ro)return'';/* الربط من عمل المسؤول وحده */
  if(locked())return`<div class="sec"><h2>الممارسون والأقسام</h2></div><div class="panel"><p class="hint pad" style="padding-bottom:14px">دليل الممارسين الصحيين مقفل برمز. <button class="lnk" data-v="docs">فتح الدليل</button></p></div>`;
  if(!has())return'';
  const E=H.E,l=lk(t.id),tx=hide?'':text(t),may=hide?[]:R.filter(r=>!(r.id in l.d)&&mentions(tx,r.fm)).slice(0,6),lkd=g=>Object.keys(l.s).find(k=>g.keys.has(k)),ds=depts().filter(g=>inUnit(t,g)||lkd(g)),off=(k,v)=>`<button class="btn s" data-dl="${E(t.id)}" data-${k}="${E(v)}">إلغاء الربط</button>`;
@@ -305,6 +328,7 @@ function openDoc(id){
 const DO={file:()=>{H.hold();$('#dfile').click()},clear(){s={...S0(),sel:s.sel,adv:s.adv&&H.st().v==='docs'};H.draw(false,true)},adv(){s.adv=!s.adv;H.draw(false,true);if(H.scr())H.scr().scrollTop=0},pass:askPass,nopass(){H.ask({title:'إلغاء رمز الدليل؟',text:'يبقى الدليل مشفّرًا بمفتاح هذا الجهاز، ويفتح دون طلب رمز.',ok:'إلغاء الرمز',run:()=>DocVault.clearPass()}).then(k=>{if(k){H.chan('data');H.draw(false,true);H.toast('أُلغي رمز الدليل')}})},lock(){relock()&&H.toast('أُقفل دليل الممارسين الصحيين')},more(){const e=H.scr(),y=e.scrollTop;s.lim+=60;results();e.scrollTop=y},cancel(){DD=null;H.back()},apply,savemap:saveMap,map(){H.go({v:'docrev',map:{...C.map}})},undo,wipe};
 function click(b){
  const d=b.dataset;
+ /* جهاز الموظف للقراءة فقط */if(ro&&(d.dl||d.dlk||d.dlt||d.dd&&!['clear','adv','more'].includes(d.dd)))return true;
  if(d.dd){DO[d.dd]();return true}
  if(d.dcp){const r=byId(d.dc);if(r)H.copy(r[d.dcp],d.dcp==='no'?'نُسخ الرقم الوظيفي':'نُسخ رقم الجوال');return true}
  if(d.dt){H.swap(d.dt);return true}
@@ -320,6 +344,7 @@ function click(b){
  return false;
 }
 function change(x){
+ if(ro&&(x.id==='dsh'||x.dataset.dmap))return true;
  if(x.dataset.df){s[x.dataset.df]=x.value;s.lim=40;results();return true}
  if(x.id==='dsort'){s.sort=x.value;s.lim=40;results();return true}
  if(x.id==='dsh'){pick(+x.value);H.draw();return true}
@@ -339,7 +364,7 @@ function init(h){
  H=h;const f=$('#dfile');f.addEventListener('change',e=>{H.hold(0);const x=e.target.files[0];e.target.value='';if(x)importFile(x)});f.addEventListener('cancel',()=>H.hold(0));
  document.addEventListener('input',e=>{if(e.target.id==='dq'){s.q=e.target.value;s.lim=40;results();const c=$('.lp .scr');if(H.wide()&&c)c.scrollTop=0}});
 }
-G.Docs={...PURE,init,load,has,view,stats,submit,relock,page,review,results,settings,txBlock,click,change,move,openDoc,
+G.Docs={...PURE,share,guest,get at(){return C?C.at:0},get count(){return R.length},init,load,has,view,stats,submit,relock,page,review,results,settings,txBlock,click,change,move,openDoc,
  get pending(){return!!DD},get real(){return!fake&&(has()||DocVault.locked||!!broken)},get locked(){return locked()},only(id){s={...S0(),sel:id}},drop(){DD=null},stale(){rev=null},
  snap:()=>({...s}),restore(o){s=o?{...o}:S0()},
  /* دمج سجل قديم قد يغيّر معرفات المعاملات، فتنتقل الروابط معها */

@@ -1,7 +1,7 @@
 /* يحفظ ملفات التطبيق فقط (وليس بياناتك) ليعمل بدون إنترنت.
    كود التطبيق (الصفحة وملفات js وcss) يُجلب من الشبكة أولًا، فما يشتغل كود قديم بعد أي تحديث،
    ويُستخدم المحفوظ فقط بدون إنترنت. الخطوط والأيقونات وقارئ الإكسل من المحفوظ أولًا لأنها ما تتغيّر. */
-const CACHE='tx2-v24.1';
+const CACHE='tx2-v24.2';
 /* قارئ الصور (نحو 8.7 ميجابايت) لا يُنزّل إلا عند أول تصوير، ويبقى محفوظًا بين الإصدارات */
 const OCR='tx2-ocr-1';
 const FILES=['./','index.html','app.css','theme3d.css','aurora.css','theme.js','core.js','store.js','net.js','drive.js','share.js','access.js','admin.js','docvault.js','doctors.js','extract.js','xladd.js','add.js','app.js','scanimg.js','digits.js','scan-worker.js','demo.js','reader.js','config.js','xlsx.full.min.js','manifest.webmanifest','privacy.html','terms.html','legal.css',

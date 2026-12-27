@@ -17,7 +17,7 @@ function hmac(k,m){if(k.length>64)k=sha256(k);const a=new Uint8Array(64+m.length
 /* Apps Script يعيد البايتات بإشارة (من -128 إلى 127) */
 const signed=u=>Array.from(u,x=>x>127?x-256:x),uns=a=>Uint8Array.from(a,x=>x&255);
 function makeGas(code,o={}){
- const own=o.owner||'owner@example.com',cid=(code.match(/CLIENT_ID = '([^']+)'/)||[])[1],P=new Map(),C=new Map(),F=new Map();let n=0,skew=0,lock=false;const gas={busy:false},log=[],now=()=>Date.now()+skew;
+ const own=o.owner||'owner@example.com',cid=(code.match(/CLIENT_ID = '([^']+)'/)||[])[1],P=new Map(),C=new Map(),F=new Map();let n=0,skew=0,lock=false;const gas={busy:false,drive:true},log=[],now=()=>Date.now()+skew;
  class D extends Date{constructor(...a){a.length?super(...a):super(now())}static now(){return now()}}
  const res=(c,t)=>({getResponseCode:()=>c,getContentText:()=>t}),J=(v,c=200)=>res(c,JSON.stringify(v)),TK={'ADMIN-TOKEN':[cid,own],'OTHER-TOKEN':[cid,'other@example.com'],'FOREIGN-TOKEN':['someone-else.apps.googleusercontent.com',own]};
  const store={getProperty:k=>P.has(k)?P.get(k):null,setProperty(k,v){if(te.encode(String(v)).length>9216)throw new Error('Argument too large: value');let t=te.encode(k+v).length;for(const[a,b]of P)if(a!==k)t+=te.encode(a+b).length;if(t>512000)throw new Error('quota: total storage');P.set(k,String(v))},setProperties(o){for(const k in o)store.setProperty(k,o[k])},getKeys:()=>[...P.keys()],deleteProperty:k=>{P.delete(k)},getProperties:()=>Object.fromEntries(P)};
@@ -32,11 +32,12 @@ function makeGas(code,o={}){
    const x=new URL(u),m=q.method||'get',au=((q.headers||{}).Authorization||'').slice(7);log.push(m+' '+x.pathname);
    if(x.pathname==='/tokeninfo'){const t=TK[x.searchParams.get('access_token')];return t?J({aud:t[0],expires_in:'3000'}):J({error:'invalid_token'},400)}
    if(x.pathname==='/drive/v3/about')return TK[au]?J({user:{emailAddress:TK[au][1]}}):J({},401);
-   if(au!=='SERVER')return J({},401);const id=x.pathname.split('/files/')[1];
+   if(au!=='SERVER')return J({},401);if(!gas.drive)return J({},500);const id=x.pathname.split('/files/')[1];
+   /* إذن drive.appdata وحده: أي ملف خارج بيانات التطبيق مرفوض */if(m==='post'&&JSON.parse(q.payload).parents?.join()!=='appDataFolder')return J({},403);
    if(m==='post'){const i='SRV_FILE_'+ ++n;F.set(i,{meta:JSON.parse(q.payload),data:''});return J({id:i})}
    if(!F.has(id))return J({},404);if(m==='patch'){F.get(id).data=q.payload;return J({id})}if(m==='delete'){F.delete(id);return res(204,'')}return res(200,F.get(id).data)}}};
- const api=new Function(...Object.keys(env),code+'\nreturn{doGet,doPost,setup,resetAll}')(...Object.values(env));if(!o.raw)api.setup();
- return Object.assign(gas,{post:s=>api.doPost({postData:{contents:s}}).t,setup:api.setup,reset:api.resetAll,get:()=>api.doGet().t,props:P,files:F,log,skip(ms){skew+=ms},now});
+ const api=new Function(...Object.keys(env),code+'\nreturn{doGet,doPost,setup,resetAll,testDocs:typeof testDocs=="undefined"?null:testDocs}')(...Object.values(env));if(!o.raw)api.setup();
+ return Object.assign(gas,{post:s=>api.doPost({postData:{contents:s}}).t,setup:api.setup,reset:api.resetAll,testDocs:api.testDocs,get:()=>api.doGet().t,props:P,files:F,log,skip(ms){skew+=ms},now});
 }
 root.makeGas=makeGas;root.gasCrypto={sha256,hmac};if(typeof module!=='undefined')module.exports={makeGas,sha256,hmac};
 })(typeof self!=='undefined'?self:globalThis);

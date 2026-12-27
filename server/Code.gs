@@ -7,12 +7,15 @@
    - الصلاحية واحدة: الجهاز المعتمد يطّلع على جميع المعاملات، الحالية والمستقبلية والسرية، للقراءة فقط. لا يُعتمد جهاز دون إقرار المسؤول
      أن الموظف مخوّل رسميًا بذلك، ويُحفظ وقت الإقرار (g.full) ويُكتب في السجل. ومن اعتُمد قبل هذا النظام لا يصله شيء حتى يمنحه المسؤول الاطلاع بنفسه.
    - المعاملات محفوظة هنا مشفّرة، ولا تُرسل إلا لجهاز معتمد وصلاحيته سارية وله إقرار. لا يملك الموظف أي طلب يضيف أو يعدّل أو يحذف.
-   - لا صلاحية لهذا البرنامج على Google Drive: لا يقرأ ملف Excel ولا أي ملف، ولا يعدّل ولا يحذف. */
+   - دليل الممارسين الصحيين صلاحية مستقلة لكل جهاز معتمد (dev.doc): لا تأتي مع الموافقة على الجهاز، ويمنحها المسؤول ويسحبها وحدها.
+     وهي مرتبطة بالجهاز نفسه، فلا تنتقل إلى جهاز جديد. الجهاز يحفظ نسخة مشفّرة فقط، ومفتاحها لا يخرج من هنا إلا في كل فتح بعد التحقق من الصلاحية.
+   - على Google Drive: مجلد «بيانات التطبيق» المخفي الخاص بهذا البرنامج وحده (drive.appdata)، وفيه ملف واحد مشفّر لدليل الممارسين.
+     لا يستطيع قراءة ملف Excel ولا أي ملف آخر في Drive، ولا تعديله ولا حذفه. */
 var CLIENT_ID = '122422889674-i02nv60tbjnk1jv57ln8ouv1jcpnasfi.apps.googleusercontent.com';
 /* الرابط والرمز يوم واحد، ومثله انتظار الموافقة.
    مدتان منفصلتان: مدة اعتماد الجهاز (g.exp) يحددها المسؤول، ولا تتغير بالاستخدام. والجلسة (SESSION) يوم واحد، وتتجدد وحدها برمز يُستخدم مرة واحدة ما دام الاعتماد ساريًا */
 var DAY = 864e5, LINK = DAY, SESSION = DAY, TERMS = [7, 30, 90, 180, 365];
-var DRIFT = 5 * 60000, TRIES = 5, MAX_PEOPLE = 100, MAX_DATA = 330000, PART = 8500, ROOM = 490000, PAGE = 7000, PAGES = 12;
+var DRIFT = 5 * 60000, TRIES = 5, MAX_PEOPLE = 100, MAX_DATA = 330000, PART = 8500, ROOM = 490000, PAGE = 7000, PAGES = 12, MAX_DOCS = 8000000;
 var KINDS = ['iphone', 'ipad', 'android', 'windows', 'mac', 'other'];
 
 /* يشغّلها صاحب السجل مرة واحدة من محرر Apps Script: تثبّت حسابه مسؤولًا وحيدًا */
@@ -27,21 +30,29 @@ function setup() {
    الموظفين وأجهزتهم والدعوات ونسخة المعاملات والسجل. تُستخدم بعد التجربة ببيانات وهمية، أو عند الطوارئ. لا تمس ملف Excel */
 function resetAll() {
   return locked(function () {
-    var n = 0; Object.keys(props().getProperties()).forEach(function (k) { if (k !== 'OWNER') { props().deleteProperty(k); n++; } });
+    var n = 0; wipeDocs(); Object.keys(props().getProperties()).forEach(function (k) { if (k !== 'OWNER') { props().deleteProperty(k); n++; } });
     console.log('تم المسح. عدد العناصر: ' + n); return n;
   });
 }
 
-var VER = 9;
+/* تُشغّل من محرر Apps Script مرة واحدة بعد تثبيت الإصدار 10: تطلب إذن «بيانات التطبيق»، ثم تكتب ملفًا وهميًا مشفّر الشكل وتقرؤه وتحذفه.
+   لا تمس الموظفين ولا المعاملات ولا أي نسخة محفوظة */
+function testDocs() {
+  var f = putFile('txg-test', 'TEST'), t = getFile(f); dropFile(f);
+  if (t !== 'TEST') throw new Error('تخزين دليل الممارسين لا يعمل.');
+  console.log('تخزين دليل الممارسين جاهز.'); return true;
+}
+
+var VER = 10;
 /* فحص الحالة فقط: رقم الإصدار، وهل شُغّلت setup */
 function doGet() { return out({ ok: true, v: VER, ready: !!props().getProperty('OWNER') }); }
 function doPost(e) {
   try {
     var raw = String(e && e.postData && e.postData.contents || '');
-    if (!raw || raw.length > MAX_DATA + 5000) fail('bad');
+    if (!raw || raw.length > MAX_DOCS + 5000) fail('bad');
     var q; try { q = JSON.parse(raw); } catch (x) { fail('bad'); }
     if (!q || typeof q !== 'object' || typeof q.op !== 'string') fail('bad');
-    if (q.op !== 'a.put' && raw.length > 9000) fail('bad');
+    if (q.op !== 'a.putdoc' && raw.length > (q.op === 'a.put' ? MAX_DATA + 5000 : 9000)) fail('bad');
     var fn = OPS.hasOwnProperty(q.op) ? OPS[q.op] : null;
     if (!fn) fail('bad');
     if (q.op.slice(0, 2) === 'a.') admin(q.tk);
@@ -87,20 +98,30 @@ var OPS = {
     /* القراءة داخل القفل نفسه الذي تُسحب فيه الصلاحية وتُكتب فيه النسخة، فلا يُرسل شيء بعد سحبها */
     return locked(function () {
       var n = again(g); if (!valid(n)) fail('session');
-      var c = conf(), r = { name: n.name, exp: n.exp, full: !!n.full, tag: stampOf(n), at: n.full && c.at || 0 };
+      var c = conf(), r = { name: n.name, exp: n.exp, full: !!n.full, tag: stampOf(n), at: n.full && c.at || 0, doc: docStamp(n) };
       if (!n.full || !c.tag || d.m.have === r.tag) return r;
       c = load(); if (!c) { r.tag = '-.' + n.full; r.at = 0; return r; }
       r.key = c.key; r.data = c.data; return r;
     });
   },
   /* تحقق خفيف أثناء الاستخدام. الرمز tag يتغير إذا تغيّرت المعاملات أو مُنح الموظف الاطلاع */
-  ping: function (q) { var d = device(q); visit(d.g); return { exp: d.g.exp, tag: stampOf(d.g) }; },
+  ping: function (q) { var d = device(q); visit(d.g); return { exp: d.g.exp, tag: stampOf(d.g), doc: docStamp(d.g) }; },
+  /* دليل الممارسين، لجهاز مُنح صلاحيته وحده. have: النسخة المشفّرة الموجودة على الجهاز، فيصله مفتاحها دون إعادة تنزيلها.
+     الملف يُقرأ خارج القفل لأنه يستغرق ثواني، ثم تُفحص الصلاحية داخله قبل الإرسال مباشرة، فلا يخرج شيء بعد السحب */
+  docs: function (q) {
+    var d = device(q), g = d.g; if (!g.dev.doc) fail('nodocs');
+    var c = dconf(), t = c.tag && d.m.have !== c.tag ? getFile(c.file) : null;
+    return locked(function () {
+      var n = again(g); if (!valid(n)) fail('session'); if (!n.dev.doc) fail('nodocs'); if (dconf().tag !== c.tag) fail('busy');
+      var r = { doc: docStamp(n), dt: c.tag || '', at: c.at || 0 }; if (c.tag) r.key = c.key; if (t !== null) r.data = t; return r;
+    });
+  },
 
   /* ---------- المسؤول ---------- */
   'a.list': function () {
     tidy();
-    var c = conf();
-    return { v: VER, people: people().map(view), log: logs(), tag: c.tag || '', at: c.at || 0 };
+    var c = conf(), x = dconf();
+    return { v: VER, people: people().map(view), log: logs(), tag: c.tag || '', at: c.at || 0, dtag: x.tag || '', dat: x.at || 0 };
   },
   'a.add': function (q) {
     need(id(q.g) && hash(q.lh) && hash(q.ch)); var name = text(q.name, 60), u = user(q.u); need(name && u);
@@ -135,8 +156,8 @@ var OPS = {
     need(id(q.g) && hash(q.lh) && hash(q.ch));
     return locked(function () {
       var g = must(q.g), had = !!g.dev; if (g.lh === q.lh) return { person: view(g) }; if (q.was !== undefined && q.was !== (g.cx || 0)) fail('moved');
-      g.st = 'new'; term(g, q); g.dev = null; delete g.full; g.lh = q.lh; g.ch = q.ch; g.cx = Date.now() + LINK; g.tries = 0;
-      keep(g); log(had ? 'move' : 'new', g); return { person: view(g) };
+      g.st = 'new'; term(g, q); g.dev = null; delete g.full; /* وصلاحية الدليل كانت في g.dev، فزالت معه */ g.lh = q.lh; g.ch = q.ch; g.cx = Date.now() + LINK; g.tries = 0;
+      keep(g); sweepDocs(); log(had ? 'move' : 'new', g); return { person: view(g) };
     });
   },
   /* إلغاء الجلسة: يتوقف الجهاز، ولا يعود إلا إذا طلب موافقة جديدة ووافق المسؤول */
@@ -156,15 +177,40 @@ var OPS = {
       keep(g); log('exp', g, String(g.days && g.st !== 'on' ? g.days : g.exp)); return { person: view(g) };
     });
   },
-  'a.off': function (q) { need(id(q.g)); return locked(function () { var g = must(q.g); if (g.st !== 'off') { off(g); log('off', g); } return { person: view(g) }; }); },
+  'a.off': function (q) { need(id(q.g)); return locked(function () { var g = must(q.g); if (g.st !== 'off') { off(g); sweepDocs(); log('off', g); } return { person: view(g) }; }); },
   'a.del': function (q) { need(id(q.g)); return locked(function () { var g = person(q.g); if (!g) fail('gone'); if (g.st !== 'off' && g.u) fail('bad'); props().deleteProperty('G_' + g.id); props().deleteProperty('A_' + g.id); log('del', g); return {}; }); },
   /* إلغاء الجميع: تُبطل كل الأجهزة والجلسات والروابط، وتُحذف نسخة المشاركة ومفتاحها */
   'a.alloff': function () {
     return locked(function () {
       var n = 0; people().forEach(function (g) { if (g.st !== 'off' || g.dev) { g.dev = null; delete g.full; off(g); n++; } });
-      wipe(); props().deleteProperty('VER3');
+      wipe(); wipeDocs(); props().deleteProperty('VER3'); props().deleteProperty('DVER');
       log('alloff', null, String(n)); return { n: n };
     });
+  },
+  /* دليل الممارسين لجهاز واحد: on منح، ودونها سحب. المنح بإقرار مستقل عن إقرار المعاملات، ولجهاز معتمد مدته سارية. والسحب ممكن في كل حال.
+     بعد سحبه من آخر جهاز تُحذف نسخته ومفتاحها من الخادم */
+  'a.doc': function (q) {
+    need(id(q.g) && typeof q.on === 'boolean'); if (q.on && q.full !== true) fail('attest');
+    return locked(function () {
+      var g = must(q.g); if (q.on && (g.st !== 'on' || !back(g) || !inForce(g))) fail('moved');
+      if (q.on && !g.dev.doc) { g.dev.doc = Date.now(); keep(g); log('docon', g, g.dev.k); }
+      if (!q.on && g.dev && g.dev.doc) { delete g.dev.doc; keep(g); sweepDocs(); log('docoff', g, g.dev.k); }
+      return { person: view(g) };
+    });
+  },
+  /* نسخة جديدة من الدليل بمفتاح جديد. الملف يُكتب أولًا، ثم يُعتمد داخل القفل. إذا لم يُعتمد حُذف وبقيت السابقة */
+  'a.putdoc': function (q) {
+    need(typeof q.data === 'string' && q.data.length > 40 && q.data.length <= MAX_DOCS && /^[\w-]+$/.test(q.data) && tok(q.key, 43) && tok(q.tag, 22) && q.at > 0 && q.ver > 0);
+    if (!granted()) fail('nodoc'); if (dold(q.ver)) fail('old'); if (dconf().tag === q.tag) return { tag: q.tag };
+    var f = putFile('txg-docs', q.data), was;
+    try {
+      locked(function () {
+        if (!granted()) fail('nodoc'); if (dold(q.ver)) fail('old'); was = dconf().file;
+        props().setProperty('DVER', String(Math.min(Math.floor(q.ver), Date.now())));
+        props().setProperty('DCONF', JSON.stringify({ file: f, key: q.key, tag: q.tag, at: Math.floor(q.at) }));
+      });
+    } catch (x) { dropFile(f); throw x; }
+    if (was) dropFile(was); return { tag: q.tag };
   },
   /* لا يوجد سجل يُشارك: تُحذف نسخة المعاملات ومفتاحها، وتبقى صلاحيات الموظفين */
   'a.clear': function (q) { return locked(function () { newer(q.ver); wipe(); return {}; }); },
@@ -195,7 +241,7 @@ function bound(q) {
 /* ومدة اعتماده سارية، وجلسته كذلك. جلسة مضى عليها يوم لا تكفي للتحقق الخفيف، ويجددها open وحده لأنه يحمل رمز المرة الواحدة */
 function device(q) {
   var d = bound(q), g = d.g; if (!inForce(g)) fail('expired'); if (!valid(g)) fail('session');
-  if (q.op === 'ping' && Date.now() - g.dev.ses > SESSION) fail('renew'); return d;
+  if ((q.op === 'ping' || q.op === 'docs') && Date.now() - g.dev.ses > SESSION) fail('renew'); return d;
 }
 function inForce(g) { return g.exp > Date.now(); }
 function valid(g) { return !!g.dev && g.dev.ses > 0 && inForce(g); }
@@ -280,6 +326,27 @@ function tidy() {
 function newer(v) { need(v > 0); v = Math.min(Math.floor(v), Date.now()); if (v < +(props().getProperty('VER3') || 0)) fail('old'); props().setProperty('VER3', String(v)); }
 function wipe() { var p = props(); p.deleteProperty('CONF4'); p.getKeys().forEach(function (k) { if (k.slice(0, 2) === 'D_') p.deleteProperty(k); }); }
 
+/* ---------- دليل الممارسين ---------- */
+/* DCONF: معرف الملف ومفتاحه ورمز نسخته. الملف مشفّر على جهاز المسؤول، والمفتاح هنا وليس في Drive، فلا يكفي أحدهما دون الآخر */
+function dconf() { return JSON.parse(props().getProperty('DCONF') || '{}'); }
+function docStamp(g) { return g.dev && g.dev.doc ? (dconf().tag || '-') + '.' + g.dev.doc : ''; }
+function granted() { return people().some(function (g) { return g.u && g.st !== 'off' && g.dev && g.dev.doc; }); }
+function dold(v) { return Math.min(Math.floor(v), Date.now()) < +(props().getProperty('DVER') || 0); }
+/* المفتاح يُحذف أولًا، فلو تعذر حذف الملف بقي مشفّرًا بلا مفتاح */
+function wipeDocs() { var c = dconf(); props().deleteProperty('DCONF'); if (c.file) dropFile(c.file); }
+function sweepDocs() { if (!granted()) wipeDocs(); }
+var DRV = 'https://www.googleapis.com/drive/v3/files', UPL = 'https://www.googleapis.com/upload/drive/v3/files/';
+function drv(u, m, type, body) {
+  var o = { method: m, muteHttpExceptions: true, headers: { Authorization: 'Bearer ' + ScriptApp.getOAuthToken() } }; if (body !== undefined) { o.contentType = type; o.payload = body; }
+  var r = UrlFetchApp.fetch(u, o), c = r.getResponseCode(); if (c < 200 || c > 299) { console.log('Drive ' + c); fail('store'); } return r.getContentText();
+}
+function putFile(name, s) {
+  var f = JSON.parse(drv(DRV + '?fields=id', 'post', 'application/json', JSON.stringify({ name: name, mimeType: 'text/plain', parents: ['appDataFolder'] }))).id;
+  try { drv(UPL + f + '?uploadType=media', 'patch', 'text/plain', s); } catch (x) { dropFile(f); throw x; } return f;
+}
+function getFile(f) { return drv(DRV + '/' + f + '?alt=media', 'get'); }
+function dropFile(f) { try { drv(DRV + '/' + f, 'delete'); } catch (x) { } }
+
 /* ---------- السجلات ---------- */
 function props() { return PropertiesService.getScriptProperties(); }
 function conf() { return JSON.parse(props().getProperty('CONF4') || '{}'); }
@@ -291,7 +358,7 @@ function people() { var a = props().getProperties(), o = []; for (var k in a) if
 /* ما يراه المسؤول: دون مفتاح الجهاز ولا أي بصمة. حساب من النظام السابق (دون اسم مستخدم) يظهر موقوفًا */
 function view(g) {
   var last = +(props().getProperty('A_' + g.id) || 0), d = g.dev, u = !!g.u && !!d, w = g.u ? waits(g) : null;
-  return { id: g.id, full: u && g.full || 0, name: g.name, u: g.u || '', at: g.at, exp: g.exp || 0, days: g.days || 0, st: g.u ? g.st : 'off', cx: g.st === 'new' ? g.cx : 0, iv: g.cx || 0, back: u && back(g), live: u && g.st === 'on' && valid(g), kind: u ? d.k : '', act: u ? d.at : 0, ok: u ? d.ok : 0, v: w ? w.v : '', dat: w ? w.at : 0, late: !!w && Date.now() - w.at > LINK, offAt: g.offAt && g.st === 'off' ? g.offAt : 0, last: last };
+  return { id: g.id, full: u && g.full || 0, doc: u && d.doc || 0, name: g.name, u: g.u || '', at: g.at, exp: g.exp || 0, days: g.days || 0, st: g.u ? g.st : 'off', cx: g.st === 'new' ? g.cx : 0, iv: g.cx || 0, back: u && back(g), live: u && g.st === 'on' && valid(g), kind: u ? d.k : '', act: u ? d.at : 0, ok: u ? d.ok : 0, v: w ? w.v : '', dat: w ? w.at : 0, late: !!w && Date.now() - w.at > LINK, offAt: g.offAt && g.st === 'off' ? g.offAt : 0, last: last };
 }
 function seen(i) { props().setProperty('A_' + i, String(Date.now())); }
 /* آخر دخول محفوظ في خانة مستقلة، فلا يمكن لطلب متأخر أن يعيد صلاحية أُلغيت */
