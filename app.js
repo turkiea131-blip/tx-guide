@@ -1,6 +1,6 @@
 'use strict';
 {
-const APP_VER='24.2',{norm,nf,count}=TX;
+const APP_VER='24.3',{norm,nf,count}=TX;
 const $=s=>document.querySelector(s),M=$('main'),NAV=$('nav'),dlg=$('#dlg');
 const wideQ=matchMedia('(min-width:960px)'),wide=()=>wideQ.matches;
 const P={home:'M3 10.5 12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z',search:'M11 4a7 7 0 1 0 0 14 7 7 0 0 0 0-14zM20.5 20.5 16 16',stats:'M4 20V11M10 20V4M16 20v-7M21 20H3',flag:'M5 21V4M5 4h13l-3 4.5L18 13H5',gear:'M4 7h9M19 7h1M4 17h1M11 17h9M16 4.5a2.500 2.500 0 1 0 0 5 2.500 2.500 0 0 0 0-5zM8 14.500a2.500 2.500 0 1 0 0 5 2.500 2.500 0 0 0 0-5z',copy:'M9 9h11v11H9zM15 9V4H4v11h5',star:'M12 3.500l2.600 5.400 5.900.8-4.300 4.100 1 5.900L12 16.900l-5.200 2.800 1-5.900L3.500 9.700l5.900-.8z',back:'M9 5l7 7-7 7',x:'M6 6l12 12M18 6 6 18',ok:'M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zM8 12.200l2.800 2.800L16 9.500',warn:'M12 4 2.800 20h18.400zM12 10v4.500M12 17.300v.1',sync:'M20 11a8 8 0 0 0-14.500-3.500L4 9M4 4v5h5M4 13a8 8 0 0 0 14.500 3.500L20 15M20 20v-5h-5',cloud:'M7 19a4.500 4.500 0 0 1-.5-9A6 6 0 0 1 18 11.200 4 4 0 0 1 17.500 19z',off:'M7 19a4.500 4.500 0 0 1-.5-9M9.500 6A6 6 0 0 1 18 11.200a4 4 0 0 1 1.800 6.300M4 4l16 16',up:'M12 16V4M7 9l5-5 5 5M4 17v3h16v-3',undo:'M4 9h11a5 5 0 0 1 0 10H9M8 5 4 9l4 4',phone:'M8 2.500h8a1 1 0 0 1 1 1v17a1 1 0 0 1-1 1H8a1 1 0 0 1-1-1v-17a1 1 0 0 1 1-1zM11 18.500h2',lock:'M6 11h12v9H6zM8.500 11V8a3.500 3.500 0 0 1 7 0v3',trash:'M4 7h16M9 7V4h6v3M6.500 7l1 13h9l1-13',shield:'M12 3l8 3v6c0 4.500-3.200 7.700-8 9-4.800-1.300-8-4.500-8-9V6z',files:'M8 3h7l4 4v10H8zM15 3v4h4M5 7v14h11',route:'M5 12h13M13 7l5 5-5 5M5 6v12',note:'M5 4h14v11l-5 5H5zM14 20v-5h5M8.500 8.500h7M8.500 12h4',cols:'M4 5h16v14H4zM9.500 5v14M15 5v14'};
@@ -143,7 +143,7 @@ const secretSw=()=>li('shield','إخفاء مواضيع المعاملات ال�
 const LEGAL='<p class="chips"><a class="btn s" href="privacy.html">سياسة الخصوصية</a><a class="btn s" href="terms.html">شروط الاستخدام</a></p>';
 /* إعدادات الموظف: صلاحيته ومظهر التطبيق فقط */
 function mine(){
- return`<div class="nar"><div class="bar"><h1>الإعدادات</h1></div><h2 class="sec" style="margin-top:4px">صلاحيتك</h2><ul class="panel set">${li('shield',E(Access.name)||'موظف',`عرض وبحث وإحصاءات فقط. ${Access.exp?'تنتهي '+E(stamp(Access.exp)):''}`)}${li('sync','التحقق من الخادم',`آخر تحقق ${E(stamp(Access.lease))}. ${S.at?`نسخة المعاملات ${E(stamp(S.at))}`:'لا توجد معاملات متاحة الآن'}`,b('تحديث الآن','gsync'))}${Access.docs?li('doc','دليل الممارسين الصحيين',Docs.has()?`للقراءة فقط. نسخته ${E(stamp(Docs.at))}. محفوظ هنا مشفّرًا، ولا يُفتح دون اتصال وصلاحية سارية`:'ممنوح لك، ولم تصل نسخته بعد','<button class="btn s" data-v="docs">فتح</button>'):''}${li('phone','هذا الجهاز وحده','جهازك المعتمد لدى المسؤول، ولا يعمل حسابك على غيره. لا تُحفظ المعاملات هنا، وتحتاج اتصالًا بالإنترنت لعرضها','<button class="btn s red" data-ac="out">تسجيل الخروج</button>')}</ul>
+ return`<div class="nar"><div class="bar"><h1>الإعدادات</h1></div><h2 class="sec" style="margin-top:4px">صلاحيتك</h2><ul class="panel set">${li('shield',E(Access.name)||'موظف',`عرض وبحث وإحصاءات فقط. ${Access.exp?'تنتهي '+E(stamp(Access.exp)):''}`)}${li('sync','التحقق من الخادم',`آخر تحقق ${E(stamp(Access.lease))}. ${S.at?`نسخة المعاملات ${E(stamp(S.at))}`:'لا توجد معاملات متاحة الآن'}`,b('تحديث الآن','gsync'))}${Access.docs?li('doc','دليل الممارسين الصحيين',Docs.has()?`للقراءة فقط. نسخته ${E(stamp(Docs.at))}. محفوظ هنا مشفّرًا، ولا يُفتح دون اتصال وصلاحية سارية. يُسجّل فتحه عند المسؤول`:'ممنوح لك للقراءة فقط. يُسجّل فتحه عند المسؤول','<button class="btn s" data-v="docs">فتح</button>'):''}${li('phone','هذا الجهاز وحده','جهازك المعتمد لدى المسؤول، ولا يعمل حسابك على غيره. لا تُحفظ المعاملات هنا، وتحتاج اتصالًا بالإنترنت لعرضها','<button class="btn s red" data-ac="out">تسجيل الخروج</button>')}</ul>
 <h2 class="sec">المظهر</h2>${looks()}<h2 class="sec">الخصوصية</h2><ul class="panel set">${secretSw()}${veilSw()}</ul><h2 class="sec">التطبيق</h2><ul class="panel set">${li('ok','الإصدار '+APP_VER,'تصل التحديثات تلقائيًا')}</ul>${LEGAL}</div>`;
 }
 function settings(){
@@ -197,6 +197,7 @@ function draw(anim,keep){
  const part=guest&&!Access.open&&Access.state.k==='empty'&&Access.docs,shut=guest&&!Access.open&&!part;NAV.hidden=shut;$('#app').classList.toggle('solo',shut);
  if(shut){M.className='';M.innerHTML=Access.view();strip();return}
  if(guest&&!GV.includes(st.v)&&!(Access.docs&&DOCV.includes(st.v)))st={v:'home'};
+ if(guest&&DOCV.includes(st.v))Access.wantDocs();
  if(part&&st.v!=='settings'&&!DOCV.includes(st.v)){M.className='';M.innerHTML=Access.view();nav();strip();return}
  if(!has()&&['search','stats','follow','tx','add'].includes(st.v))st={v:'home'};
  const y=keep?scr()&&scr().scrollTop:0;

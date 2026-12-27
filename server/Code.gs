@@ -15,7 +15,7 @@ var CLIENT_ID = '122422889674-i02nv60tbjnk1jv57ln8ouv1jcpnasfi.apps.googleuserco
 /* الرابط والرمز يوم واحد، ومثله انتظار الموافقة.
    مدتان منفصلتان: مدة اعتماد الجهاز (g.exp) يحددها المسؤول، ولا تتغير بالاستخدام. والجلسة (SESSION) يوم واحد، وتتجدد وحدها برمز يُستخدم مرة واحدة ما دام الاعتماد ساريًا */
 var DAY = 864e5, LINK = DAY, SESSION = DAY, TERMS = [7, 30, 90, 180, 365];
-var DRIFT = 5 * 60000, TRIES = 5, MAX_PEOPLE = 100, MAX_DATA = 330000, PART = 8500, ROOM = 490000, PAGE = 7000, PAGES = 12, MAX_DOCS = 8000000;
+var DRIFT = 5 * 60000, TRIES = 5, MAX_PEOPLE = 100, MAX_DATA = 330000, PART = 8500, ROOM = 490000, PAGE = 7000, PAGES = 12, DPAGES = 4, MAX_DOCS = 8000000;
 var KINDS = ['iphone', 'ipad', 'android', 'windows', 'mac', 'other'];
 
 /* يشغّلها صاحب السجل مرة واحدة من محرر Apps Script: تثبّت حسابه مسؤولًا وحيدًا */
@@ -43,9 +43,10 @@ function testDocs() {
   console.log('تخزين دليل الممارسين جاهز.'); return true;
 }
 
-var VER = 10;
+/* REV 2: الدليل لا يُرفع إلا بإجراء مستقل من المسؤول وبإقراره، ويُسجّل كل فتح له */
+var VER = 10, REV = 2;
 /* فحص الحالة فقط: رقم الإصدار، وهل شُغّلت setup */
-function doGet() { return out({ ok: true, v: VER, ready: !!props().getProperty('OWNER') }); }
+function doGet() { return out({ ok: true, v: VER, rev: REV, ready: !!props().getProperty('OWNER') }); }
 function doPost(e) {
   try {
     var raw = String(e && e.postData && e.postData.contents || '');
@@ -109,11 +110,14 @@ var OPS = {
   /* دليل الممارسين، لجهاز مُنح صلاحيته وحده. have: النسخة المشفّرة الموجودة على الجهاز، فيصله مفتاحها دون إعادة تنزيلها.
      الملف يُقرأ خارج القفل لأنه يستغرق ثواني، ثم تُفحص الصلاحية داخله قبل الإرسال مباشرة، فلا يخرج شيء بعد السحب */
   docs: function (q) {
-    var d = device(q), g = d.g; if (!g.dev.doc) fail('nodocs');
+    var d = device(q), g = d.g; if (!g.dev.doc) { locked(function () { note('docno', g, g.dev.k, 600, 'DLOG'); }); fail('nodocs'); }
     var c = dconf(), t = c.tag && d.m.have !== c.tag ? getFile(c.file) : null;
     return locked(function () {
       var n = again(g); if (!valid(n)) fail('session'); if (!n.dev.doc) fail('nodocs'); if (dconf().tag !== c.tag) fail('busy');
-      var r = { doc: docStamp(n), dt: c.tag || '', at: c.at || 0 }; if (c.tag) r.key = c.key; if (t !== null) r.data = t; return r;
+      var r = { doc: docStamp(n), dt: c.tag || '', at: c.at || 0 }; if (!c.tag) return r;
+      /* لا يخرج المفتاح قبل كتابة السجل. تنزيل نسخة يُسجّل دائمًا، والفتح المتكرر للنسخة نفسها مرة كل 5 دقائق */
+      if (t !== null) log('docget', n, n.dev.k, 'DLOG'); else note('docview', n, n.dev.k, 300, 'DLOG'); props().setProperty('X_' + n.id, String(Date.now()));
+      r.key = c.key; if (t !== null) r.data = t; return r;
     });
   },
 
@@ -121,7 +125,7 @@ var OPS = {
   'a.list': function () {
     tidy();
     var c = conf(), x = dconf();
-    return { v: VER, people: people().map(view), log: logs(), tag: c.tag || '', at: c.at || 0, dtag: x.tag || '', dat: x.at || 0 };
+    return { v: VER, rev: REV, dlog: logs('DLOG', DPAGES), people: people().map(view), log: logs('LOG', PAGES), tag: c.tag || '', at: c.at || 0, dtag: x.tag || '', dat: x.at || 0 };
   },
   'a.add': function (q) {
     need(id(q.g) && hash(q.lh) && hash(q.ch)); var name = text(q.name, 60), u = user(q.u); need(name && u);
@@ -157,7 +161,7 @@ var OPS = {
     return locked(function () {
       var g = must(q.g), had = !!g.dev; if (g.lh === q.lh) return { person: view(g) }; if (q.was !== undefined && q.was !== (g.cx || 0)) fail('moved');
       g.st = 'new'; term(g, q); g.dev = null; delete g.full; /* وصلاحية الدليل كانت في g.dev، فزالت معه */ g.lh = q.lh; g.ch = q.ch; g.cx = Date.now() + LINK; g.tries = 0;
-      keep(g); sweepDocs(); log(had ? 'move' : 'new', g); return { person: view(g) };
+      keep(g); props().deleteProperty('X_' + g.id); sweepDocs(); log(had ? 'move' : 'new', g); return { person: view(g) };
     });
   },
   /* إلغاء الجلسة: يتوقف الجهاز، ولا يعود إلا إذا طلب موافقة جديدة ووافق المسؤول */
@@ -178,7 +182,7 @@ var OPS = {
     });
   },
   'a.off': function (q) { need(id(q.g)); return locked(function () { var g = must(q.g); if (g.st !== 'off') { off(g); sweepDocs(); log('off', g); } return { person: view(g) }; }); },
-  'a.del': function (q) { need(id(q.g)); return locked(function () { var g = person(q.g); if (!g) fail('gone'); if (g.st !== 'off' && g.u) fail('bad'); props().deleteProperty('G_' + g.id); props().deleteProperty('A_' + g.id); log('del', g); return {}; }); },
+  'a.del': function (q) { need(id(q.g)); return locked(function () { var g = person(q.g); if (!g) fail('gone'); if (g.st !== 'off' && g.u) fail('bad'); props().deleteProperty('G_' + g.id); props().deleteProperty('A_' + g.id); props().deleteProperty('X_' + g.id); log('del', g); return {}; }); },
   /* إلغاء الجميع: تُبطل كل الأجهزة والجلسات والروابط، وتُحذف نسخة المشاركة ومفتاحها */
   'a.alloff': function () {
     return locked(function () {
@@ -198,8 +202,9 @@ var OPS = {
       return { person: view(g) };
     });
   },
-  /* نسخة جديدة من الدليل بمفتاح جديد. الملف يُكتب أولًا، ثم يُعتمد داخل القفل. إذا لم يُعتمد حُذف وبقيت السابقة */
+  /* رفع الدليل: إجراء مستقل بإقرار المسؤول (full) في كل مرة، ولا يأتي مع المنح. نسخة جديدة بمفتاح جديد. الملف يُكتب أولًا، ثم يُعتمد داخل القفل. إذا لم يُعتمد حُذف وبقيت السابقة */
   'a.putdoc': function (q) {
+    if (q.full !== true) fail('attest');
     need(typeof q.data === 'string' && q.data.length > 40 && q.data.length <= MAX_DOCS && /^[\w-]+$/.test(q.data) && tok(q.key, 43) && tok(q.tag, 22) && q.at > 0 && q.ver > 0);
     if (!granted()) fail('nodoc'); if (dold(q.ver)) fail('old'); if (dconf().tag === q.tag) return { tag: q.tag };
     var f = putFile('txg-docs', q.data), was;
@@ -207,11 +212,13 @@ var OPS = {
       locked(function () {
         if (!granted()) fail('nodoc'); if (dold(q.ver)) fail('old'); was = dconf().file;
         props().setProperty('DVER', String(Math.min(Math.floor(q.ver), Date.now())));
-        props().setProperty('DCONF', JSON.stringify({ file: f, key: q.key, tag: q.tag, at: Math.floor(q.at) }));
+        props().setProperty('DCONF', JSON.stringify({ file: f, key: q.key, tag: q.tag, at: Math.floor(q.at) })); log('docput', null, String(Math.max(0, Math.floor(+q.n || 0))));
       });
     } catch (x) { dropFile(f); throw x; }
     if (was) dropFile(was); return { tag: q.tag };
   },
+  /* حذف نسخة الدليل ومفتاحها من الخادم وDrive. تبقى الصلاحيات الممنوحة، ولا يصل أصحابها شيء حتى رفع جديد */
+  'a.cleardoc': function () { return locked(function () { if (dconf().tag) { wipeDocs(); log('docdel', null); } return {}; }); },
   /* لا يوجد سجل يُشارك: تُحذف نسخة المعاملات ومفتاحها، وتبقى صلاحيات الموظفين */
   'a.clear': function (q) { return locked(function () { newer(q.ver); wipe(); return {}; }); },
   /* نسخة جديدة من جميع المعاملات بمفتاح جديد كل مرة، تحل محل السابقة. لا تُحفظ إذا لم يبقَ موظف بحساب غير موقوف */
@@ -340,9 +347,11 @@ function drv(u, m, type, body) {
   var o = { method: m, muteHttpExceptions: true, headers: { Authorization: 'Bearer ' + ScriptApp.getOAuthToken() } }; if (body !== undefined) { o.contentType = type; o.payload = body; }
   var r = UrlFetchApp.fetch(u, o), c = r.getResponseCode(); if (c < 200 || c > 299) { console.log('Drive ' + c); fail('store'); } return r.getContentText();
 }
+/* الملفات في مجلد بيانات التطبيق لا تقبل المشاركة أصلًا. ومع ذلك يُتأكد من مكان الملف وأنه غير مشارك قبل كتابة أي محتوى فيه */
+function priv(f) { var m = JSON.parse(drv(DRV + '/' + f + '?fields=spaces,shared', 'get')); if (m.shared || !m.spaces || m.spaces.join() !== 'appDataFolder') fail('public'); }
 function putFile(name, s) {
   var f = JSON.parse(drv(DRV + '?fields=id', 'post', 'application/json', JSON.stringify({ name: name, mimeType: 'text/plain', parents: ['appDataFolder'] }))).id;
-  try { drv(UPL + f + '?uploadType=media', 'patch', 'text/plain', s); } catch (x) { dropFile(f); throw x; } return f;
+  try { priv(f); drv(UPL + f + '?uploadType=media', 'patch', 'text/plain', s); } catch (x) { dropFile(f); throw x; } return f;
 }
 function getFile(f) { return drv(DRV + '/' + f + '?alt=media', 'get'); }
 function dropFile(f) { try { drv(DRV + '/' + f, 'delete'); } catch (x) { } }
@@ -358,7 +367,7 @@ function people() { var a = props().getProperties(), o = []; for (var k in a) if
 /* ما يراه المسؤول: دون مفتاح الجهاز ولا أي بصمة. حساب من النظام السابق (دون اسم مستخدم) يظهر موقوفًا */
 function view(g) {
   var last = +(props().getProperty('A_' + g.id) || 0), d = g.dev, u = !!g.u && !!d, w = g.u ? waits(g) : null;
-  return { id: g.id, full: u && g.full || 0, doc: u && d.doc || 0, name: g.name, u: g.u || '', at: g.at, exp: g.exp || 0, days: g.days || 0, st: g.u ? g.st : 'off', cx: g.st === 'new' ? g.cx : 0, iv: g.cx || 0, back: u && back(g), live: u && g.st === 'on' && valid(g), kind: u ? d.k : '', act: u ? d.at : 0, ok: u ? d.ok : 0, v: w ? w.v : '', dat: w ? w.at : 0, late: !!w && Date.now() - w.at > LINK, offAt: g.offAt && g.st === 'off' ? g.offAt : 0, last: last };
+  return { id: g.id, full: u && g.full || 0, doc: u && d.doc || 0, dv: +(props().getProperty('X_' + g.id) || 0), name: g.name, u: g.u || '', at: g.at, exp: g.exp || 0, days: g.days || 0, st: g.u ? g.st : 'off', cx: g.st === 'new' ? g.cx : 0, iv: g.cx || 0, back: u && back(g), live: u && g.st === 'on' && valid(g), kind: u ? d.k : '', act: u ? d.at : 0, ok: u ? d.ok : 0, v: w ? w.v : '', dat: w ? w.at : 0, late: !!w && Date.now() - w.at > LINK, offAt: g.offAt && g.st === 'off' ? g.offAt : 0, last: last };
 }
 function seen(i) { props().setProperty('A_' + i, String(Date.now())); }
 /* آخر دخول محفوظ في خانة مستقلة، فلا يمكن لطلب متأخر أن يعيد صلاحية أُلغيت */
@@ -367,14 +376,15 @@ function visit(g) {
   if (t - was > 30 * 60000) try { locked(function () { log('open', g, g.dev.k); }); } catch (x) { }
 }
 /* السجل صفحات صغيرة: حد الخاصية الواحدة 9 كيلوبايت. تُحذف أقدم صفحة عند الامتلاء */
-function log(t, g, x) {
-  var p = props(), n = +(p.getProperty('LOGN') || 0), s = p.getProperty('LOG_' + n) || '', l = JSON.stringify([Date.now(), t, g ? g.name : '', x || '']);
-  if (s && bytes(s + l) > PAGE) { n++; s = ''; p.setProperty('LOGN', String(n)); p.deleteProperty('LOG_' + (n - PAGES)); }
-  p.setProperty('LOG_' + n, s ? s + '\n' + l : l);
+function log(t, g, x, k) {
+  k = k || 'LOG'; var p = props(), n = +(p.getProperty(k + 'N') || 0), s = p.getProperty(k + '_' + n) || '', l = JSON.stringify([Date.now(), t, g ? g.name : '', x || '']);
+  if (s && bytes(s + l) > PAGE) { n++; s = ''; p.setProperty(k + 'N', String(n)); p.deleteProperty(k + '_' + (n - (k === 'DLOG' ? DPAGES : PAGES))); }
+  p.setProperty(k + '_' + n, s ? s + '\n' + l : l);
 }
 /* محاولات مرفوضة متكررة تُسجل مرة كل فترة، حتى لا يُغرق أحد السجل */
-function note(t, g, x, sec) { var c = CacheService.getScriptCache(), k = 'Q' + t + (g ? g.id : ''); if (c.get(k)) return; c.put(k, '1', sec); if (g) log(t, g, x); else locked(function () { log(t, g, x); }); }
-function logs() { var a = props().getProperties(), n = +(a.LOGN || 0), o = []; for (var i = Math.max(0, n - PAGES + 1); i <= n; i++) if (a['LOG_' + i]) a['LOG_' + i].split('\n').forEach(function (l) { o.push(JSON.parse(l)); }); return o.reverse().slice(0, 200); }
+function note(t, g, x, sec, l) { var c = CacheService.getScriptCache(), k = 'Q' + t + (g ? g.id : ''); if (c.get(k)) return; c.put(k, '1', sec); if (g) log(t, g, x, l); else locked(function () { log(t, g, x); }); }
+/* DLOG سجل مستقل لفتح الدليل، حتى لا تزاحم كثرته سجل المنح والسحب */
+function logs(k, m) { var a = props().getProperties(), n = +(a[k + 'N'] || 0), o = []; for (var i = Math.max(0, n - m + 1); i <= n; i++) if (a[k + '_' + i]) a[k + '_' + i].split('\n').forEach(function (l) { o.push(JSON.parse(l)); }); return o.reverse().slice(0, 200); }
 
 /* ---------- أدوات ---------- */
 function out(o) { return ContentService.createTextOutput(JSON.stringify(o)).setMimeType(ContentService.MimeType.JSON); }

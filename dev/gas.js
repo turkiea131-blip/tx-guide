@@ -33,9 +33,9 @@ function makeGas(code,o={}){
    if(x.pathname==='/tokeninfo'){const t=TK[x.searchParams.get('access_token')];return t?J({aud:t[0],expires_in:'3000'}):J({error:'invalid_token'},400)}
    if(x.pathname==='/drive/v3/about')return TK[au]?J({user:{emailAddress:TK[au][1]}}):J({},401);
    if(au!=='SERVER')return J({},401);if(!gas.drive)return J({},500);const id=x.pathname.split('/files/')[1];
-   /* إذن drive.appdata وحده: أي ملف خارج بيانات التطبيق مرفوض */if(m==='post'&&JSON.parse(q.payload).parents?.join()!=='appDataFolder')return J({},403);
+   /* إذن drive.appdata وحده: أي ملف خارج بيانات التطبيق مرفوض */if(m==='post'&&!x.pathname.includes('/files/')&&JSON.parse(q.payload).parents?.join()!=='appDataFolder')return J({},403);
    if(m==='post'){const i='SRV_FILE_'+ ++n;F.set(i,{meta:JSON.parse(q.payload),data:''});return J({id:i})}
-   if(!F.has(id))return J({},404);if(m==='patch'){F.get(id).data=q.payload;return J({id})}if(m==='delete'){F.delete(id);return res(204,'')}return res(200,F.get(id).data)}}};
+   if(!F.has(id))return J({},404);if(m==='get'&&x.searchParams.get('fields'))return J({spaces:F.get(id).meta.parents,shared:!!gas.shared});if(m==='patch'){F.get(id).data=q.payload;return J({id})}if(m==='delete'){F.delete(id);return res(204,'')}return res(200,F.get(id).data)}}};
  const api=new Function(...Object.keys(env),code+'\nreturn{doGet,doPost,setup,resetAll,testDocs:typeof testDocs=="undefined"?null:testDocs}')(...Object.values(env));if(!o.raw)api.setup();
  return Object.assign(gas,{post:s=>api.doPost({postData:{contents:s}}).t,setup:api.setup,reset:api.resetAll,testDocs:api.testDocs,get:()=>api.doGet().t,props:P,files:F,log,skip(ms){skew+=ms},now});
 }

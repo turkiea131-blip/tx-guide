@@ -15,9 +15,9 @@ const MSG={bad:'رفض الخادم الطلب. حدّث التطبيق ثم أ�
  link:'رابط الدعوة غير صحيح أو أُبطل. اطلب رابطًا جديدًا من المسؤول.',used:'استُخدم هذا الرابط من قبل، ولا يعمل مرة ثانية ولا على جهاز آخر. اطلب من المسؤول رابطًا جديدًا.',codeold:'انتهت مدة الرابط والرمز. اطلب رابطًا ورمزًا جديدين من المسؤول.',locked:'أُقفلت الدعوة بعد 5 رموز خاطئة. اطلب رابطًا ورمزًا جديدين من المسؤول.',
  revoked:'أوقف المسؤول حسابك، ولم تعد المعاملات متاحة لك.',expired:'انتهت مدة اعتماد هذا الجهاز.',device:'لم يعد هذا الجهاز معتمدًا. قد يكون المسؤول نقل صلاحيتك إلى جهاز آخر.',rejected:'لم يوافق المسؤول على هذا الجهاز. اطلب منه رابطًا جديدًا.',late:'مضى يوم دون موافقة المسؤول على هذا الجهاز. اطلب منه رابطًا جديدًا.',pending:'بانتظار موافقة المسؤول.',clock:'وقت الجهاز غير صحيح. اضبطه تلقائيًا من إعدادات الجهاز ثم أعد المحاولة.',replay:'رُفض طلب مكرر. أعد المحاولة.',
  session:'أُلغيت جلسة هذا الجهاز.',renew:'يلزم تجديد الجلسة. أعد المحاولة.',ended:'انتهت مدة هذا الجهاز. لا يكفي التمديد، ويلزم أن يطلب الموظف الموافقة من جهازه.',nobody:'لا يوجد موظف بحساب فعّال، فلم تُرسل نسخة.',old:'أرسل جهاز آخر لك نسخة أحدث، وهي المعتمدة عند الموظفين.',term:'اختر مدة صلاحية جديدة للجهاز.',cloned:'استُخدمت جلستك من مكان آخر، فأُنهيت حمايةً لك. أبلغ المسؤول.',
- admin:'هذا الحساب ليس حساب المسؤول عن السجل.',setup:'لم يكتمل إعداد خادم المشاركة بعد.',full:'بلغت القائمة حدها الأعلى (100). احذف موظفين أُلغيت صلاحياتهم.',gone:'لم يعد هذا الموظف في القائمة.',taken:'هذا الرقم أو الاسم موجود في القائمة، ولم تُنشأ دعوة ثانية. إذا لم يكن لديك رابطه فأغلق هذه النافذة واضغط «رابط ورمز جديدان» في بطاقته.',size:'لا تتسع مساحة الخادم لآخر نسخة، فبقيت النسخة السابقة عند الموظفين.',attest:'لا يُعتمد الجهاز دون إقرارك بأن الموظف مخوّل رسميًا بالاطلاع على جميع المعاملات.',oldsrv:'خادم المشاركة يحتاج إلى تحديث من المسؤول.',nodocs:'لم يمنحك المسؤول دليل الممارسين.',nodoc:'لا يوجد جهاز ممنوح دليل الممارسين.',store:'تعذر الوصول إلى تخزين الدليل على الخادم. شغّل testDocs من محرر Apps Script مرة واحدة.',moved:'تغيّرت بيانات هذا الموظف. حدّث القائمة ثم راجعه من جديد.'};
+ admin:'هذا الحساب ليس حساب المسؤول عن السجل.',setup:'لم يكتمل إعداد خادم المشاركة بعد.',full:'بلغت القائمة حدها الأعلى (100). احذف موظفين أُلغيت صلاحياتهم.',gone:'لم يعد هذا الموظف في القائمة.',taken:'هذا الرقم أو الاسم موجود في القائمة، ولم تُنشأ دعوة ثانية. إذا لم يكن لديك رابطه فأغلق هذه النافذة واضغط «رابط ورمز جديدان» في بطاقته.',size:'لا تتسع مساحة الخادم لآخر نسخة، فبقيت النسخة السابقة عند الموظفين.',attest:'لا يُعتمد الجهاز دون إقرارك بأن الموظف مخوّل رسميًا بالاطلاع على جميع المعاملات.',oldsrv:'خادم المشاركة يحتاج إلى تحديث من المسؤول.',nodocs:'لم يمنحك المسؤول دليل الممارسين.',nodoc:'لا يوجد جهاز ممنوح دليل الممارسين.',public:'رفض الخادم حفظ الدليل لأن الملف ليس خاصًا.',store:'تعذر الوصول إلى تخزين الدليل على الخادم. شغّل testDocs من محرر Apps Script مرة واحدة.',moved:'تغيّرت بيانات هذا الموظف. حدّث القائمة ثم راجعه من جديد.'};
 const FINAL=['revoked','device','rejected','late'];
-let H=null,acc=null,link=null,st={k:'off'},busy=null,lease=0,tag='',exp=0,at=0,skew=0,gen=0,left=0,trust=false,busyGen=0,none=false,held=false,full=0,asked=0,since=0,queue=Promise.resolve(),dst='',dwant='',dok=false,derr='',dbusy=false,dq=Promise.resolve();
+let H=null,acc=null,link=null,st={k:'off'},busy=null,lease=0,tag='',exp=0,at=0,skew=0,gen=0,left=0,trust=false,busyGen=0,none=false,held=false,full=0,asked=0,since=0,queue=Promise.resolve(),dst='',dwant='',dview=false,dok=false,derr='',dbusy=false,dq=Promise.resolve();
 
 /* ---------- أدوات ---------- */
 const te=new TextEncoder(),C=()=>crypto.subtle;
@@ -100,16 +100,18 @@ function drop(){gen++;lease=0;none=held=false;tag='';at=0;shutDocs();H.clear()}
 
 /* ---------- دليل الممارسين ---------- */
 /* يغلق الدليل في الذاكرة. أما النسخة المشفّرة على الجهاز فتبقى بلا مفتاح حتى يؤكد الخادم الصلاحية أو سحبها */
-function shutDocs(off){const was=dok;dst=derr='';dok=false;if(was)H.docs(null,0,off)}
+function shutDocs(off){const was=dok;dst=derr='';dok=dview=false;if(was)H.docs(null,0,off)}
 /* الخادم رفض الجهاز أو سحب الصلاحية: تُحذف النسخة المشفّرة أيضًا. يأتي الحذف بعد أي كتابة جارية */
 const purge=()=>dq=dq.then(()=>dok?0:Store.get('gd').then(x=>x&&Store.set({gd:null}))).catch(()=>{});
 function noDocs(){const was=dok;shutDocs(true);purge();if(was)H.note('سحب المسؤول صلاحية دليل الممارسين، وحُذف من هذا الجهاز.');return was}
 /* s رمز الدليل من الخادم: فارغ إذا لم يُمنح الجهاز. لا يؤخر عرض المعاملات. تعيد true إذا سُحب الآن */
 function syncDocs(s){
  if(!s)return noDocs();
- dwant=s;if(!dok){dok=true;H.changed()}if(s===dst||dbusy)return;dbusy=true;const my=gen;
+ dwant=s;if(!dok){dok=true;H.changed()}if(!dview||s===dst||dbusy)return;dbusy=true;const my=gen;
  dq=dq.then(()=>loadDocs(s,my)).catch(e=>{if(my!==gen||!dok)return;if(e.code==='nodocs')return void setTimeout(noDocs);derr=e.code==='store'?'تعذر على الخادم قراءة الدليل الآن.':e.message;H.changed()}).finally(()=>{dbusy=false;/* أُغلق التطبيق وفُتح أثناء التنزيل */if(dok&&my!==gen&&dwant!==dst)syncDocs(dwant)});
 }
+/* لا يُطلب الدليل إلا عندما يفتح الموظف صفحته، فيكون سجل الوصول عند المسؤول سجل فتح فعلي */
+function wantDocs(){if(!dok||dview)return;dview=true;syncDocs(dwant)}
 async function loadDocs(s,my){
  const on=()=>my===gen&&dok,c=await Store.get('gd'),r=await signed('docs',c&&c.t?{have:c.t}:{});if(!on())return;
  if(!r.doc)throw err('nodocs');
@@ -251,7 +253,7 @@ return{
  /* يعيد true إذا كان هذا الجهاز جهاز موظف */
  async boot(){acc=await Store.get('acc')||null;/* تفعيل من نظام الدعوة السابق لم يعد يعمل */if(acc&&!acc.x)acc=null;const x=parse(location.hash);if(!(acc&&acc.on))purge();link=sid()&&x&&!(acc&&acc.on&&acc.ig.includes(x.s))?x:null;return!!(acc&&acc.on||link)},
  begin(){return link?start(link):refresh()},
- click(b){const a=b.dataset.ac;if(!a)return false;DO[a](b);return true},submit,view,refresh,parse,uname,url,call,sha,rnd,seal,unseal,sealDocs,unsealDocs,
+ click(b){const a=b.dataset.ac;if(!a)return false;DO[a](b);return true},submit,view,refresh,parse,uname,url,call,sha,rnd,seal,unseal,sealDocs,unsealDocs,wantDocs,
  get on(){return!!sid()},get state(){return st},get open(){return st.k==='open'},get busy(){return!!busy},get name(){return acc?acc.name:''},get exp(){return exp},get at(){return at},get lease(){return lease},get hash(){return!!parse(location.hash)},
  get docs(){return dok},get docsErr(){return derr},get docsReady(){return!!dst},get member(){return!!(acc&&acc.on)}
 };
