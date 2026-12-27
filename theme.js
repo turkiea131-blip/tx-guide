@@ -3,7 +3,7 @@ const Theme=(()=>{
 'use strict';
 const K='tx2-theme',mq=matchMedia('(prefers-color-scheme:dark)'),root=document.documentElement;
 /* لون شريط المتصفح لكل مظهر */
-const BAR={light:'#00463c',dark:'#002a23',fx:'#263240',aurora:'#d8e7f8'};
+const BAR={light:'#00463c',dark:'#002a23',fx:'#263240',aurora:'#1f1f21'};
 const get=()=>{try{const v=localStorage.getItem(K);return BAR.hasOwnProperty(v)?v:'auto'}catch(e){return'auto'}};
 let cur=get();
 function apply(){

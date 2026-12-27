@@ -1,6 +1,6 @@
 'use strict';
 {
-const APP_VER='24.4',{norm,nf,count}=TX;
+const APP_VER='24.5',{norm,nf,count}=TX;
 const $=s=>document.querySelector(s),M=$('main'),NAV=$('nav'),dlg=$('#dlg');
 const wideQ=matchMedia('(min-width:960px)'),wide=()=>wideQ.matches;
 const P={home:'M3 10.5 12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z',search:'M11 4a7 7 0 1 0 0 14 7 7 0 0 0 0-14zM20.5 20.5 16 16',stats:'M4 20V11M10 20V4M16 20v-7M21 20H3',flag:'M5 21V4M5 4h13l-3 4.5L18 13H5',gear:'M4 7h9M19 7h1M4 17h1M11 17h9M16 4.5a2.500 2.500 0 1 0 0 5 2.500 2.500 0 0 0 0-5zM8 14.500a2.500 2.500 0 1 0 0 5 2.500 2.500 0 0 0 0-5z',copy:'M9 9h11v11H9zM15 9V4H4v11h5',star:'M12 3.500l2.600 5.400 5.900.8-4.300 4.100 1 5.900L12 16.900l-5.200 2.800 1-5.900L3.500 9.700l5.900-.8z',back:'M9 5l7 7-7 7',x:'M6 6l12 12M18 6 6 18',ok:'M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zM8 12.200l2.800 2.800L16 9.500',warn:'M12 4 2.800 20h18.400zM12 10v4.500M12 17.300v.1',sync:'M20 11a8 8 0 0 0-14.500-3.500L4 9M4 4v5h5M4 13a8 8 0 0 0 14.500 3.500L20 15M20 20v-5h-5',cloud:'M7 19a4.500 4.500 0 0 1-.5-9A6 6 0 0 1 18 11.200 4 4 0 0 1 17.500 19z',off:'M7 19a4.500 4.500 0 0 1-.5-9M9.500 6A6 6 0 0 1 18 11.200a4 4 0 0 1 1.800 6.300M4 4l16 16',up:'M12 16V4M7 9l5-5 5 5M4 17v3h16v-3',undo:'M4 9h11a5 5 0 0 1 0 10H9M8 5 4 9l4 4',phone:'M8 2.500h8a1 1 0 0 1 1 1v17a1 1 0 0 1-1 1H8a1 1 0 0 1-1-1v-17a1 1 0 0 1 1-1zM11 18.500h2',lock:'M6 11h12v9H6zM8.500 11V8a3.500 3.500 0 0 1 7 0v3',trash:'M4 7h16M9 7V4h6v3M6.500 7l1 13h9l1-13',shield:'M12 3l8 3v6c0 4.500-3.200 7.700-8 9-4.800-1.300-8-4.500-8-9V6z',files:'M8 3h7l4 4v10H8zM15 3v4h4M5 7v14h11',route:'M5 12h13M13 7l5 5-5 5M5 6v12',note:'M5 4h14v11l-5 5H5zM14 20v-5h5M8.500 8.500h7M8.500 12h4',cols:'M4 5h16v14H4zM9.500 5v14M15 5v14'};
@@ -46,7 +46,7 @@ const pct=(a,b)=>b?`${Math.round(a/b*100)}% من الإجمالي`:'';
 
 /* حالة المزامنة: سطر واحد يعكس الوضع الفعلي الآن */
 function syncState(){
- const L=Drive.link_,y=Drive.sync,src='Google Drive',on=navigator.onLine,at='بـ Google Drive',last=S.at?`آخر تحديث ناجح: <b>${live('ago',S.at)}</b>`:'لم تُستورد معاملات بعد';
+ const L=Drive.link_,y=Drive.sync,src='Google Drive',on=navigator.onLine,at='بـ Google Drive',last=S.at?`آخر تحديث<span class="nj"> ناجح</span>: <b>${live('ago',S.at)}</b>`:'لم تُستورد معاملات بعد';
  if(guest)return on?{i:'shield',t:`<b>صلاحيتك سارية.</b> تم التحقق ${live('ago',Access.lease)}. آخر تحديث للمعاملات ${live('ago',S.at)}`,b:'تحديث الآن',a:'gsync'}:{i:'off',c:'bad',t:'<b>انقطع الاتصال بالإنترنت.</b> تختفي المعاملات خلال 5 دقائق إذا لم يعد',b:'إعادة المحاولة',a:'gsync'};
  if(sample)return{i:'note',t:'بيانات وهمية للتجربة، لا تُحفظ على الجهاز'};
  if(!L)return{i:on?'ok':'off',t:last+(on?'':'. دون اتصال'),b:'تحديث الملف',a:'file'};
@@ -56,7 +56,7 @@ function syncState(){
  if(y.k==='down')return{i:'sync',c:'run',t:`جارٍ التنزيل من ${src} `+E(y.m)};
  if(y.k==='auth')return{i:'warn',c:'bad',t:`<b>غير متصل ${at}.</b> ${last}. سجّل الدخول بحساب Google للتحقق من التحديثات`,b:'تسجيل الدخول',a:'sync'};
  if(y.k==='err')return{i:'warn',c:'bad',t:`<b>${y.net?`تعذر الاتصال ${at}`:'تعذر التحديث'}:</b> ${E(y.m)}${safe}`,b:'إعادة المحاولة',a:'sync'};
- return{i:'ok',t:`<b>${Drive.live?'متصل':'مرتبط'} ${at}.</b> ${last}`+(L.checked&&L.checked-S.at>6e4?`، وآخر تحقق ${live('ago',L.checked)}`:''),b:'تحديث الآن',a:'sync'};
+ return{i:'ok',c:Drive.live?'cx':'cx idle',t:`<b>${Drive.live?'متصل':'مرتبط'} ${at}<span class="nj">.</span></b> <span class="ls">${last}</span>`+(L.checked&&L.checked-S.at>6e4?`<span class="lc"><span class="nj">، و</span>آخر تحقق ${live('ago',L.checked)}</span>`:''),b:'تحديث الآن',a:'sync'};
 }
 const syncLine=()=>{const s=syncState();return`<div class="sync ${s.c||''}" id="sync" role="status">${I(s.i)}<span class="t">${s.t}</span>${s.b?`<button class="lnk" data-do="${s.a}">${s.b}</button>`:''}</div>`};
 
@@ -65,9 +65,11 @@ const V={
 home(){
  if(!has())return first();
  const fu=S.recs.filter(needs),l=TX.sortBy(S.recs,'new'),n=S.recs.length,m=today().slice(0,7),mo=S.recs.filter(r=>r.day.startsWith(m)).length,dir=S.recs.filter(r=>r.route).length,nt=S.recs.filter(r=>r.note).length;
- const k=(go,ic,lb,v,sub,c='')=>`<button class="kpi ${c}" data-go='${J(go)}'><span class="l">${lb}</span><span class="ic">${I(ic)}</span><b>${nf(v)}</b><small>${sub}</small></button>`;
+ const k=(go,ic,lb,v,sub,c='',x='')=>`<button class="kpi ${c}" data-go='${J(go)}'><span class="l">${lb}</span><span class="ic">${I(ic)}</span><b>${nf(v)}</b><small>${sub}</small>${x}</button>`;
+ /* شريط معاملات الشهر: مخفي، ويظهر في Aurora وحده */
+ const mp=`<span class="mp" hidden aria-hidden="true"><span class="tk"><i style="width:${mo/n*100}%"></i></span>${nf(mo)} من ${nf(n)}</span>`;
  return`<header class="hero">${ID}<div class="now"><span>${live('date')}</span><span>${live('time')}</span></div><form data-qs role="search"><label class="sbox">${I('search')}<input type="search" name="q" enterkeyhint="search" autocomplete="off" aria-label="بحث سريع" placeholder="رقم المعاملة أو الموضوع أو اسم الشخص"></label></form></header>
-<section class="kpis" aria-label="ملخص السجل">${k({},'files','إجمالي المعاملات',n,mo?count(mo)+' هذا الشهر':'لا جديد هذا الشهر')}${k({directed:true},'route','معاملات موجهة',dir,pct(dir,n))}${k({follow:true},'flag','تحتاج متابعة',fu.length,pct(fu.length,n),'w')}${k({noted:true},'note','عليها ملاحظات',nt,pct(nt,n))}</section>
+<section class="kpis hk" aria-label="ملخص السجل">${k({},'files','إجمالي المعاملات',n,mo?count(mo).replace(/^[\d,]+/,'<span class="mn">$&</span>')+' هذا الشهر':'لا جديد هذا الشهر','',mp)}${k({directed:true},'route','معاملات موجهة',dir,pct(dir,n))}${k({follow:true},'flag','تحتاج متابعة',fu.length,pct(fu.length,n),'w')}${k({noted:true},'note','عليها ملاحظات',nt,pct(nt,n))}</section>
 ${syncLine()}${guest?'':`<button class="btn p newtx" data-nx="open">${I('cam')}${Add.dirty?'متابعة المعاملة غير المحفوظة':'إضافة معاملة'}</button>`+Admin.notice()}<div class="hm2"><section><div class="sec"><h2>أحدث المعاملات</h2><button class="lnk" data-go="{}">عرض الكل</button></div><div class="panel">${list(l.slice(0,6))}</div></section><section class="dk"><div class="sec"><h2>تحتاج متابعة</h2><button class="lnk" data-v="follow">عرض الكل</button></div><div class="panel">${fu.length?list(TX.sortBy(fu,'new').slice(0,5),{},{ago:1}):'<div class="empty"><b>لا توجد معاملات تحتاج متابعة</b></div>'}</div></section></div>`;
 },
 search(){
